@@ -1,9 +1,11 @@
 // Stats: Overview (charts and study time), Cards (sortable table) and Sessions (each drill).
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
-import { tagCounts } from '../db/cards.ts'
+import { FilterPanel, FilterToggle } from '../components/CardFilterControls.tsx'
+import { listCards, tagCounts } from '../db/cards.ts'
 import { loadStats } from '../db/stats.ts'
 import { useSettings } from '../hooks/useSettings.ts'
+import { type CardFilterState, filterKey, isFiltering, NO_FILTER } from '../lib/cardFilter.ts'
 import { inRange, type Range, RANGE_LABEL, rangeStart } from '../lib/stats.ts'
 import CardDetail from './stats/CardDetail.tsx'
 import CardsTable from './stats/CardsTable.tsx'
@@ -29,12 +31,21 @@ export default function StatsPage() {
     return () => clearInterval(t)
   }, [])
   const [cardId, setCardId] = useState<string | null>(null)
+  const [filter, setFilter] = useState<CardFilterState>(NO_FILTER)
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  // The matching cards' ids, or null for all cards (deleted ones included).
+  const matching = useLiveQuery(
+    async () => (isFiltering(filter) ? new Set((await listCards(filter)).map((c) => c.id)) : null),
+    [filterKey(filter)],
+  )
   // All of it, all time: the tabs filter by range (a single user's history is small).
   const data = useLiveQuery(() => loadStats(null), [])
   const tags = useLiveQuery(tagCounts, [])
 
   const start = rangeStart(range, now)
-  const results = data?.results.filter((r) => inRange(r.at, start)) ?? []
+  // Overview and Cards count only the matching cards' results.
+  const results =
+    data?.results.filter((r) => inRange(r.at, start) && (!matching || matching.has(r.cardId))) ?? []
   const sessions = data?.sessions.filter((s) => inRange(s.startedAt, start)) ?? []
   const card = data?.cards.find((c) => c.id === cardId)
 
@@ -73,6 +84,22 @@ export default function StatsPage() {
           </div>
         )}
       </div>
+      {tab !== 'sessions' && (
+        <>
+          <div className="row stats-filter">
+            <FilterToggle
+              filter={filter}
+              open={filtersOpen}
+              onToggle={() => setFiltersOpen(!filtersOpen)}
+              controls="stats-filters"
+            />
+            {isFiltering(filter) && tab === 'overview' && (
+              <span className="muted small">Study time isn’t per card, so it isn’t filtered.</span>
+            )}
+          </div>
+          <FilterPanel id="stats-filters" open={filtersOpen} filter={filter} onChange={setFilter} />
+        </>
+      )}
 
       <div id="stats-panel" role="tabpanel" aria-labelledby={`tab-${tab}`}>
         {!data ? null : tab === 'overview' ? (

@@ -100,7 +100,7 @@ Mark each checkpoint `[x]` when it is done.
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary. The summary shows each card's result, pinyin, meaning and time spent (zero counts hidden), with ↻ Try again (same drill, new session) and New drill. Timed: the card time ran out on shows as Expired, unsaved and unscored.
 
 - [x] **CP7: Stats** (built, awaiting review)
-  - **Tabs**: Overview · Cards · Sessions. Range picker 1 h / 3 h / Today / 3 days / 7 days / All (default Today; hours rolling, days by calendar) for Overview and Cards.
+  - **Tabs**: Overview · Cards · Sessions. Range picker 1 h / 3 h / Today / 3 days / 7 days / All (default Today; hours rolling, days by calendar) for Overview and Cards, plus the same 🔍 card filter as Drill (search, tags, result chips; shared `CardFilterControls`), counting only matching cards' results (study time isn't per card, so it isn't filtered; Sessions stay whole).
   - **Overview**: headline (shown, correct %, fast %); Set chart (correct % per drill) and Timed chart (correct per minute, per duration); weakest cards; per-tag correct % bars; study time summary. Charts drawn in plain SVG (no chart library).
   - **Cards**: sortable per-card table (shown, correct %, fast %, skip %, marked correct, partly right, last seen) with hover 🔊 by each card, as in the Library; row → detail with a result timeline, 🔊, Edit.
   - **Sessions**: newest first, mode + score + time; opens its summary; delete with confirmation (removes its results).

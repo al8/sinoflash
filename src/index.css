@@ -1600,3 +1600,8 @@ kbd {
   color: var(--fg);
   text-decoration: none;
 }
+.stats-filter {
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}

@@ -119,7 +119,8 @@ describe('Stats page', () => {
       const weakest = screen.getByRole('heading', { name: 'Weakest cards' }).parentElement!
       expect(within(weakest).getByText('thanks')).toBeInTheDocument()
       expect(within(weakest).queryByText('hello')).not.toBeInTheDocument()
-      expect(screen.getByText('greet')).toBeInTheDocument()
+      const byTag = screen.getByRole('heading', { name: 'By tag' }).parentElement!
+      expect(within(byTag).getByText('greet')).toBeInTheDocument()
       // Active time is drill + learn; passive is kept apart.
       expect(screen.getAllByText('2 min').length).toBeGreaterThan(0)
       expect(screen.getAllByText(/Passive 10 min/).length).toBe(2)
@@ -167,6 +168,28 @@ describe('Stats page', () => {
         fireEvent.click(screen.getByRole('button', { name: range }))
         await waitFor(() => expect(shown()).toBe(n))
       }
+    })
+
+    it('the card filter narrows Overview and Cards to the matching cards', async () => {
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: 'All' }))
+      fireEvent.click(screen.getByRole('button', { name: /All cards/ }))
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), {
+        target: { value: 'hello' },
+      })
+      await waitFor(() =>
+        expect(screen.getByText('Cards shown').closest('.tiles')).toHaveTextContent(
+          /Cards shown3.*Correct100%/,
+        ),
+      )
+      expect(screen.getByText(/Study time isn’t per card/)).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('tab', { name: 'Cards' }))
+      await waitFor(() => expect(screen.getAllByRole('row')).toHaveLength(2))
+      expect(screen.getByRole('button', { name: '你好 details' })).toBeInTheDocument()
+      // Sessions show whole drills: no card filter there.
+      fireEvent.click(screen.getByRole('tab', { name: 'Sessions' }))
+      expect(screen.queryByRole('button', { name: /hello/ })).not.toBeInTheDocument()
+      expect(await screen.findAllByRole('listitem')).toHaveLength(3)
     })
 
     it('short ranges chart study time in minutes', async () => {

@@ -1,13 +1,12 @@
 // The drill's setup card: what to drill (filter), order, length, a mic check, Start.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
-import FlagFilter from '../../components/FlagFilter.tsx'
+import { FilterPanel, FilterToggle } from '../../components/CardFilterControls.tsx'
 import PronunciationTester from '../../components/PronunciationTester.tsx'
-import TagFilter from '../../components/TagFilter.tsx'
-import { listCards, tagCounts } from '../../db/cards.ts'
+import { listCards } from '../../db/cards.ts'
 import { updateSettings } from '../../db/settings.ts'
-import type { Card, CardFilter, CardFlag, Settings } from '../../db/types.ts'
-import { FLAG_LABEL } from '../../lib/stats.ts'
+import type { Card, CardFilter, Settings } from '../../db/types.ts'
+import { type CardFilterState, filterKey, NO_FILTER } from '../../lib/cardFilter.ts'
 
 const LENGTHS = [10, 20, 50, 0] // 0 = all
 const DURATIONS = [15, 30, 60, 90] // seconds
@@ -21,21 +20,14 @@ export default function DrillSetup({
   settings: Settings
   onStart: (cards: Card[], filter: CardFilter) => void
 }) {
-  const [text, setText] = useState('')
-  const [tags, setTags] = useState<string[]>([])
-  const [flags, setFlags] = useState<CardFlag[]>([])
+  const [filter, setFilter] = useState<CardFilterState>(NO_FILTER)
   const [filtersOpen, setFiltersOpen] = useState(false)
   // The custom duration as typed (saved once it's a valid number of seconds).
   const [custom, setCustom] = useState(() =>
     DURATIONS.includes(settings.drillSeconds) ? '' : String(settings.drillSeconds),
   )
   const timed = settings.drillMode === 'timed'
-  const cards = useLiveQuery(
-    () => listCards({ text, tags, flags }),
-    [text, tags.join('|'), flags.join('|')],
-  )
-  const counts = useLiveQuery(tagCounts, [])
-  const filtering = text.trim() !== '' || tags.length > 0 || flags.length > 0
+  const cards = useLiveQuery(() => listCards(filter), [filterKey(filter)])
 
   const length = settings.sessionLength
   const matching = cards?.length ?? 0
@@ -64,33 +56,14 @@ export default function DrillSetup({
 
       <div className="setup-row">
         <span className="setup-label">Cards</span>
-        <button
-          className="filter-toggle always"
-          aria-expanded={filtersOpen}
-          aria-controls="drill-filters"
-          onClick={() => setFiltersOpen(!filtersOpen)}
-        >
-          <span aria-hidden="true">🔍</span>{' '}
-          {filtering
-            ? [text.trim() && `“${text.trim()}”`, ...tags, ...flags.map((f) => FLAG_LABEL[f])]
-                .filter(Boolean)
-                .join(' · ')
-            : 'All cards'}
-          {filtering && <span className="filter-dot" aria-label="(filtered)" />}
-        </button>
-      </div>
-      <div id="drill-filters" className={`learn-filters ${filtersOpen ? 'open' : 'closed'}`}>
-        <input
-          type="search"
-          className="search"
-          placeholder="Search hanzi, pinyin or meaning"
-          aria-label="Search"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
+        <FilterToggle
+          filter={filter}
+          open={filtersOpen}
+          onToggle={() => setFiltersOpen(!filtersOpen)}
+          controls="drill-filters"
         />
-        <TagFilter counts={counts} selected={tags} onChange={setTags} />
-        <FlagFilter selected={flags} onChange={setFlags} />
       </div>
+      <FilterPanel id="drill-filters" open={filtersOpen} filter={filter} onChange={setFilter} />
 
       {timed ? (
         <div className="setup-row" role="group" aria-label="Duration">
@@ -185,7 +158,14 @@ export default function DrillSetup({
       <button
         className="primary start"
         disabled={!cards || matching === 0}
-        onClick={() => cards && onStart(cards, { text: text.trim() || undefined, tags, flags })}
+        onClick={() =>
+          cards &&
+          onStart(cards, {
+            text: filter.text.trim() || undefined,
+            tags: filter.tags,
+            flags: filter.flags,
+          })
+        }
       >
         ▶ Start drill
       </button>
