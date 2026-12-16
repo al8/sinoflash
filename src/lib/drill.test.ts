@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Card } from '../db/types'
+import type { CardStat } from './stats'
 import { CardClock, correctOutcome, drillDeck, giveUpOutcome } from './drill'
 
 const cards = Array.from({ length: 10 }, (_, i) => ({ id: String(i) }) as Card)
@@ -12,6 +13,8 @@ describe('drill', () => {
     expect(random.map((c) => c.id).sort()).toEqual(cards.map((c) => c.id).sort())
     expect(random.map((c) => c.id)).not.toEqual(cards.map((c) => c.id))
     expect(drillDeck(cards, 'random', 4, 42)).toEqual(random.slice(0, 4))
+    const stats = new Map([['7', { correctPct: 0, lastSeen: 1 } as CardStat]])
+    expect(drillDeck(cards, 'weakest', 2, 1, stats).map((c) => c.id)).toEqual(['7', '0'])
   })
 
   it('is fast only on a clean first try started within the window', () => {

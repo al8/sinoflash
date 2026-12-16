@@ -129,7 +129,7 @@ describe('Learn page', () => {
       expect(await screen.findByText('nǐ hǎo')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
       expect(screen.queryByText('xiè xie')).not.toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: /Slow/ }))
+      fireEvent.click(screen.getByRole('button', { name: 'Slow' }))
       expect(await screen.findByText('xiè xie')).toBeInTheDocument()
     })
 

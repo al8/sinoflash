@@ -7,6 +7,7 @@ import PronunciationTester from '../../components/PronunciationTester.tsx'
 import { recordResult } from '../../db/results.ts'
 import type { Card, Outcome, Session, Settings } from '../../db/types.ts'
 import { CORRECT_OUTCOMES, SKIPPED_OUTCOMES } from '../../db/types.ts'
+import { useStudyTime } from '../../hooks/useStudyTime.ts'
 import { useWakeLock } from '../../hooks/useWakeLock.ts'
 import { pinyinFor } from '../../lib/display.ts'
 import { CardClock, correctOutcome, giveUpOutcome, OUTCOME_LABEL } from '../../lib/drill.ts'
@@ -71,6 +72,7 @@ export default function DrillRun({
   const [current, setCurrent] = useState(0) // the first unfinished card
   const [view, setView] = useState(0) // the card on screen (< current while reviewing)
   const [paused, setPaused] = useState(false)
+  useStudyTime('drill', !paused) // reviewing and Say practice count
   const [tried, setTried] = useState<MatchResult | null>(null) // latest try on the live card
   const [practice, setPractice] = useState<MatchResult | null>(null) // latest try in review
   const [tries, setTries] = useState(0)
@@ -99,11 +101,11 @@ export default function DrillRun({
   }
 
   /** The live card ends with this result; move on (or, for Say, stay on it to review). */
-  function finish(outcome: Outcome, stay = false) {
+  function finish(outcome: Outcome, stay = false, startMs = spokeAt ?? undefined) {
     if (!live) return
     const c = cards[current]
     const timeMs = clock.current.elapsed()
-    void recordResult(session.id, c.id, outcome, timeMs)
+    void recordResult(session.id, c.id, outcome, timeMs, startMs)
     let nextCards = cards
     let next = outcomes.map((o, i) => (i === current ? outcome : o))
     let nextTimes = times.map((t, i) => (i === current ? timeMs : t))
@@ -135,12 +137,18 @@ export default function DrillRun({
     if (!r || !live || paused) return
     const firstTry = tries === 0
     setTries(tries + 1)
+    // When the first try began: speech start, or (not reported) this first result.
+    const startedMs = spokeAt ?? clock.current.elapsed()
     if (r.correct) {
-      const startedMs = spokeAt ?? clock.current.elapsed()
-      finish(
-        correctOutcome({ firstTry, falseStart: r.falseStart, startedMs, thresholdMs: threshold }),
-      )
+      const outcome = correctOutcome({
+        firstTry,
+        falseStart: r.falseStart,
+        startedMs,
+        thresholdMs: threshold,
+      })
+      finish(outcome, false, startedMs)
     } else {
+      if (spokeAt === null) setSpokeAt(startedMs)
       if (r.partial) partial.current = true
       setTried(r)
     }

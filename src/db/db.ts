@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Card, Result, Session, Settings } from './types.ts'
+import type { Card, Result, Session, Settings, StudyTime } from './types.ts'
 
 export interface SettingRow {
   key: keyof Settings
@@ -11,6 +11,7 @@ export class SinoFlashDB extends Dexie {
   sessions!: EntityTable<Session, 'id'>
   results!: EntityTable<Result, 'id'>
   settings!: EntityTable<SettingRow, 'key'>
+  study!: EntityTable<StudyTime, 'id'>
 
   constructor(name = 'sinoflash') {
     super(name)
@@ -30,6 +31,8 @@ export class SinoFlashDB extends Dexie {
         cards.sort((a, b) => a.createdAt - b.createdAt)
         await Promise.all(cards.map((c, i) => tx.table('cards').update(c.id, { position: i + 1 })))
       })
+    // v3: study time per day and bucket (drill / learn / passive).
+    this.version(3).stores({ study: 'id, day' })
   }
 }
 

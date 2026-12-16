@@ -39,6 +39,8 @@ export async function recordResult(
   cardId: string,
   outcome: Outcome,
   timeMs: number,
+  /** When you started speaking (first try), if you did. */
+  startMs?: number,
 ): Promise<Result> {
   const result: Result = {
     id: crypto.randomUUID(),
@@ -49,6 +51,7 @@ export async function recordResult(
     at: Date.now(),
     appVersion: __APP_VERSION__,
   }
+  if (startMs !== undefined) result.startMs = Math.max(0, Math.round(startMs))
   await db.results.add(result)
   return result
 }

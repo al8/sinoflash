@@ -13,7 +13,7 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP7 (Stats): design review in progress.
+- **Now:** CP7 (Stats) built; waiting for review.
 - **Next:** CP8 (Backup and PWA).
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
@@ -99,7 +99,7 @@ Mark each checkpoint `[x]` when it is done.
   - Settings → Display (script) and Drill (fast threshold); order and length live on the setup card (remembered).
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary. The summary shows each card's result, pinyin, meaning and time spent (zero counts hidden), with ↻ Try again (same drill, new session) and New drill. Timed: the card time ran out on shows as Expired, unsaved and unscored.
 
-- [ ] **CP7: Stats** (design reviewed and decided)
+- [x] **CP7: Stats** (built, awaiting review)
   - **Tabs**: Overview · Cards · Sessions. Range picker 7 / 30 / 90 days / All (default 30) for Overview and Cards.
   - **Overview**: headline (shown, correct %, fast %); Set chart (correct % over time) and Timed chart (correct per minute, per duration); weakest cards; per-tag correct % bars; study time summary. Charts drawn in plain SVG (no chart library).
   - **Cards**: sortable per-card table (shown, correct %, fast %, skip %, marked correct, partly right, last seen); row → detail with a result timeline, 🔊, Edit.
@@ -107,6 +107,8 @@ Mark each checkpoint `[x]` when it is done.
   - **Study time tracker**: a new `study` table (schema v3) of per-day time in three buckets: **drill** (unpaused time on the drill screen), **learn** (active: visible, not playing, activity — tap, key, mouse, speech — in the last 5 s) and **passive** (passive learning playing). Today / this week per bucket + active total, per-day bars stacked by bucket, streak of active days.
   - **Result-based options**: drill order **Weakest first** (lowest correct %, then never drilled, then least recently seen); 🔍 Filter chips **Often skipped** / **Often marked correct** (≥ 30% over 2+ drills) and **Slow to start** (median start time over 2+ drills > the fast window) in Drill and Learn.
   - **Results save `startMs`** (time to first speech on the card; optional field, no schema change). Median start time in the Cards table and card detail.
+  - Built: `src/lib/stats.ts` (pure stats: per-card, flags, weakest first, progress, study summary), `src/db/stats.ts` (study time, loading, delete session, flag counts), `src/hooks/useStudyTime.ts`, `src/components/FlagFilter.tsx`, `src/components/charts/Charts.tsx` (line chart, stacked bars, percent bars; hover tooltips + table views; validated 3-colour palette per mode), `src/pages/stats/*`. Line charts place points by date, so gaps show.
+  - 178 tests.
 
 - [ ] **CP8: Backup and PWA**
   - JSON export/import of the full library and history; reminder when the last backup is getting old.

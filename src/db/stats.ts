@@ -1,0 +1,72 @@
+// Loading what the Stats page and the result-based filters need.
+import { cardFlags, dayKey, statsByCard } from '../lib/stats.ts'
+import { db } from './db.ts'
+import { getSettings } from './settings.ts'
+import type { Card, CardFlag, Result, Session, StudyBucket, StudyTime } from './types.ts'
+
+/** Add study time to today's total for a bucket. */
+export async function addStudyTime(bucket: StudyBucket, ms: number, at = Date.now()) {
+  if (ms <= 0) return
+  const day = dayKey(at)
+  const id = `${day}|${bucket}`
+  await db.transaction('rw', db.study, async () => {
+    const row = await db.study.get(id)
+    await db.study.put({ id, day, bucket, ms: (row?.ms ?? 0) + Math.round(ms) })
+  })
+}
+
+export interface StatsData {
+  results: Result[]
+  sessions: Session[]
+  /** Every card, deleted ones too (old results still name them). */
+  cards: Card[]
+  study: StudyTime[]
+}
+
+/** Everything from `fromDay` (YYYY-MM-DD) on, or all time. */
+export async function loadStats(fromDay: string | null): Promise<StatsData> {
+  const from = fromDay ? new Date(`${fromDay}T00:00`).getTime() : 0
+  const [results, sessions, cards, study] = await Promise.all([
+    db.results.where('at').aboveOrEqual(from).toArray(),
+    db.sessions.where('startedAt').aboveOrEqual(from).toArray(),
+    db.cards.toArray(),
+    fromDay ? db.study.where('day').aboveOrEqual(fromDay).toArray() : db.study.toArray(),
+  ])
+  return { results, sessions, cards, study }
+}
+
+/** Delete a session and its results (e.g. a test run). */
+export async function deleteSession(id: string): Promise<void> {
+  await db.transaction('rw', db.sessions, db.results, async () => {
+    await db.results.where('sessionId').equals(id).delete()
+    await db.sessions.delete(id)
+  })
+}
+
+/** A card's results, oldest first. */
+export const cardHistory = (cardId: string) =>
+  db.results.where('cardId').equals(cardId).sortBy('at')
+
+/** Each live card's result-based flags (all-time history). */
+export async function flagsByCard(): Promise<Map<string, CardFlag[]>> {
+  const [results, settings] = await Promise.all([db.results.toArray(), getSettings()])
+  const stats = statsByCard(results)
+  const out = new Map<string, CardFlag[]>()
+  for (const [id, s] of stats) {
+    const flags = cardFlags(s, settings.fastThresholdMs)
+    if (flags.length) out.set(id, flags)
+  }
+  return out
+}
+
+/** How many live cards have each flag. */
+export async function flagCounts(): Promise<Map<CardFlag, number>> {
+  const [flags, live] = await Promise.all([
+    flagsByCard(),
+    db.cards.filter((c) => !c.deletedAt).primaryKeys(),
+  ])
+  const counts = new Map<CardFlag, number>()
+  for (const id of live)
+    for (const f of flags.get(id) ?? []) counts.set(f, (counts.get(f) ?? 0) + 1)
+  return counts
+}

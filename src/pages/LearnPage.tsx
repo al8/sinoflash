@@ -5,10 +5,12 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { Link } from 'react-router'
 import CardHanzi from '../components/CardHanzi.tsx'
 import PronunciationTester from '../components/PronunciationTester.tsx'
+import FlagFilter from '../components/FlagFilter.tsx'
 import TagFilter from '../components/TagFilter.tsx'
 import { listCards, tagCounts } from '../db/cards.ts'
-import type { Card, Settings } from '../db/types.ts'
+import type { Card, CardFlag, Settings } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
+import { useRecentActivity, useStudyTime } from '../hooks/useStudyTime.ts'
 import { useWakeLock } from '../hooks/useWakeLock.ts'
 import { autoPlay } from '../lib/autoPlay.ts'
 import { pinyinFor } from '../lib/display.ts'
@@ -39,6 +41,7 @@ export default function LearnPage() {
   const voices = useVoices()
   const [text, setText] = useState('')
   const [tags, setTags] = useState<string[]>([])
+  const [flags, setFlags] = useState<CardFlag[]>([])
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [shuffle, setShuffle] = useState(false)
   const [order, setOrder] = useState<Order>(() => ({ seed: newSeed() }))
@@ -48,16 +51,23 @@ export default function LearnPage() {
   const [speaking, setSpeaking] = useState(false)
   const [tried, setTried] = useState<MatchResult | null>(null)
   const [auto, setAuto] = useState<Auto>('off')
+  // Study time: passive learning in its own bucket; otherwise active while there's activity.
+  const activity = useRecentActivity()
+  useStudyTime('passive', auto === 'playing')
+  useStudyTime('learn', auto !== 'playing' && activity.active)
   const [looping, setLooping] = useState(false)
   const [autoAdvance, setAutoAdvance] = useState(true)
   const [advancing, setAdvancing] = useState<string | null>(null) // card counting down
 
   // In card-number order (1 = oldest, unless renumbered in the Library).
-  const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
+  const cards = useLiveQuery(
+    () => listCards({ text, tags, flags }),
+    [text, tags.join('|'), flags.join('|')],
+  )
   const counts = useLiveQuery(tagCounts, [])
   const total = useLiveQuery(async () => (await listCards()).length, [])
   const deck = cards ? (shuffle ? shuffledDeck(cards, order) : cards) : []
-  const filtering = text.trim() !== '' || tags.length > 0
+  const filtering = text.trim() !== '' || tags.length > 0 || flags.length > 0
   const at = Math.min(index, Math.max(deck.length - 1, 0))
   const card: Card | undefined = deck[at]
 
@@ -313,6 +323,7 @@ export default function LearnPage() {
           onChange={(e) => setFilter(() => setText(e.target.value))}
         />
         <TagFilter counts={counts} selected={tags} onChange={(t) => setFilter(() => setTags(t))} />
+        <FlagFilter selected={flags} onChange={(f) => setFilter(() => setFlags(f))} />
       </div>
 
       {cards && !card ? (
@@ -443,6 +454,7 @@ export default function LearnPage() {
                 if (r?.correct && autoAdvance) setAdvancing(card.id)
               }}
               onCommand={(c) => commandRef.current(c)}
+              onSpeechStart={activity.ping}
             />
           )}
           {auto === 'ended' && (

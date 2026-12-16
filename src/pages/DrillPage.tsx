@@ -4,10 +4,12 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { listCards } from '../db/cards.ts'
 import { endSession, startSession } from '../db/results.ts'
+import { db } from '../db/db.ts'
 import type { Card, CardFilter, Outcome, Session } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { drillDeck } from '../lib/drill.ts'
 import { newSeed } from '../lib/shuffle.ts'
+import { statsByCard } from '../lib/stats.ts'
 import DrillRun, { type Expired } from './drill/DrillRun.tsx'
 import DrillSetup from './drill/DrillSetup.tsx'
 import DrillSummary from './drill/DrillSummary.tsx'
@@ -51,12 +53,19 @@ export default function DrillPage() {
     [],
   )
 
-  /** Start a drill: a set drill uses `plan.set` (reordered if random), a timed one the pool. */
+  /** A set drill's cards in the chosen order (weakest first uses the latest results). */
+  async function deck(cards: readonly Card[], length: number) {
+    const order = settings.sessionOrder
+    const stats = order === 'weakest' ? statsByCard(await db.results.toArray()) : undefined
+    return drillDeck(cards, order, length, newSeed(), stats)
+  }
+
+  /** Start a drill: a set drill uses `plan.set` (reordered), a timed one the shuffled pool. */
   async function begin(plan: Plan) {
     const timed = plan.timedSeconds !== undefined
     const cards = timed
       ? drillDeck(plan.pool, 'random', 0, newSeed())
-      : drillDeck(plan.set ?? plan.pool, settings.sessionOrder, 0, newSeed())
+      : await deck(plan.set ?? plan.pool, 0)
     const session = await startSession(plan.filter, settings, plan.timedSeconds)
     setPhase({ kind: 'run', session, cards, plan })
   }
@@ -114,8 +123,9 @@ export default function DrillPage() {
           if (settings.drillMode === 'timed')
             return void begin({ pool: matching, filter, timedSeconds: settings.drillSeconds })
           // A set drill picks its cards once; Try again repeats the same ones.
-          const set = drillDeck(matching, settings.sessionOrder, settings.sessionLength, newSeed())
-          void begin({ pool: matching, set, filter })
+          void deck(matching, settings.sessionLength).then((set) =>
+            begin({ pool: matching, set, filter }),
+          )
         }}
       />
     </section>

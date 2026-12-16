@@ -30,6 +30,24 @@ export interface CardFilter {
   tags?: string[]
   /** Matches hanzi (either script), pinyin (tones optional) or meaning. */
   text?: string
+  /** Cards with all of these result-based flags (from drill history). */
+  flags?: CardFlag[]
+}
+
+/** Result-based card flags (see lib/stats.ts for the rules). */
+export type CardFlag = 'often-skipped' | 'often-marked' | 'slow-start'
+
+/** Study-time buckets: active (drill, learn) and passive (passive learning playing). */
+export type StudyBucket = 'drill' | 'learn' | 'passive'
+
+/** Time studied on one day in one bucket. */
+export interface StudyTime {
+  /** `${day}|${bucket}` */
+  id: string
+  /** Local date, YYYY-MM-DD. */
+  day: string
+  bucket: StudyBucket
+  ms: number
 }
 
 /**
@@ -60,6 +78,8 @@ export interface Result {
   outcome: Outcome
   /** Time on the card, excluding paused time. */
   timeMs: number
+  /** Time until you started speaking (first try); absent if you never spoke, or before CP7. */
+  startMs?: number
   at: number
   appVersion: string
 }
@@ -83,8 +103,8 @@ export interface Settings {
   drillSeconds: number
   /** Drill length: cards per session, 0 = all matching. */
   sessionLength: number
-  /** Drill order: random, or card-number order (weakest first comes with Stats). */
-  sessionOrder: 'random' | 'cards'
+  /** Drill order: random, card-number order, or weakest first (from drill history). */
+  sessionOrder: 'random' | 'cards' | 'weakest'
   learnPauseMs: number
   lastBackupAt: number | null
 }

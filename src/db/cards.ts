@@ -1,5 +1,6 @@
 import { stripTones } from '../lib/chinese.ts'
 import { db } from './db.ts'
+import { flagsByCard } from './stats.ts'
 import type { Card, CardFilter, NewCard } from './types.ts'
 
 const normTag = (t: string) => t.trim().toLowerCase().replace(/\s+/g, '-')
@@ -105,7 +106,10 @@ export function matchesFilter(card: Card, filter: CardFilter): boolean {
 
 /** Live (not deleted) cards matching the filter, in number order (1 = first). */
 export async function listCards(filter: CardFilter = {}): Promise<Card[]> {
-  return (await liveCards()).filter((c) => matchesFilter(c, filter))
+  const cards = (await liveCards()).filter((c) => matchesFilter(c, filter))
+  if (!filter.flags?.length) return cards
+  const flags = await flagsByCard() // result-based: from the drill history
+  return cards.filter((c) => filter.flags!.every((f) => flags.get(c.id)?.includes(f)))
 }
 
 /** Tags in use, with how many live cards have each. */

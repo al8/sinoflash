@@ -1,15 +1,25 @@
 // The drill's rules, kept free of React so they're easy to test.
 import type { Card, Outcome, Settings } from '../db/types.ts'
 import { shuffled } from './shuffle.ts'
+import { type CardStat, weakestFirst } from './stats.ts'
 
-/** The session's cards: random or card-number order, cut to the length (0 = all). */
+/**
+ * The session's cards: random, card-number or weakest-first order (which needs the cards'
+ * stats), cut to the length (0 = all).
+ */
 export function drillDeck(
   cards: readonly Card[],
   order: Settings['sessionOrder'],
   length: number,
   seed: number,
+  stats: Map<string, CardStat> = new Map(),
 ): Card[] {
-  const ordered = order === 'random' ? shuffled([...cards], seed) : [...cards]
+  const ordered =
+    order === 'random'
+      ? shuffled([...cards], seed)
+      : order === 'weakest'
+        ? weakestFirst(cards, stats)
+        : [...cards]
   return length > 0 ? ordered.slice(0, length) : ordered
 }
 

@@ -1,11 +1,13 @@
 // The drill's setup card: what to drill (filter), order, length, a mic check, Start.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
+import FlagFilter from '../../components/FlagFilter.tsx'
 import PronunciationTester from '../../components/PronunciationTester.tsx'
 import TagFilter from '../../components/TagFilter.tsx'
 import { listCards, tagCounts } from '../../db/cards.ts'
 import { updateSettings } from '../../db/settings.ts'
-import type { Card, CardFilter, Settings } from '../../db/types.ts'
+import type { Card, CardFilter, CardFlag, Settings } from '../../db/types.ts'
+import { FLAG_LABEL } from '../../lib/stats.ts'
 
 const LENGTHS = [10, 20, 50, 0] // 0 = all
 const DURATIONS = [15, 30, 60, 90] // seconds
@@ -21,15 +23,19 @@ export default function DrillSetup({
 }) {
   const [text, setText] = useState('')
   const [tags, setTags] = useState<string[]>([])
+  const [flags, setFlags] = useState<CardFlag[]>([])
   const [filtersOpen, setFiltersOpen] = useState(false)
   // The custom duration as typed (saved once it's a valid number of seconds).
   const [custom, setCustom] = useState(() =>
     DURATIONS.includes(settings.drillSeconds) ? '' : String(settings.drillSeconds),
   )
   const timed = settings.drillMode === 'timed'
-  const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
+  const cards = useLiveQuery(
+    () => listCards({ text, tags, flags }),
+    [text, tags.join('|'), flags.join('|')],
+  )
   const counts = useLiveQuery(tagCounts, [])
-  const filtering = text.trim() !== '' || tags.length > 0
+  const filtering = text.trim() !== '' || tags.length > 0 || flags.length > 0
 
   const length = settings.sessionLength
   const matching = cards?.length ?? 0
@@ -66,7 +72,9 @@ export default function DrillSetup({
         >
           <span aria-hidden="true">🔍</span>{' '}
           {filtering
-            ? [text.trim() && `“${text.trim()}”`, ...tags].filter(Boolean).join(' · ')
+            ? [text.trim() && `“${text.trim()}”`, ...tags, ...flags.map((f) => FLAG_LABEL[f])]
+                .filter(Boolean)
+                .join(' · ')
             : 'All cards'}
           {filtering && <span className="filter-dot" aria-label="(filtered)" />}
         </button>
@@ -81,6 +89,7 @@ export default function DrillSetup({
           onChange={(e) => setText(e.target.value)}
         />
         <TagFilter counts={counts} selected={tags} onChange={setTags} />
+        <FlagFilter selected={flags} onChange={setFlags} />
       </div>
 
       {timed ? (
@@ -125,6 +134,7 @@ export default function DrillSetup({
               [
                 ['random', 'Random'],
                 ['cards', 'Card number'],
+                ['weakest', 'Weakest first'],
               ] as const
             ).map(([value, label]) => (
               <button
@@ -175,7 +185,7 @@ export default function DrillSetup({
       <button
         className="primary start"
         disabled={!cards || matching === 0}
-        onClick={() => cards && onStart(cards, { text: text.trim() || undefined, tags })}
+        onClick={() => cards && onStart(cards, { text: text.trim() || undefined, tags, flags })}
       >
         ▶ Start drill
       </button>

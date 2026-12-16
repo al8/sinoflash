@@ -128,6 +128,26 @@ describe('Drill page', () => {
       await say('謝謝')
       await screen.findByText('3 of 3')
       await waitFor(async () => expect(await outcomes()).toEqual(['correct-fast', 'correct']))
+      // The start time is saved: speech start, or the result's time if none was reported.
+      const starts = (await db.results.orderBy('at').toArray()).map((r) => r.startMs ?? -1)
+      expect(starts[0]).toBeLessThan(150)
+      expect(starts[1]).toBeGreaterThanOrEqual(300)
+    })
+
+    it('Weakest first starts with the lowest correct %', async () => {
+      const [garbage] = await db.cards.where('simplified').equals('垃圾').toArray()
+      await db.results.add({
+        id: 'old',
+        cardId: garbage.id,
+        sessionId: 'past',
+        outcome: 'skip',
+        timeMs: 1000,
+        at: 1,
+        appVersion: 'test',
+      })
+      await updateSettings({ sessionOrder: 'weakest' })
+      await start()
+      expect(screen.getByText('垃圾')).toBeInTheDocument()
     })
 
     it('after a wrong try: Mark correct anyway, or a later correct answer (not fast)', async () => {

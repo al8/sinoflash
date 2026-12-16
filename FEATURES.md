@@ -208,9 +208,10 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
 ```ts
 Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[],
           position, createdAt, updatedAt, deletedAt? }
-Session { id, startedAt, endedAt, filter, settings }
+Session { id, startedAt, endedAt, filter, timedSeconds?, settings }
 Result  { id, cardId, sessionId, outcome, timeMs, startMs?, at, appVersion }
 // outcome: 'correct-fast' | 'correct' | 'correct-manual' | 'incorrect-partial' | 'skip'
+StudyTime { id: 'YYYY-MM-DD|bucket', day, bucket: 'drill' | 'learn' | 'passive', ms }  // schema v3
 ```
 
 ---

@@ -16,11 +16,14 @@ export default function DrillSummary({
   settings,
   onAgain,
   onRetry,
+  title = 'Drill done',
 }: {
+  /** The heading (the Sessions tab names the session). */
+  title?: string
   /** Timed: the card time ran out on (listed, but not scored). */
   expired?: Expired
   /** Same drill again (same cards / same time). */
-  onRetry: () => void
+  onRetry?: () => void
   /** Timed drill: its length (the score is how many were right in that time). */
   timedSeconds?: number
   cards: Card[]
@@ -29,7 +32,7 @@ export default function DrillSummary({
   times: number[]
   settings: Settings
   /** Back to the setup card. */
-  onAgain: () => void
+  onAgain?: () => void
 }) {
   const shown = cards
     .map((card, i) => ({ card, i, outcome: outcomes[i], timeMs: times[i] ?? 0 }))
@@ -55,7 +58,7 @@ export default function DrillSummary({
 
   return (
     <section className="drill-summary">
-      <h1>Drill done</h1>
+      <h1>{title}</h1>
       {rows.length === 0 ? (
         <p className="muted">No cards were answered.</p>
       ) : (
@@ -107,12 +110,16 @@ export default function DrillSummary({
           </ul>
         </>
       )}
-      <div className="row summary-actions">
-        <button className="primary" onClick={onRetry}>
-          ↻ Try again
-        </button>
-        <button onClick={onAgain}>New drill</button>
-      </div>
+      {(onRetry || onAgain) && (
+        <div className="row summary-actions">
+          {onRetry && (
+            <button className="primary" onClick={onRetry}>
+              ↻ Try again
+            </button>
+          )}
+          {onAgain && <button onClick={onAgain}>New drill</button>}
+        </div>
+      )}
     </section>
   )
 }
