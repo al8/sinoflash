@@ -12,6 +12,7 @@ describe('voiceCommand', () => {
     expect(voiceCommand(['上一個。'])).toBe('previous')
     expect(voiceCommand(['不知道'])).toBe('dont-know')
     expect(voiceCommand(['我不知道。'])).toBe('dont-know')
+    expect(voiceCommand(['不知'])).toBe('dont-know')
   })
 
   it('checks every alternative', () => {

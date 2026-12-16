@@ -8,7 +8,7 @@ export type VoiceCommand = 'next' | 'previous' | 'dont-know'
 const COMMANDS: Record<VoiceCommand, string[]> = {
   next: ['next', 'nextcard', 'nextone', '下一个', '下一张', '下个', '下一'],
   previous: ['previous', 'previouscard', 'back', 'goback', '上一个', '上一张', '上个', '上一'],
-  'dont-know': ['不知道', '我不知道'],
+  'dont-know': ['不知道', '我不知道', '不知', '我不知'], // 不知: the recognizer often drops 道
 }
 
 /** "Next." / "下一個" → 'next', "不知道" → 'dont-know'; else null. Checks every alternative. */
