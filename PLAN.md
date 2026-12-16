@@ -101,3 +101,10 @@ Mark each checkpoint `[x]` when it is done.
   - JSON export/import of the full library and history; reminder when the last backup is getting old.
   - Installable app manifest and service worker; the app shell works offline.
   - Settings → Data: export/import, last backup date, storage status.
+
+## Backlog (not yet scheduled)
+
+Ideas and cleanups to slot into a checkpoint later. Details get settled when one is picked up.
+
+- **Feature — study time tracker**: track how much studying was done, e.g. time spent in the drill and in Learn mode per day, with totals in Stats. Learn mode would record time only, never results.
+- **Cleanup — button layout**: the controls aren't intuitive (raised after CP5, about the Learn page's row of ⏮ / Play / Slow / ⏭ / Shuffle / Loop / Auto-play and the Say it area). Rework the grouping, order and labels, and apply the same pattern to the drill.

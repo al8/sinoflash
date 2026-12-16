@@ -188,4 +188,4 @@ Result  { id, cardId, sessionId, outcome, timeMs, at, appVersion }
 
 ## Later (not V1)
 
-Spaced-repetition scheduling (FSRS), tone scoring with Azure Pronunciation Assessment, cloud hosting and sync, Anki import, stroke-order animation, reverse modes (English → speak Chinese).
+Study time tracker (how much time was spent studying, in the drill and Learn mode; see PLAN.md → Backlog), spaced-repetition scheduling (FSRS), tone scoring with Azure Pronunciation Assessment, cloud hosting and sync, Anki import, stroke-order animation, reverse modes (English → speak Chinese).
