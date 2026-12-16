@@ -226,7 +226,7 @@ export default function PronunciationTester({
             ) : card ? (
               '🎤 Say it'
             ) : (
-              '🎤 Test the mic'
+              '🎤 Test the 中文 recognition'
             )}
           </button>
           <MicChip mic={mic} />
