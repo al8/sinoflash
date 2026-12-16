@@ -74,6 +74,7 @@ export default function PronunciationTester({
         onInterim: (t) => rec.current === l && setInterim(t),
         onResult: (o) => {
           if (rec.current !== l) return
+          setInterim('') // show the grade now, not when the recognizer finally ends
           const heard = o.alternatives.map((a) => a.transcript)
           const result = matchAnswer(heard, card, settings)
           const command = !result.correct && onCommand ? voiceCommand(heard) : null

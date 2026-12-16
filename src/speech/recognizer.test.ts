@@ -180,6 +180,26 @@ describe('webSpeechRecognizer', () => {
     expect(ends.map((e) => e.reason)).toEqual([reason])
   })
 
+  it('grades the last interim text when Chrome ends without a final result', () => {
+    const { rec, ends, results } = listen()
+    rec.emit('speechstart')
+    rec.interim('你')
+    rec.interim('你好')
+    rec.emit('end')
+    expect(results).toHaveLength(1)
+    expect(results[0]).toMatchObject({ reason: 'result', fromInterim: true })
+    expect(results[0].alternatives.map((a) => a.transcript)).toEqual(['你好'])
+    expect(ends).toEqual(results)
+  })
+
+  it('abort discards interim text too', () => {
+    const { rec, l, ends, results } = listen()
+    rec.interim('你好')
+    l.abort()
+    expect(results).toHaveLength(0)
+    expect(ends.map((e) => e.reason)).toEqual(['aborted'])
+  })
+
   it('abort discards a result', () => {
     const { rec, l, ends } = listen()
     rec.final('你好')

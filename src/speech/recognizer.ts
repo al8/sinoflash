@@ -38,6 +38,8 @@ export interface ListenOutcome {
   totalMs: number | null
   /** ms from detected speech to the final result. */
   afterSpeechMs: number | null
+  /** Chrome ended without a final result, so this is the last interim text instead. */
+  fromInterim?: boolean
 }
 
 export interface ListenHandlers {
@@ -139,6 +141,7 @@ export const webSpeechRecognizer: SpeechRecognizer = {
     const since = () => Math.round(performance.now() - startedAt)
     let speechAt: number | null = null
     let result: ListenOutcome | null = null
+    let lastInterim = ''
     let error: string | null = null
     let ended = false
     const end = (outcome: ListenOutcome) => {
@@ -165,7 +168,8 @@ export const webSpeechRecognizer: SpeechRecognizer = {
     rec.addEventListener('result', (e) => {
       const last = e.results[e.results.length - 1]
       if (!last.isFinal) {
-        handlers.onInterim?.(last[0].transcript)
+        lastInterim = last[0].transcript
+        handlers.onInterim?.(lastInterim)
         return
       }
       if (result) return
@@ -192,6 +196,19 @@ export const webSpeechRecognizer: SpeechRecognizer = {
       handlers.onEvent?.('end', since())
       if (result) return end(result)
       if (error === 'aborted') return end({ reason: 'aborted', ...noResult })
+      // Chrome sometimes shows interim text and then ends without a final result. The
+      // interim text was heard, so grade it rather than drop it.
+      if (lastInterim.trim() && (!error || error === 'no-speech')) {
+        result = {
+          reason: 'result',
+          alternatives: [{ transcript: lastInterim, confidence: 0 }],
+          totalMs: since(),
+          afterSpeechMs: speechAt === null ? null : Math.round(performance.now() - speechAt),
+          fromInterim: true,
+        }
+        handlers.onResult?.(result)
+        return end(result)
+      }
       if (error === 'no-speech') return end({ reason: 'no-speech', ...noResult })
       if (error) return end({ reason: 'error', error, ...noResult })
       // Chrome sometimes ends with no result and no error.
