@@ -54,11 +54,11 @@ Mark each checkpoint `[x]` when it is done.
 - [ ] **CP6: Drill**
   - Build a session from a filter, with order and length options.
   - Card display (Simplified / Traditional / Both); auto-listen with unlimited retries, spacebar or tap to re-listen, a mic indicator, and a **live level meter**; mic picker in settings.
-  - One result per card: `correct-fast` (first try within the threshold, default 3 s), `correct`, `correct-override` (**I said it right**), `skip` (**Skip**, or any assist: **Say** / **Learn**).
+  - One result per card: `correct-fast` (first try within the threshold, default 3 s), `correct`, `correct-manual` (**I said it right**), `skip` (**Skip**, or any assist: **Say** / **Learn**).
   - Flip to show pinyin and meaning, then advance. Live score (correct / skipped / total) and end-of-session summary.
 
 - [ ] **CP7: Stats**
-  - Per-card: times shown, correct %, skip %, fast and override counts, last seen.
+  - Per-card: times shown, correct %, skip %, fast and manual counts, last seen.
   - Per-session history, correct % over time, most-skipped cards, per-tag correct %.
   - Result-based filters (e.g. correct < 60%) feed the drill and Learn mode.
 

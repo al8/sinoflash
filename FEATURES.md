@@ -22,7 +22,7 @@ Say each card. All that's scored is **how many were correct and how many skipped
   |---|---|
   | `correct-fast` | Said correctly on the **first try**, within **3 seconds** of the card appearing (threshold adjustable in settings) |
   | `correct` | Said correctly eventually: after wrong tries, or more slowly |
-  | `correct-override` | You pressed **I said it right** (the recognizer got it wrong) |
+  | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong) |
   | `skip` | You pressed **Skip**, or used any assist |
 
 - **Assists** (using either ends the card as `skip`):
@@ -87,16 +87,16 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Lenient** (default): tones are ignored, and either the Taiwan or the Mainland reading is accepted.
   - **Strict**: tones must match the selected variant's reading.
   - Every syllable must match; punctuation and spaces are ignored.
-  - **I said it right** (result `correct-override`) is the safety net for misrecognitions, especially single syllables.
+  - **I said it right** (result `correct-manual`) is the safety net for misrecognitions, especially single syllables.
 - **TTS (Say in the drill, playback in Learn mode)**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
 
 ## 6. Results and stats
 
-- **One result is saved per card shown in a drill** (`correct-fast | correct | correct-override | skip`), with the time taken and timestamp. Learn mode saves nothing.
+- **One result is saved per card shown in a drill** (`correct-fast | correct | correct-manual | skip`), with the time taken and timestamp. Learn mode saves nothing.
 - **Per session**: date, filter, total cards, and counts of each result. Headline: **correct (all three correct results) and skipped, out of the total**.
-- **Per card**: how many times shown, correct %, skip %, fast count, override count, last seen.
+- **Per card**: how many times shown, correct %, skip %, fast count, manual count, last seen.
 - **Stats views**: correct % over time, most-skipped cards, per-tag correct %.
-- Cards with many `correct-override` results point to recognizer weak spots.
+- Cards with many `correct-manual` results point to recognizer weak spots.
 
 ## 7. Storage (local, no hosted database)
 
@@ -120,7 +120,7 @@ Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[]
           createdAt, updatedAt, deletedAt? }
 Session { id, startedAt, endedAt, filter, settings }
 Result  { id, cardId, sessionId, outcome, timeMs, at, appVersion }
-// outcome: 'correct-fast' | 'correct' | 'correct-override' | 'skip'
+// outcome: 'correct-fast' | 'correct' | 'correct-manual' | 'skip'
 ```
 
 ---
