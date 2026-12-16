@@ -35,7 +35,7 @@ Say each card. All that's scored is **how many were correct and how many skipped
   - **Resume** goes to the next card. You can also step **Back** through earlier cards from here.
 - **Reviewing earlier cards — Back (⏮) / Next (⏭)**:
   - **Back** pauses the drill and its timer and shows the previous card. Keep pressing Back to go further back through the session.
-  - **Finished cards automatically open in the Say view**: the word plays once and pinyin, meaning, replay, and practice with feedback are all shown. The card's result is shown too.
+  - **Finished cards automatically open in the Say view**: pinyin, meaning, a replay button, and practice with feedback are all shown. Nothing plays automatically; audio only plays on its own when you press **Say**. The card's result is shown too.
   - **Next** steps forward through cards you've already finished.
   - When the next card is the unfinished one, the Next button reads **Resume**. It returns to that card with the mic listening, and the card's timer continues from where it paused.
   - The unfinished card's word stays hidden while you review.
