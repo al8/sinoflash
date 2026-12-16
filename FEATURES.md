@@ -17,7 +17,13 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - **Miss** → show what was heard (hanzi + pinyin), then retry (up to N tries, configurable).
   - **I said it right** → manually overrides the recognizer. Counts as correct and is saved as `override`, so stats can tell overrides apart from correct answers. Cards that get overridden often point to recognizer weak spots.
   - **Skip** → saved as `skip`, then next card.
-  - **Say** → plays the phrase aloud (TTS) and saves `assisted`; you then repeat it.
+  - **Say** → quick help: plays the phrase aloud (TTS) while the card stays hidden. Saves `assisted`; you then repeat it.
+  - **Learn** → full help. Opens a panel with:
+    - the **pinyin** (for the selected variant) and **English meaning**,
+    - **pronunciation playback**: play/replay, with a slower speed option,
+    - a **pronunciation tester**: say it and get a ✓/✗, plus what was heard (hanzi + pinyin). Try as often as you like; these practice tries aren't scored.
+
+    Close the panel and say it for real. The card is saved as `learned`, which earns no credit even if correct, so stats show which cards needed help. The card **comes back later in the same session**.
 - **Scoring**: a correct answer on a retry counts as correct in the session score. Stats also track **first-try accuracy** separately.
 - **Live score**: correct / attempted / skipped, plus current streak. End-of-session summary.
 
@@ -53,17 +59,18 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - **Strict**: tones must match the selected variant's reading.
   - Every syllable must match; punctuation and spaces are ignored.
   - **I said it right** is the safety net for misrecognitions, especially single syllables.
-- **TTS ("Say")**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
+- **TTS (Say / Learn)**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
 
 ## 5. Performance tracking
 
 - **Every try is saved** as an attempt. Each one records:
-  - result (`correct | override | incorrect | skip | assisted`) and try number,
+  - result (`correct | override | incorrect | skip | assisted | learned`) and try number,
+  - Learn-panel practice tries are saved too, flagged `practice`, and excluded from scoring,
   - what was heard and the recognizer's alternative guesses, plus the heard pinyin,
   - response time (latency),
   - the settings in effect (variant, tone strictness, script shown),
   - app version and timestamp.
-- **Per card**: attempts, accuracy, first-try accuracy, overrides, skips, "say" uses, last seen, average response time.
+- **Per card**: attempts, accuracy, first-try accuracy, overrides, skips, "say" uses, "learn" uses, last seen, average response time.
 - **Per session**: date, filter, score, duration.
 - **Stats views**: accuracy over time, weakest cards, per-tag accuracy.
 - All metrics are calculated from raw attempts, so scoring rules can change later and old history gets recalculated.
@@ -89,7 +96,7 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
 Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[],
           createdAt, updatedAt, deletedAt? }
 Session { id, startedAt, endedAt, filter, settings, score }
-Attempt { id, cardId, sessionId, tryIndex, result, heardText, alternatives[],
+Attempt { id, cardId, sessionId, tryIndex, result, practice, heardText, alternatives[],
           heardPinyin, latencyMs, settingsSnapshot, appVersion, at }
 ```
 

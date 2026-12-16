@@ -42,11 +42,11 @@ Mark each checkpoint `[x]` when it is done.
 - [ ] **CP5: Drill**
   - Build a session from a filter, with order and length options.
   - Card display (Simplified / Traditional / Both); auto-listen, with spacebar or tap to re-listen and a mic indicator.
-  - Correct → flip and advance; Miss → show what was heard and retry. Buttons: **I said it right**, **Skip**, **Say**.
+  - Correct → flip and advance; Miss → show what was heard and retry. Buttons: **I said it right**, **Skip**, **Say**, **Learn** (panel with pinyin, meaning, playback with a slow option, and an unscored pronunciation tester; result `learned`, and the card comes back later in the session).
   - Live score and streak, end-of-session summary. Every try is saved with full detail.
 
 - [ ] **CP6: Stats**
-  - Per-card metrics (accuracy, first-try accuracy, overrides, skips, says, last seen, response time).
+  - Per-card metrics (accuracy, first-try accuracy, overrides, skips, says, learns, last seen, response time).
   - Per-session history, accuracy-over-time chart, weakest cards, per-tag accuracy.
   - Performance filters feed the Drill session builder.
 
