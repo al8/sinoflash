@@ -32,8 +32,12 @@ Say each card. All that's scored is **how many were correct and how many skipped
   - **pauses the drill and its timer**,
   - plays the word (with replay) and reveals pinyin and meaning,
   - lets you **practice repeating it** with feedback (✓/✗ and what was heard), unscored, as often as you like,
-  - **Resume drill** goes to the next card.
-- **Back** (⏮): pauses the drill and its timer and shows the **previous card**: hanzi, pinyin, meaning, its result, and playback and practice as in Say. Press it again to step further back. **Resume drill** returns to the card you were on, and its timer continues from where it paused. The unanswered current card stays hidden while you look back.
+  - **Resume** goes to the next card. You can also step **Back** through earlier cards from here.
+- **Reviewing earlier cards — Back (⏮) / Next (⏭)**:
+  - **Back** pauses the drill and its timer and shows the previous card: hanzi, pinyin, meaning, its result, and playback and practice as in Say. Keep pressing Back to go further back through the session.
+  - **Next** steps forward through cards you've already finished.
+  - When the next card is the unfinished one, the Next button reads **Resume**. It returns to that card with the mic listening, and the card's timer continues from where it paused.
+  - The unfinished card's word stays hidden while you review.
 - **Pause** (⏸) stops the mic and the timer without leaving the current card, and **hides the card's word** while paused, since it hasn't been answered yet. Resuming shows it again.
 - **Paused time never counts** toward a card's time or the `correct-fast` threshold.
 - **Each card is shown once per session**; skipped cards don't come back. The session total is the number of cards shown.

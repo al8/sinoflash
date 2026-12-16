@@ -57,8 +57,8 @@ Mark each checkpoint `[x]` when it is done.
   - Auto-listen with unlimited retries; restarts after silence; spacebar or tap to re-listen; mic paused while audio plays. Mic indicator, **live level meter**, mic picker in settings.
   - One result per card: `correct-fast` (first try, correct result within 3 s of the card appearing), `correct`, `correct-manual` (**I said it right**, after the first try), `skip` (**Skip** or **Say**).
   - Correct, I said it right, and Skip move to the next card immediately.
-  - **Say**: pause drill + timer, play/replay, reveal pinyin and meaning, unscored practice with feedback, **Resume drill** → next card.
-  - **Back**: pause drill + timer and step back through previous cards (info, result, playback, practice); **Resume drill** returns to the current card (hidden while looking back).
+  - **Say**: pause drill + timer, play/replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
+  - **Back / Next review**: Back pauses drill + timer and steps through earlier cards (info, result, playback, practice); Next steps forward through finished cards and becomes **Resume** when the next card is the unfinished one. The unfinished card stays hidden while reviewing.
   - **Pause**: stop mic + timer and hide the current (unanswered) card's word until resume. Paused time never counts.
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped / total) and end-of-session summary.
 
