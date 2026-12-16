@@ -13,8 +13,8 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP5 (Learn mode) is built and awaiting your review.
-- **Next:** CP6 (Drill), once you approve CP5.
+- **Now:** CP5 (Learn mode) is built and refined; awaiting your formal approval.
+- **Next:** CP6 (Drill): design reviewed against Learn and decided (layout B, thumb bar; setup card). Starts on your go-ahead.
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
 ## Checkpoints
@@ -88,7 +88,8 @@ Mark each checkpoint `[x]` when it is done.
   - Continuous listening (reuse `PronunciationTester`), unlimited retries, mic paused while audio plays. Pulsing dot + mic chip. Wake Lock during a session.
   - Voice commands: "next", "skip", 不知道 → Skip (unless it's the card); "previous" ignored.
   - Keys: Space pause/resume, ← back, → forward/Resume; result actions are buttons only.
-  - **Layout: to be sketched by you before CP6 starts.**
+  - **Setup card**: 🔍 filter (search + tags, folded on phones), order, length 10 / 20 / 50 / All, matching count, ▶ Start drill; remembers the last choices.
+  - **Layout (thumb bar)**: top row = counter · live score · ■ End; card with ‹ Back edge + fast bar; 🎤 listener + mic chip; result line (with ✓ I said it right after a wrong try); bottom bar = ↷ Skip · ( ⏸ Pause ) · 🔊 Say.
   - One result per card: `correct-fast` (first try, clean — no forgiven false start — correct result within 3 s of the mic capturing), `correct`, `correct-manual` (**I said it right**, after the first try), `incorrect-partial` (**Skip** or **Say** after a try with some characters right), `skip` (**Skip** or **Say** otherwise). Wrong tries show the right characters in green bold; wrong ones unchanged.
   - Correct, I said it right, and Skip move to the next card immediately.
   - **Say**: pause drill + timer, play + Slow replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.

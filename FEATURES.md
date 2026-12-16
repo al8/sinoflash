@@ -10,8 +10,9 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
 
 Say each card. All that's scored is **how many were correct and how many skipped, out of the total**.
 
-- **Start a session from a filter**: by tag, text search, or past results (e.g. "correct < 60%", "not seen in 7 days").
+- **Start a session from a setup card**: the Drill page opens on a short setup card with a 🔍 filter (search + tags, folded away on phones as in Learn; past-result filters such as "correct < 60%" or "not seen in 7 days" come with Stats in CP7), order, length (10 / 20 / 50 / All), how many cards match, and a big **▶ Start drill**. It remembers your last choices.
   - Session options: order (**random**, the default, or **card-number order**; weakest first comes with Stats in CP7) and length.
+- **Layout (thumb bar)**: the top row shows the card counter (4 of 20), the live score (✓ correct · ↷ skipped) and **■ End**. Then the card, with ‹ Back on its left edge and the fast-window bar along its bottom; under it the 🎤 listener with the mic chip, and the result line. After a wrong try the result line also holds **✓ I said it right**. The bottom bar (pinned on phones, in thumb reach) has **↷ Skip** · a big round **⏸ Pause** · **🔊 Say**.
 - **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, shown as `简 / 繁`; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card ends.
 - **The card appears at once; the clock waits for the mic**: Chrome must fully stop one recognizer before the next can start (about 0.3–1.5 s), so a new card shows straight away with a small "getting the mic ready" dot, and the card's time (and the `correct-fast` window) starts only once the mic is capturing. No blank gap between cards, and no listening delay eating into your time.
 - **Fast-window bar**: a thin bar under the card drains over the `correct-fast` window (3 s) once the mic is capturing, then disappears.
