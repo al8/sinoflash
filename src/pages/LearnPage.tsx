@@ -19,6 +19,7 @@ import { speak, stopSpeaking } from '../speech/tts.ts'
 import { pickVoice, useVoices } from '../speech/voices.ts'
 
 const SLOW = 0.5 // × the read-aloud speed
+const ADVANCE_MS = 3000 // auto-advance: from a correct answer to the next card
 
 /** Characters shown on the card (both forms when the script setting is Both). */
 const hanziLength = (c: Card, script: Settings['script']) =>
@@ -47,6 +48,8 @@ export default function LearnPage() {
   const [tried, setTried] = useState<MatchResult | null>(null)
   const [auto, setAuto] = useState<Auto>('off')
   const [looping, setLooping] = useState(false)
+  const [autoAdvance, setAutoAdvance] = useState(false)
+  const [advancing, setAdvancing] = useState<string | null>(null) // card counting down
 
   // In card-number order (1 = oldest, unless renumbered in the Library).
   const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
@@ -78,6 +81,7 @@ export default function LearnPage() {
 
   const show = (i: number) => {
     setIndex(i)
+    setAdvancing(null)
     setRevealed(false)
     setTried(null)
   }
@@ -172,6 +176,7 @@ export default function LearnPage() {
    * shown on this card (by any means), or during passive learning, it's Next.
    * (→ moves on at once.) */
   const nextReady = revealed || auto === 'playing'
+  const counting = !!card && advancing === card.id && auto !== 'playing'
   const forward = () => (nextReady ? go(at + 1) : setRevealed(true))
 
   // Voice commands arrive from the tester's recognizer callbacks: use the latest state.
@@ -180,6 +185,31 @@ export default function LearnPage() {
       void play(true) // reveals the answer and says it slowly, once
     else go(at + (c === 'next' ? 1 : -1))
   }
+  // Auto-advance: after a correct answer, go to the next card in 3 s (the Next button
+  // brightens as it counts down). Pressing any button or key cancels it.
+  const advance = useRef(() => {})
+  useLayoutEffect(() => {
+    advance.current = () => go(at + 1)
+  })
+  useEffect(() => {
+    if (!counting) return
+    const t = setTimeout(() => advance.current(), ADVANCE_MS)
+    const cancel = (e: Event) => {
+      if (
+        e.type === 'keydown' ||
+        (e.target instanceof Element && e.target.closest('button, [role="button"], a, input'))
+      )
+        setAdvancing(null)
+    }
+    window.addEventListener('pointerdown', cancel, true)
+    window.addEventListener('keydown', cancel, true)
+    return () => {
+      clearTimeout(t)
+      window.removeEventListener('pointerdown', cancel, true)
+      window.removeEventListener('keydown', cancel, true)
+    }
+  }, [counting])
+
   const commandRef = useRef(onCommand)
   useEffect(() => {
     commandRef.current = onCommand
@@ -335,7 +365,7 @@ export default function LearnPage() {
             </div>
             {nextReady ? (
               <button
-                className="card-nav next"
+                className={`card-nav next ${counting ? 'advancing' : ''}`}
                 onClick={forward}
                 disabled={deck.length < 2}
                 aria-label="Next card"
@@ -353,10 +383,10 @@ export default function LearnPage() {
 
           <div className="card-actions">
             <button onClick={() => play()} disabled={playing}>
-              🔊 Play
+              <span aria-hidden="true">🔊</span> Play
             </button>
             <button onClick={() => play(true)} disabled={playing}>
-              🐢 Slow
+              <span aria-hidden="true">🐢</span> Slow
             </button>
             <button
               className={`toggle ${shuffle ? 'on' : ''}`}
@@ -364,7 +394,18 @@ export default function LearnPage() {
               title="Shuffle the cards (S)"
               onClick={toggleShuffle}
             >
-              🔀 Shuffle
+              <span aria-hidden="true">🔀</span> Shuffle
+            </button>
+            <button
+              className={`toggle ${autoAdvance ? 'on' : ''}`}
+              aria-pressed={autoAdvance}
+              title="After a correct answer, go to the next card in 3 seconds (any button or key cancels)"
+              onClick={() => {
+                setAutoAdvance(!autoAdvance)
+                setAdvancing(null)
+              }}
+            >
+              <span aria-hidden="true">⏭</span> Auto-advance
             </button>
           </div>
 
@@ -384,6 +425,7 @@ export default function LearnPage() {
               onResult={(r) => {
                 setTried(r)
                 if (r?.correct) setRevealed(true)
+                if (r?.correct && autoAdvance) setAdvancing(card.id)
               }}
               onCommand={(c) => commandRef.current(c)}
             />

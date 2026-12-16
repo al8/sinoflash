@@ -720,6 +720,23 @@ textarea {
   line-height: 0.9;
   color: var(--fg);
 }
+/* Auto-advance countdown: Next brightens to the accent colour, then moves on. */
+.card-nav.next.advancing {
+  animation: advance-fill 3s linear forwards;
+}
+.card-nav.next.advancing > span {
+  color: inherit;
+}
+@keyframes advance-fill {
+  from {
+    background: transparent;
+    color: var(--muted);
+  }
+  to {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+}
 .card-nav.show > span {
   font-size: 1.6rem;
   line-height: 1.45; /* same height as the › arrow, so the label doesn't jump */
@@ -809,6 +826,25 @@ kbd {
   flex: 1 1 0;
   max-width: 180px;
   min-height: 44px;
+}
+/* On a phone, four buttons share the row: icon over the word, like the bottom bar. */
+@media (max-width: 600px) {
+  .card-actions {
+    gap: 6px;
+  }
+  .card-actions button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 2px;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .card-actions button > span {
+    font-size: 1.15rem;
+    line-height: 1.1;
+  }
 }
 .card-actions button.toggle.on {
   background: color-mix(in srgb, var(--accent) 14%, transparent);

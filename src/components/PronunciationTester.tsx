@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Card, Settings } from '../db/types.ts'
 import { matchAnswer, type MatchResult } from '../lib/match.ts'
 import { type VoiceCommand, voiceCommand } from '../lib/voiceCommands.ts'
@@ -45,6 +45,11 @@ export default function PronunciationTester({
   const disabledRef = useRef(disabled)
   const graded = useRef(false) // anything graded since Say it was pressed
   const restart = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  // The parent's latest callbacks: a listen outlives the render it started in.
+  const parent = useRef({ onResult, onCommand })
+  useLayoutEffect(() => {
+    parent.current = { onResult, onCommand }
+  })
 
   const finish = (message?: string) => {
     activeRef.current = false
@@ -77,6 +82,7 @@ export default function PronunciationTester({
           setInterim('') // show the grade now, not when the recognizer finally ends
           const heard = o.alternatives.map((a) => a.transcript)
           const result = matchAnswer(heard, card, settings)
+          const { onResult, onCommand } = parent.current
           const command = !result.correct && onCommand ? voiceCommand(heard) : null
           if (command) return onCommand?.(command)
           graded.current = true

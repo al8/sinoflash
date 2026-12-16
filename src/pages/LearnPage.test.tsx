@@ -1,10 +1,11 @@
 import 'fake-indexeddb/auto'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { addCard } from '../db/cards'
 import { db } from '../db/db'
 import { updateSettings } from '../db/settings'
+import { resetRecognizerQueue } from '../speech/recognizer'
 import LearnPage from './LearnPage'
 
 const renderPage = () =>
@@ -174,6 +175,72 @@ describe('Learn page', () => {
       )
       expect(document.querySelector('.learn-hanzi')!.textContent).toBe(before)
       expect(screen.getByText('2 of 3')).toBeInTheDocument()
+    })
+  })
+
+  describe('auto-advance', () => {
+    /** Just enough of Chrome's SpeechRecognition to say a final answer. */
+    class FakeRecognition extends EventTarget {
+      static last: FakeRecognition | null = null
+      lang = ''
+      continuous = false
+      interimResults = false
+      maxAlternatives = 1
+      start() {
+        FakeRecognition.last = this
+      }
+      stop() {
+        this.dispatchEvent(new Event('end'))
+      }
+      abort() {
+        this.dispatchEvent(Object.assign(new Event('error'), { error: 'aborted' }))
+        this.dispatchEvent(new Event('end'))
+      }
+      say(text: string) {
+        const result = Object.assign([{ transcript: text, confidence: 0.9 }], { isFinal: true })
+        this.dispatchEvent(Object.assign(new Event('result'), { results: [result] }))
+      }
+    }
+    beforeEach(async () => {
+      resetRecognizerQueue()
+      FakeRecognition.last = null
+      vi.stubGlobal('SpeechRecognition', FakeRecognition)
+      await card('你好', '你好', 'nǐ hǎo', 'hello')
+      await card('谢谢', '謝謝', 'xiè xie', 'thank you')
+    })
+    afterEach(() => vi.unstubAllGlobals())
+
+    const sayRight = async () => {
+      await waitFor(() => expect(FakeRecognition.last).not.toBeNull())
+      act(() => FakeRecognition.last!.say('你好'))
+    }
+
+    it('after a correct answer, counts down on Next, then moves on', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.click(screen.getByRole('button', { name: /Auto-advance/ }))
+      await sayRight()
+      expect(screen.getByRole('button', { name: 'Next card' })).toHaveClass('advancing')
+      expect(screen.getByText('1 of 2')).toBeInTheDocument()
+      expect(await screen.findByText('2 of 2', {}, { timeout: 4000 })).toBeInTheDocument()
+    }, 8000)
+
+    it('any button or key cancels the countdown', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.click(screen.getByRole('button', { name: /Auto-advance/ }))
+      await sayRight()
+      const next = screen.getByRole('button', { name: 'Next card' })
+      expect(next).toHaveClass('advancing')
+      fireEvent.keyDown(window, { key: 'x' })
+      expect(next).not.toHaveClass('advancing')
+    })
+
+    it('is off by default', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      await sayRight()
+      expect(screen.getByRole('button', { name: 'Next card' })).not.toHaveClass('advancing')
     })
   })
 })
