@@ -27,14 +27,14 @@ Say each card. All that's scored is **how many were correct and how many skipped
   | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try |
   | `skip` | You pressed **Skip** or **Say** |
 
-- **Moving on is immediate**: a correct result or **Skip** goes straight to the next card, which appears with the mic already listening.
+- **Moving on is immediate**: a correct result, **I said it right** or **Skip** goes straight to the next card, which appears with the mic already listening.
 - **Say** (the only assist; the card counts as `skip`):
   - **pauses the drill and its timer**,
   - plays the word (with replay) and reveals pinyin and meaning,
   - lets you **practice repeating it** with feedback (✓/✗ and what was heard), unscored, as often as you like,
   - **Resume drill** goes to the next card.
-- **Back** (⏮): pauses the drill and its timer and shows the **previous card**: hanzi, pinyin, meaning, its result, and playback and practice as in Say. Press it again to step further back. **Resume drill** returns to the card you were on, and its timer continues from where it paused.
-- **Pause** (⏸) stops the mic and the timer without leaving the current card.
+- **Back** (⏮): pauses the drill and its timer and shows the **previous card**: hanzi, pinyin, meaning, its result, and playback and practice as in Say. Press it again to step further back. **Resume drill** returns to the card you were on, and its timer continues from where it paused. The unanswered current card stays hidden while you look back.
+- **Pause** (⏸) stops the mic and the timer without leaving the current card, and **hides the card's word** while paused, since it hasn't been answered yet. Resuming shows it again.
 - **Paused time never counts** toward a card's time or the `correct-fast` threshold.
 - **Each card is shown once per session**; skipped cards don't come back. The session total is the number of cards shown.
 - **Quitting early keeps your results**: each result is saved as soon as the card ends, and the partial session still appears in stats.
