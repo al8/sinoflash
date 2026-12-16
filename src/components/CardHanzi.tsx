@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { Card, Settings } from '../db/types.ts'
 
 const isHan = (ch: string) => /\p{Script=Han}/u.test(ch)
@@ -46,10 +47,12 @@ export default function CardHanzi({
   return (
     <span className={className} lang="zh">
       {forms.map((f, i) => (
-        <span key={i}>
+        <Fragment key={i}>
           {i > 0 && <span className="script-sep"> / </span>}
-          <Form text={f} matched={matched} />
-        </span>
+          <span className="form">
+            <Form text={f} matched={matched} />
+          </span>
+        </Fragment>
       ))}
     </span>
   )

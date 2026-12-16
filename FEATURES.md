@@ -51,7 +51,7 @@ Say each card. All that's scored is **how many were correct and how many skipped
 
 A separate, untracked mode for studying cards. **Nothing is recorded.**
 
-**Layout (phone-first)**: the card; right under it the card actions (🔊 Play, 🐢 Slow, a wide 🎤 Say it with the mic chip) and the result line; and a **transport bar** with ‹ Prev · 🔀 Shuffle · a big round ▶ Auto-play · 🔁 Loop · Next ›. Buttons show an icon with a short word. The bar's buttons form a centred group. On a phone the bar is pinned to the bottom of the screen within thumb reach; on a wider screen it sits under the card actions. The drill follows the same pattern.
+**Layout (phone-first)**: the card, with **‹ Prev / Next ›** on its left and right edges (on a phone you can also swipe the card); right under it the card actions (🔊 Play, 🐢 Slow, a wide 🎤 Say it with the mic chip) and the result line; and an **auto-play bar** with 🔀 Shuffle · a big round ▶ Auto-play · 🔁 Loop as one close group. Buttons show an icon with a short word. On a phone the bar is pinned to the bottom of the screen within thumb reach; on a wider screen it sits under the card actions. Long cards use a smaller font and only wrap between the two scripts. The drill follows the same pattern.
 
 - **Mic chip** next to Say it: the current input with a live level dot. Tapping it opens the list of inputs and a level meter (the choice is saved app-wide).
 

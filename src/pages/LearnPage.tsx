@@ -7,7 +7,7 @@ import CardHanzi from '../components/CardHanzi.tsx'
 import PronunciationTester from '../components/PronunciationTester.tsx'
 import TagFilter from '../components/TagFilter.tsx'
 import { listCards, tagCounts } from '../db/cards.ts'
-import type { Card } from '../db/types.ts'
+import type { Card, Settings } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { useWakeLock } from '../hooks/useWakeLock.ts'
 import { autoPlay } from '../lib/autoPlay.ts'
@@ -19,6 +19,14 @@ import { speak, stopSpeaking } from '../speech/tts.ts'
 import { pickVoice, useVoices } from '../speech/voices.ts'
 
 const SLOW = 0.5 // × the read-aloud speed
+
+/** Characters shown on the card (both forms when the script setting is Both). */
+const hanziLength = (c: Card, script: Settings['script']) =>
+  script === 'simplified'
+    ? c.simplified.length
+    : script === 'traditional' || c.simplified === c.traditional
+      ? c.traditional.length
+      : c.simplified.length + c.traditional.length
 
 type Auto = 'off' | 'playing' | 'ended'
 
@@ -55,6 +63,8 @@ export default function LearnPage() {
     loopRef.current = looping
   })
   const run = useRef<AbortController | null>(null)
+  const swipe = useRef<{ x: number; y: number } | null>(null) // touch start, for swiping
+  const swiped = useRef(false)
 
   const zhText = (c: Card) => (settings.variant === 'zh-TW' ? c.traditional : c.simplified)
   const zhVoice = pickVoice(voices, settings.variant, settings.voiceURI)
@@ -218,35 +228,74 @@ export default function LearnPage() {
         <p className="muted">No words match.</p>
       ) : card ? (
         <>
+          {/* The card with Prev / Next on its edges; on a phone, swipe it too. */}
           <div
-            className={`learn-card ${revealed ? 'revealed' : ''}`}
-            role="button"
-            tabIndex={0}
-            aria-expanded={revealed}
-            aria-label={revealed ? 'Hide pinyin and meaning' : 'Show pinyin and meaning'}
-            onClick={() => setRevealed((r) => !r)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault()
-                setRevealed((r) => !r)
-              }
+            className="card-stage"
+            onPointerDown={(e) => {
+              swipe.current = e.pointerType === 'mouse' ? null : { x: e.clientX, y: e.clientY }
+            }}
+            onPointerUp={(e) => {
+              const from = swipe.current
+              swipe.current = null
+              if (!from) return
+              const dx = e.clientX - from.x
+              const dy = e.clientY - from.y
+              if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
+              swiped.current = true // the click that follows shouldn't flip the card
+              go(at + (dx < 0 ? 1 : -1))
             }}
           >
-            <CardHanzi
-              card={card}
-              script={settings.script}
-              matched={tried?.matched}
-              className="hanzi learn-hanzi"
-            />
-            {revealed ? (
-              <div className="learn-answer">
-                <p className="pinyin">{pinyinFor(card, settings.variant)}</p>
-                <p className="meaning">{card.meaning || <em className="muted">no meaning</em>}</p>
-                {card.notes && <p className="notes small muted">{card.notes}</p>}
-              </div>
-            ) : (
-              <p className="muted small learn-hint">Tap to show pinyin and meaning</p>
-            )}
+            <button
+              className="card-nav prev"
+              onClick={() => go(at - 1)}
+              disabled={deck.length < 2}
+              aria-label="Previous card"
+            >
+              <span aria-hidden="true">‹</span>
+              Prev
+            </button>
+            <div
+              className={`learn-card ${revealed ? 'revealed' : ''}`}
+              role="button"
+              tabIndex={0}
+              aria-expanded={revealed}
+              aria-label={revealed ? 'Hide pinyin and meaning' : 'Show pinyin and meaning'}
+              onClick={() => {
+                if (swiped.current) swiped.current = false
+                else setRevealed((r) => !r)
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault()
+                  setRevealed((r) => !r)
+                }
+              }}
+            >
+              <CardHanzi
+                card={card}
+                script={settings.script}
+                matched={tried?.matched}
+                className={`hanzi learn-hanzi ${hanziLength(card, settings.script) > 8 ? 'long' : ''}`}
+              />
+              {revealed ? (
+                <div className="learn-answer">
+                  <p className="pinyin">{pinyinFor(card, settings.variant)}</p>
+                  <p className="meaning">{card.meaning || <em className="muted">no meaning</em>}</p>
+                  {card.notes && <p className="notes small muted">{card.notes}</p>}
+                </div>
+              ) : (
+                <p className="muted small learn-hint">Tap to show pinyin and meaning</p>
+              )}
+            </div>
+            <button
+              className="card-nav next"
+              onClick={() => go(at + 1)}
+              disabled={deck.length < 2}
+              aria-label="Next card"
+            >
+              <span aria-hidden="true">›</span>
+              Next
+            </button>
           </div>
 
           <div className="card-actions">
@@ -284,15 +333,7 @@ export default function LearnPage() {
           )}
 
           {/* Pinned to the bottom of the screen, within thumb reach on a phone. */}
-          <div className="transport" role="toolbar" aria-label="Cards">
-            <button
-              onClick={() => go(at - 1)}
-              disabled={deck.length < 2}
-              aria-label="Previous card"
-            >
-              <span aria-hidden="true">‹</span>
-              Prev
-            </button>
+          <div className="transport" role="toolbar" aria-label="Auto-play">
             <button
               className={`toggle ${shuffle ? 'on' : ''}`}
               aria-pressed={shuffle}
@@ -325,10 +366,6 @@ export default function LearnPage() {
             >
               <span aria-hidden="true">🔁</span>
               Loop
-            </button>
-            <button onClick={() => go(at + 1)} disabled={deck.length < 2} aria-label="Next card">
-              <span aria-hidden="true">›</span>
-              Next
             </button>
           </div>
 

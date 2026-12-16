@@ -668,9 +668,49 @@ textarea {
 }
 
 /* ---- learn ---- */
-.learn-card {
+/* Prev / Next sit on the card's edges, over its empty side margins. */
+.card-stage {
+  position: relative;
   margin: 16px 0;
-  padding: 32px 16px;
+  touch-action: pan-y; /* horizontal swipes are ours; vertical still scrolls */
+}
+.card-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  width: 56px;
+  padding: 10px 0;
+  border: none;
+  border-radius: 12px;
+  background: none;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+.card-nav > span {
+  font-size: 2.6rem;
+  line-height: 0.9;
+  color: var(--fg);
+}
+.card-nav.prev {
+  left: 4px;
+}
+.card-nav.next {
+  right: 4px;
+}
+.card-nav:hover:not(:disabled) {
+  background: var(--subtle);
+}
+.card-nav:disabled {
+  visibility: hidden;
+}
+.learn-card {
+  margin: 0;
+  padding: 32px 64px; /* room for Prev / Next on the edges */
   min-height: 220px;
   border: 1px solid var(--line);
   border-radius: 16px;
@@ -690,6 +730,13 @@ textarea {
 .learn-hanzi {
   font-size: clamp(2.5rem, 10vw, 4.5rem);
   line-height: 1.2;
+}
+.learn-hanzi .form {
+  display: inline-block; /* wrap only between the two forms, never inside one */
+  white-space: nowrap;
+}
+.learn-hanzi.long {
+  font-size: clamp(1.8rem, 6vw, 3rem);
 }
 .learn-hanzi .script-sep {
   color: var(--muted);
@@ -737,6 +784,9 @@ kbd {
 }
 .tester-controls .say-it {
   flex: 1 1 auto;
+  white-space: nowrap;
+  padding-left: 12px;
+  padding-right: 12px;
   max-width: 368px;
   min-height: 52px;
   font-size: 1.05rem;
@@ -767,7 +817,7 @@ kbd {
   align-items: center;
   gap: 6px;
   min-height: 44px;
-  max-width: 46vw;
+  max-width: 36vw;
 }
 .mic-chip-name {
   overflow: hidden;
@@ -808,9 +858,8 @@ kbd {
   z-index: 10;
   margin-top: 16px;
   display: grid;
-  /* Prev | Shuffle · Auto-play · Loop | Next: the three play controls sit close together as
-     one group; Prev and Next stand apart on either side. */
-  grid-template-columns: minmax(64px, 104px) 56px 72px 56px minmax(64px, 104px);
+  /* Shuffle · Auto-play · Loop: one close group. */
+  grid-template-columns: 64px 80px 64px;
   justify-content: center;
   align-items: end;
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
