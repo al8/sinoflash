@@ -646,6 +646,11 @@ textarea {
     grid-column: 1;
   }
 }
-.char-marks span + span {
-  margin-left: 6px;
+/* Per-character feedback: right characters stand out; wrong ones stay as they are. */
+.char-marks {
+  color: var(--fg);
+}
+.char-right {
+  color: var(--ok);
+  font-weight: 700;
 }

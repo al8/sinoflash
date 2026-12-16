@@ -335,11 +335,13 @@ export default function SpeechTestPage() {
                 <span className={g.correct ? 'ok' : 'err'}>
                   {g.correct ? '✓' : g.partial ? '◐ partly right:' : '✗'}{' '}
                   {g.partial ? (
-                    <span className="char-marks">
+                    <span
+                      className="char-marks"
+                      aria-label={`${run.target.hanzi}, right: ${[...run.target.hanzi].filter((_, i) => g.matched[i]).join('')}`}
+                    >
                       {[...run.target.hanzi].map((ch, i) => (
-                        <span key={i} className={g.matched[i] ? 'ok' : 'err'}>
+                        <span key={i} className={g.matched[i] ? 'char-right' : undefined}>
                           {ch}
-                          {g.matched[i] ? '✓' : '✗'}
                         </span>
                       ))}
                     </span>
