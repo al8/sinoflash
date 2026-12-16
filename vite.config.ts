@@ -5,9 +5,12 @@ import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
-// Fixed port: IndexedDB data is tied to the exact origin (protocol + host + port),
-// so the dev URL must never drift to another port.
-const PORT = 5173
+// Fixed ports: IndexedDB data is tied to the exact origin (protocol + host + port), so neither
+// URL may drift. The real app (`npm run app`: built, installable, offline) is at 5173, where
+// your data lives; development (`npm run dev`) is at 5174 with its own test data, so the
+// app's service worker never takes over dev pages. A backup file copies data between them.
+const APP_PORT = 5173
+const DEV_PORT = 5174
 
 export default defineConfig(({ mode }) => ({
   plugins: [
@@ -16,7 +19,7 @@ export default defineConfig(({ mode }) => ({
     ...(mode === 'lan' ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'SinoFlash',
         short_name: 'SinoFlash',
@@ -26,7 +29,17 @@ export default defineConfig(({ mode }) => ({
         background_color: '#fffaf5',
         display: 'standalone',
         start_url: '/',
-        icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
+        icons: [
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          {
+            src: 'icon-maskable-512.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
+          { src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+        ],
       },
       workbox: {
         // The dictionary chunk (~9 MB) is too big to precache with the app shell. Cache it the
@@ -46,8 +59,8 @@ export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Large JSON (the dictionary) parses much faster as JSON.parse('…') than as a JS literal.
   json: { stringify: true },
-  server: { port: PORT, strictPort: true },
-  preview: { port: 4173, strictPort: true },
+  server: { port: DEV_PORT, strictPort: true },
+  preview: { port: APP_PORT, strictPort: true },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],

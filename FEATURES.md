@@ -185,8 +185,12 @@ Sections, in order: **App**, **Speech**, **Display**, **Diagnostics**, **Data**,
 - **Display**:
   - **Colours: System / Light / Dark** (Settings → Display, default System). System follows the browser/device setting and switches live. The ◐ / ☀ / ☾ button at the right of the top bar cycles System → Light → Dark. The choice covers native controls, the title bar colour, and readable contrast in both modes, and applies before the first paint (a copy is kept in localStorage), so there is no flash on load.
 - **Data**:
-  - Export / Import JSON backup, showing the date of the last backup.
-  - Storage status: whether persistent storage was granted, and how much space is used.
+  - **Backup**: ⬇ Export backup saves `sinoflash-backup-YYYY-MM-DD.json` with everything: words (deleted ones too, so history still makes sense), drills, results, study time and settings. Settings tied to one computer (microphone, chosen voices) and the last-backup date are left out. Beside it: the last backup date ("today", "5 days ago"), in amber when it's never been done or is over 7 days old. That's the only reminder (no banner).
+  - **Restore**: ⬆ Choose backup file… shows the file's date and counts, then:
+    - **Merge into this app** (default): adds what's missing, matched by ID. A word is replaced only by a newer edit; drills and results not here are added; a study-time slot in both keeps the longer time. Nothing is deleted and settings stay as they are. Card numbers follow the backup's order, and words new here slot in by their number.
+    - **Replace everything…**: after a confirm ("This deletes everything here (N words, N drills)…"), the app becomes an exact copy of the backup, settings included.
+    - Either way this computer's microphone and voices stay. A file that isn't a backup (or is from a newer version, or damaged) is explained and nothing changes.
+  - **Storage**: whether the browser keeps the data protected from clearing (with Ask again), how much space it uses, and whether the app works offline here, dictionary included (Save it now caches the dictionary).
 - **Diagnostics → Speech test**: the full speech test page from CP1, kept as a permanent tool:
   - browser support panel,
   - mic picker and level meter, echo-cancellation toggle,
@@ -201,13 +205,15 @@ Sections, in order: **App**, **Speech**, **Display**, **Diagnostics**, **Data**,
 - **IndexedDB via Dexie.js**: a real indexed database inside the browser, suitable as the full database for a single user. `localStorage` is not used: it holds only ~5 MB of strings and blocks the page while it reads and writes.
 - Built so a hosted database can be added later: UUID IDs, plus `updatedAt` and a soft-delete marker `deletedAt` on records. The database schema is versioned from day one.
 - Caveats and mitigations:
-  - Data is tied to one browser and one exact address (protocol + host + port), so Chrome ≠ Safari ≠ the phone. The dev server uses a **fixed port** (`5173`, `strictPort`) so the address never changes.
+  - Data is tied to one browser and one exact address (protocol + host + port), so Chrome ≠ Safari ≠ the phone. The ports are **fixed** (`strictPort`) so the address never changes: the real app at `5173`, development at `5174` (separate test data).
   - Browsers can delete stored data (Safari most aggressively). The app asks for persistent storage (`navigator.storage.persist()`), and installing it as a PWA also helps.
   - **Export / Import JSON backup** of the whole library and history, with a reminder when the last backup is getting old.
 
 ## 9. Running locally
 
-- `npm run dev` serves the app at `http://localhost:5173`. Browsers treat `localhost` as secure, so the mic, IndexedDB, and PWA features all work without certificates.
+- `npm run app` builds the app and serves it at `http://localhost:5173`: the real app, with your data. Browsers treat `localhost` as secure, so the mic, IndexedDB, and PWA features all work without certificates.
+- **Installable and offline**: install it from Chrome (⊕ in the address bar) for its own window and Dock icon. A service worker keeps the app itself on the Mac, so it opens without the server or internet; the dictionary is saved the first time it's used (or with Settings → Data → Save it now). Speech recognition still needs internet unless on-device recognition is on. A new build is picked up on the next launch.
+- `npm run dev` is the development server at `http://localhost:5174`, with its own data and no service worker (so the installed app never takes over dev pages). Copy data between the two with a backup file.
 - Browsers: Chrome or Safari on macOS. Firefox has no speech recognition. Chrome's recognizer sends audio to Google, so it needs internet.
 - Optional phone test on the same Wi-Fi: `npm run dev:lan` (`vite --host` with `@vitejs/plugin-basic-ssl`), because the phone needs HTTPS for mic access.
 

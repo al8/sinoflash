@@ -8,6 +8,8 @@
     "dev:lan": "vite --host --mode lan",
     "build": "tsc -b && vite build",
     "preview": "vite preview",
+    "app": "npm run build && vite preview",
+    "app:lan": "tsc -b && vite build --mode lan && vite preview --host --mode lan",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "format": "prettier --write .",

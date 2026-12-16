@@ -120,7 +120,8 @@ Mark each checkpoint `[x]` when it is done.
   - **Where it runs** (decided): `npm run app` builds and serves the real app at `localhost:5173` (your data; installable; works offline). Development moves to `npm run dev` at `localhost:5174`, with its own test data. A backup file copies data between them.
   - Installable app manifest (PNG + SVG icons) and service worker; the app shell works offline; the dictionary can be saved for offline use.
   - Settings → Data: export/import, last backup date, storage status (persistent or not, space used, dictionary offline).
-  - Trim the bundle (opencc-js, noted in CP1) if it can be done simply.
+  - Bundle trim: **not done**. opencc-js's size is almost all the simplified→traditional phrase table, which the app needs; loading only the Taiwan/Mainland tables would save ~70 KB of ~2 MB. The installed app keeps everything on the Mac, so it isn't worth it.
+  - Built: `src/db/backup.ts` (create / parse / restore), `src/components/settings/DataSettings.tsx`, PNG + maskable icons, ports and `npm run app` / `app:lan`, README.
 
 ## Backlog (not yet scheduled)
 

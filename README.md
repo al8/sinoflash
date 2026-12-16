@@ -7,26 +7,42 @@ See [FEATURES.md](FEATURES.md) for what it does and [PLAN.md](PLAN.md) for build
 
 ```sh
 npm install
-npm run dev        # http://localhost:5173  (fixed port: browser data is tied to it)
+npm run app        # the real app: http://localhost:5173 (your words live here)
 ```
 
-Use Chrome or Safari (Firefox has no speech recognition).
+`npm run app` builds the app and serves it at port 5173. Open it in Chrome and install it
+(⊕ in the address bar) to get an app window that also works offline. Use Chrome or Safari
+(Firefox has no speech recognition).
+
+Browser data is tied to the exact address, so the ports are fixed:
+
+|               | Address               | Data                                        |
+| ------------- | --------------------- | ------------------------------------------- |
+| `npm run app` | http://localhost:5173 | your words and history                      |
+| `npm run dev` | http://localhost:5174 | separate test data (hot reload, no offline) |
+
+To copy data between them (or to another browser or computer), use Settings → Data →
+Export backup, then Restore on the other one.
 
 ### On a phone (same Wi-Fi)
 
 ```sh
-npm run dev:lan    # HTTPS with a self-signed cert, also on port 5173
+npm run app:lan    # the app over HTTPS with a self-signed cert, port 5173
+npm run dev:lan    # or the dev server, port 5174
 ```
 
-Stop `npm run dev` first (both use port 5173). Open the `https://<mac-ip>:5173` URL Vite prints, accept the
-certificate warning, then allow the microphone. Phone data is separate from the Mac's.
+Stop the plain `app` / `dev` first (they share the port). Open the `https://<mac-ip>:…` URL
+Vite prints, accept the certificate warning, then allow the microphone. Phone data is separate
+from the Mac's: restore a backup file to copy it over.
 
 ## Scripts
 
-| Script | What it does |
-|---|---|
-| `npm test` | Unit/component tests (Vitest) |
-| `npm run typecheck` | TypeScript check |
-| `npm run lint` | oxlint |
-| `npm run format` | Prettier |
-| `npm run build` / `preview` | Production build / serve it (port 4173) |
+| Script                      | What it does                                        |
+| --------------------------- | --------------------------------------------------- |
+| `npm test`                  | Unit/component tests (Vitest)                       |
+| `npm run typecheck`         | TypeScript check                                    |
+| `npm run lint`              | oxlint                                              |
+| `npm run format`            | Prettier                                            |
+| `npm run app`               | Build, then serve the real app (port 5173)          |
+| `npm run dev`               | Development server (port 5174)                      |
+| `npm run build` / `preview` | Production build / serve the last build (port 5173) |

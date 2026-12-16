@@ -4,10 +4,9 @@ import {
   DrillSettings,
   LanguageSettings,
 } from '../components/settings/DrillSettings.tsx'
+import DataSettings from '../components/settings/DataSettings.tsx'
 import LearnSettings from '../components/settings/LearnSettings.tsx'
 import SpeechSettings from '../components/settings/SpeechSettings.tsx'
-
-const COMING: [string, string, string][] = [['Data', 'Backup export/import, storage status', 'CP8']]
 
 export default function SettingsPage() {
   return (
@@ -33,14 +32,8 @@ export default function SettingsPage() {
         <span className="muted"> — check the mic, recognition and voices on this device.</span>
       </p>
 
-      {COMING.map(([name, what, cp]) => (
-        <div key={name}>
-          <h2>{name}</h2>
-          <p className="muted">
-            {what} (coming in {cp}).
-          </p>
-        </div>
-      ))}
+      <h2>Data</h2>
+      <DataSettings />
 
       <h2>About</h2>
       <p>
