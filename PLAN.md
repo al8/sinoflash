@@ -28,13 +28,13 @@ Mark each checkpoint `[x]` when it is done.
     - reliable replay (`src/speech/tts.ts`),
     - recognition options: mode, on-device with model download + progress, target boost.
   - Mac result: **GO.** On-device + boost recognized everything, including 行 alone. The iPhone test is still open; iOS lacks these Chrome features, so it falls back to cloud recognition without boosting.
-  - Note: the bundle is ~1.7 MB because opencc-js ships its full conversion dictionary; trim this in CP7.
+  - Note: the bundle is ~1.7 MB because opencc-js ships its full conversion dictionary; trim this in CP8.
 
 - [ ] **CP2: Data layer and dictionary**
-  - Dexie schema (versioned) for Card / Session / Attempt, with UUIDs, `updatedAt`, `deletedAt`; `navigator.storage.persist()`.
+  - Dexie schema (versioned) for Card / Session / Result, with UUIDs, `updatedAt`, `deletedAt`; `navigator.storage.persist()`.
   - `scripts/build-dictionary.ts` → committed `src/data/dictionary.json` + `src/data/README.md` (source, licence, which entries are included, format, how to regenerate), including Taiwan readings (`pinyinTW`).
   - Dictionary lookup module.
-  - Tests: CRUD, stats calculated from attempts, dictionary lookup.
+  - Tests: CRUD, per-card and per-session counts from results, dictionary lookup.
 
 - [ ] **CP3: Library and adding words**
   - Card list, search, tag filter.
@@ -42,21 +42,26 @@ Mark each checkpoint `[x]` when it is done.
   - Bulk paste / CSV import with a preview table, duplicate and unknown-word flags, and an "apply tags to all" field.
 
 - [ ] **CP4: Speech and matching**
-  - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence. Supports the chosen mic (`start(track)`), target-phrase boosting, and on-device mode where available. Reuses `useMic` + `MicMeter` from CP1.
+  - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence. Supports the chosen mic (`start(track)`), target-phrase boosting, and on-device mode where available (with model download + progress in settings). Reuses `useMic`, `MicMeter` and `tts.ts` from CP1.
   - Pinyin matcher: lenient/strict tones, Simplified/Traditional agnostic, accepts both Taiwan and Mainland readings in lenient mode, ignores punctuation. Thorough unit tests.
-  - TTS wrapper that picks Meijia / Tingting (or the best available voice for the variant).
+  - Voice selection: Meijia / Tingting, or the best available voice for the variant.
 
-- [ ] **CP5: Drill**
+- [ ] **CP5: Learn mode** (untracked)
+  - Browse cards from a filter; show hanzi, pinyin, meaning.
+  - Playback with a slow option; pronunciation tester with ✓/✗, what was heard, and the level meter.
+  - Can be opened at a specific card (used by the drill's Learn assist). Saves nothing.
+
+- [ ] **CP6: Drill**
   - Build a session from a filter, with order and length options.
-  - Card display (Simplified / Traditional / Both); auto-listen, with spacebar or tap to re-listen, a mic indicator, and a **live level meter**; mic picker in settings.
-  - Correct → flip and advance; Miss → show what was heard and retry. Buttons: **I said it right**, **Skip**, **Say**, **Learn** (panel with pinyin, meaning, playback with a slow option, and an unscored pronunciation tester; result `learned`, and the card comes back later in the session).
-  - Live score and streak, end-of-session summary. Every try is saved with full detail.
+  - Card display (Simplified / Traditional / Both); auto-listen with unlimited retries, spacebar or tap to re-listen, a mic indicator, and a **live level meter**; mic picker in settings.
+  - One result per card: `correct-fast` (first try within the threshold, default 3 s), `correct`, `correct-override` (**I said it right**), `skip` (**Skip**, or any assist: **Say** / **Learn**).
+  - Flip to show pinyin and meaning, then advance. Live score (correct / skipped / total) and end-of-session summary.
 
-- [ ] **CP6: Stats**
-  - Per-card metrics (accuracy, first-try accuracy, overrides, skips, says, learns, last seen, response time).
-  - Per-session history, accuracy-over-time chart, weakest cards, per-tag accuracy.
-  - Performance filters feed the Drill session builder.
+- [ ] **CP7: Stats**
+  - Per-card: times shown, correct %, skip %, fast and override counts, last seen.
+  - Per-session history, correct % over time, most-skipped cards, per-tag correct %.
+  - Result-based filters (e.g. correct < 60%) feed the drill and Learn mode.
 
-- [ ] **CP7: Backup and PWA**
+- [ ] **CP8: Backup and PWA**
   - JSON export/import of the full library and history; reminder when the last backup is getting old.
   - Installable app manifest and service worker; the app shell works offline.

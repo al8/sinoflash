@@ -1,6 +1,6 @@
 # SinoFlash — V1 Features
 
-SinoFlash is a speaking-practice flashcard app for Mandarin. It shows a character or phrase, listens to you say it, and checks your answer. It keeps a tagged library of your words and a full history of how well you did on each one.
+SinoFlash is a speaking-practice flashcard app for Mandarin. It shows a character or phrase, listens to you say it, and checks your answer. It keeps a tagged library of your words and a history of how you did on each one, plus an untracked Learn mode for studying.
 
 V1 is a **Progressive Web App (PWA)**: a website that can also be installed like an app. It runs locally on a MacBook at `localhost`, with no cloud hosting and no hosted database.
 
@@ -8,28 +8,40 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
 
 ## 1. Drill
 
-- **Start a session from a filter**: by tag, text search, or performance (e.g. "accuracy < 60%", "not seen in 7 days").
+Say each card. All that's scored is **how many were correct and how many skipped, out of the total**.
+
+- **Start a session from a filter**: by tag, text search, or past results (e.g. "correct < 60%", "not seen in 7 days").
   - Session options: order (random / weakest first) and length.
-- **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, side by side; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card is answered.
-- **Auto-listen**: the mic starts when each card appears and stops after a pause. Spacebar or tap re-listens.
-- **Mic indicator and live level meter** are always visible during the drill (and in the Learn panel's tester), so you can see the mic is picking you up.
+- **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, side by side; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card ends.
+- **Auto-listen**: the mic starts when each card appears and stops after a pause. If what's heard is wrong, the app shows what it heard and listens again. Spacebar or tap re-listens. There's no limit on tries.
+- **Mic indicator and live level meter** are always visible, so you can see the mic is picking you up.
 - **Mic picker** (in settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
-- **Outcomes**:
-  - **Correct** → flip (show pinyin + meaning), then advance to the next card.
-  - **Miss** → show what was heard (hanzi + pinyin), then retry (up to N tries, configurable).
-  - **I said it right** → manually overrides the recognizer. Counts as correct and is saved as `override`, so stats can tell overrides apart from correct answers. Cards that get overridden often point to recognizer weak spots.
-  - **Skip** → saved as `skip`, then next card.
-  - **Say** → quick help: plays the phrase aloud (TTS) while the card stays hidden. Saves `assisted`; you then repeat it.
-  - **Learn** → full help. Opens a panel with:
-    - the **pinyin** (for the selected variant) and **English meaning**,
-    - **pronunciation playback**: play/replay, with a slower speed option,
-    - a **pronunciation tester**: say it and get a ✓/✗, plus what was heard (hanzi + pinyin). Try as often as you like; these practice tries aren't scored.
+- **Each card ends with exactly one result:**
 
-    Close the panel and say it for real. The card is saved as `learned`, which earns no credit even if correct, so stats show which cards needed help. The card **comes back later in the same session**.
-- **Scoring**: a correct answer on a retry counts as correct in the session score. Stats also track **first-try accuracy** separately.
-- **Live score**: correct / attempted / skipped, plus current streak. End-of-session summary.
+  | Result | When |
+  |---|---|
+  | `correct-fast` | Said correctly on the **first try**, within **3 seconds** of the card appearing (threshold adjustable in settings) |
+  | `correct` | Said correctly eventually: after wrong tries, or more slowly |
+  | `correct-override` | You pressed **I said it right** (the recognizer got it wrong) |
+  | `skip` | You pressed **Skip**, or used any assist |
 
-## 2. Library
+- **Assists** (using either ends the card as `skip`):
+  - **Say**: plays the word aloud.
+  - **Learn**: opens the card in Learn mode (section 2).
+- After the card ends, it flips to show pinyin and meaning, then moves on.
+- **Score**: correct (all three correct results) and skipped, out of the total, with fast answers shown as part of the correct count. Shown live during the session and in an end-of-session summary.
+
+## 2. Learn mode
+
+A separate, untracked mode for studying cards. **Nothing is recorded.**
+
+- Browse cards from the same filters as the drill (tag, text search, past results), one at a time or as a list.
+- Each card shows the hanzi, **pinyin** (for the selected variant) and **English meaning**.
+- **Pronunciation playback**: play/replay, with a slower speed option.
+- **Pronunciation tester**: say it and get ✓/✗, plus what was heard (hanzi + pinyin). Try as often as you like. The mic level meter is shown.
+- Opened from the drill's **Learn** assist, it jumps to that card; you then return to the drill.
+
+## 3. Library
 
 - **Card fields**: simplified, traditional, pinyin (Mainland), pinyin (Taiwan, if different), English meaning, notes, tags.
 - **Card length**: single characters, words, and short phrases (up to ~8 characters).
@@ -38,7 +50,7 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - **Add form**: type a word in either script. Simplified, Traditional, pinyin, and meaning fill in automatically from the bundled dictionary. Every field stays editable. Words with several readings (e.g. 行 xíng / háng) show a picker. Words not in the dictionary fall back to automatic script conversion and pinyin, and you type the meaning.
   - **Bulk paste / CSV import**: one entry per line, either `hanzi` alone or `hanzi, meaning, tag1;tag2` (comma or tab separated). Missing fields fill in from the dictionary. A preview table lets you fix rows before saving; duplicates and unknown words are flagged. An optional field applies tags to every row.
 
-## 3. Bundled dictionary
+## 4. Bundled dictionary
 
 - `src/data/dictionary.json` is a subset of **CC-CEDICT**, committed to the repo and bundled with the app, so nothing downloads at runtime. It covers common words, all HSK 3.0 vocabulary, and individual characters: roughly 15–20k entries, about 1–2 MB.
 - `src/data/README.md` documents:
@@ -49,7 +61,7 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - how to regenerate the file.
 - `scripts/build-dictionary.ts` regenerates the JSON from a downloaded `cedict_ts.u8`. It also extracts Taiwan pronunciations ("Taiwan pr. […]") into a separate `pinyinTW` field.
 
-## 4. Speech
+## 5. Speech
 
 - **Mandarin variant setting**: **Taiwan (zh-TW, default)** or Mainland (zh-CN). It controls:
   - the speech recognizer's language,
@@ -75,24 +87,18 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - **Lenient** (default): tones are ignored, and either the Taiwan or the Mainland reading is accepted.
   - **Strict**: tones must match the selected variant's reading.
   - Every syllable must match; punctuation and spaces are ignored.
-  - **I said it right** is the safety net for misrecognitions, especially single syllables.
-- **TTS (Say / Learn)**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
+  - **I said it right** (result `correct-override`) is the safety net for misrecognitions, especially single syllables.
+- **TTS (Say in the drill, playback in Learn mode)**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
 
-## 5. Performance tracking
+## 6. Results and stats
 
-- **Every try is saved** as an attempt. Each one records:
-  - result (`correct | override | incorrect | skip | assisted | learned`) and try number,
-  - Learn-panel practice tries are saved too, flagged `practice`, and excluded from scoring,
-  - what was heard and the recognizer's alternative guesses, plus the heard pinyin,
-  - response time (latency),
-  - the settings in effect (variant, tone strictness, script shown),
-  - app version and timestamp.
-- **Per card**: attempts, accuracy, first-try accuracy, overrides, skips, "say" uses, "learn" uses, last seen, average response time.
-- **Per session**: date, filter, score, duration.
-- **Stats views**: accuracy over time, weakest cards, per-tag accuracy.
-- All metrics are calculated from raw attempts, so scoring rules can change later and old history gets recalculated.
+- **One result is saved per card shown in a drill** (`correct-fast | correct | correct-override | skip`), with the time taken and timestamp. Learn mode saves nothing.
+- **Per session**: date, filter, total cards, and counts of each result. Headline: **correct (all three correct results) and skipped, out of the total**.
+- **Per card**: how many times shown, correct %, skip %, fast count, override count, last seen.
+- **Stats views**: correct % over time, most-skipped cards, per-tag correct %.
+- Cards with many `correct-override` results point to recognizer weak spots.
 
-## 6. Storage (local, no hosted database)
+## 7. Storage (local, no hosted database)
 
 - **IndexedDB via Dexie.js**: a real indexed database inside the browser, suitable as the full database for a single user. `localStorage` is not used: it holds only ~5 MB of strings and blocks the page while it reads and writes.
 - Built so a hosted database can be added later: UUID IDs, plus `updatedAt` and a soft-delete marker `deletedAt` on records. The database schema is versioned from day one.
@@ -101,20 +107,20 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - Browsers can delete stored data (Safari most aggressively). The app asks for persistent storage (`navigator.storage.persist()`), and installing it as a PWA also helps.
   - **Export / Import JSON backup** of the whole library and history, with a reminder when the last backup is getting old.
 
-## 7. Running locally
+## 8. Running locally
 
 - `npm run dev` serves the app at `http://localhost:5173`. Browsers treat `localhost` as secure, so the mic, IndexedDB, and PWA features all work without certificates.
 - Browsers: Chrome or Safari on macOS. Firefox has no speech recognition. Chrome's recognizer sends audio to Google, so it needs internet.
 - Optional phone test on the same Wi-Fi: `vite --host` with `@vitejs/plugin-basic-ssl`, because the phone needs HTTPS for mic access.
 
-## 8. Data model
+## 9. Data model
 
 ```ts
 Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[],
           createdAt, updatedAt, deletedAt? }
-Session { id, startedAt, endedAt, filter, settings, score }
-Attempt { id, cardId, sessionId, tryIndex, result, practice, heardText, alternatives[],
-          heardPinyin, latencyMs, settingsSnapshot, appVersion, at }
+Session { id, startedAt, endedAt, filter, settings }
+Result  { id, cardId, sessionId, outcome, timeMs, at, appVersion }
+// outcome: 'correct-fast' | 'correct' | 'correct-override' | 'skip'
 ```
 
 ---
