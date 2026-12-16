@@ -32,6 +32,13 @@ const SAMPLES: Sample[] = [
   { hanzi: '謝謝', pinyin: { 'zh-TW': 'xiè xie', 'zh-CN': 'xiè xie' }, meaning: 'thank you' },
   { hanzi: '是', pinyin: { 'zh-TW': 'shì', 'zh-CN': 'shì' }, meaning: 'to be; yes' },
   { hanzi: '行', pinyin: { 'zh-TW': 'xíng', 'zh-CN': 'xíng' }, meaning: 'OK; to walk' },
+  // 行 alone often returns nothing; these test whether context helps.
+  { hanzi: '不行', pinyin: { 'zh-TW': 'bù xíng', 'zh-CN': 'bù xíng' }, meaning: 'no way; not OK' },
+  {
+    hanzi: '行不行',
+    pinyin: { 'zh-TW': 'xíng bù xíng', 'zh-CN': 'xíng bù xíng' },
+    meaning: 'OK or not?',
+  },
   { hanzi: '垃圾', pinyin: { 'zh-TW': 'lè sè', 'zh-CN': 'lā jī' }, meaning: 'garbage' },
   {
     hanzi: '我想喝茶',
