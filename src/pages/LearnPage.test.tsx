@@ -146,7 +146,10 @@ describe('Learn page', () => {
       expect(screen.getByText('1 of 3')).toBeInTheDocument()
       const seen = new Set<string>()
       for (let i = 0; i < 3; i++) {
-        seen.add(document.querySelector('.learn-hanzi')!.textContent!)
+        const h = document.querySelector('.learn-hanzi')!.textContent!
+        seen.add(h)
+        const age = ['你好', '謝謝', '垃圾'].indexOf(h) + 1
+        expect(screen.getByText(`${age} of 3`)).toBeInTheDocument() // by age, 1 = oldest
         fireEvent.keyDown(document.body, { key: 'ArrowRight' })
       }
       expect(seen).toEqual(new Set(['你好', '謝謝', '垃圾']))
@@ -163,14 +166,14 @@ describe('Learn page', () => {
         'true',
       )
       expect(document.querySelector('.learn-hanzi')!.textContent).toBe(before)
-      expect(screen.getByText('1 of 3')).toBeInTheDocument() // first in the new order
+      expect(screen.getByText('2 of 3')).toBeInTheDocument() // its place by age, not in the shuffle
       fireEvent.keyDown(window, { key: 's' })
       expect(screen.getByRole('button', { name: /Shuffle/ })).toHaveAttribute(
         'aria-pressed',
         'false',
       )
       expect(document.querySelector('.learn-hanzi')!.textContent).toBe(before)
-      expect(screen.getByText('2 of 3')).toBeInTheDocument() // back in the order added
+      expect(screen.getByText('2 of 3')).toBeInTheDocument()
     })
   })
 })

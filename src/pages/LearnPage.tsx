@@ -257,7 +257,10 @@ export default function LearnPage() {
     <section className="learn">
       <div className="row page-head">
         <h1>Learn</h1>
-        <span className="muted">{deck.length > 0 && `${at + 1} of ${deck.length}`}</span>
+        {/* The card's place by age (1 = oldest), even when shuffled. */}
+        <span className="muted">
+          {card && cards && `${cards.findIndex((c) => c.id === card.id) + 1} of ${cards.length}`}
+        </span>
       </div>
 
       <input
