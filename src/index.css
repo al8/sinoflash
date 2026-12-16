@@ -1,9 +1,18 @@
+/* Colours follow the browser/OS light or dark setting (prefers-color-scheme), switching live.
+   Use these tokens everywhere; never hard-code a colour in a component. */
 :root {
-  --accent: #b91c1c;
+  color-scheme: light dark; /* native controls, dropdowns and scrollbars match the mode */
   --bg: #fffaf5;
   --fg: #1f1a17;
   --muted: #6b625c;
   --line: #e7ddd4;
+  --subtle: rgba(127, 127, 127, 0.1);
+  --accent: #b91c1c; /* fills: active nav, mic on (white text on top) */
+  --accent-text: #b91c1c; /* red text: brand, pinyin, errors */
+  --on-accent: #ffffff;
+  --ok: #15803d;
+  --warn: #ca8a04;
+  --link: #1d4ed8;
   font-family:
     system-ui,
     -apple-system,
@@ -19,7 +28,14 @@
     --bg: #171412;
     --fg: #f3ede8;
     --muted: #a59a92;
-    --line: #332c27;
+    --line: #3a322c;
+    --subtle: rgba(255, 255, 255, 0.06);
+    --accent: #b91c1c;
+    --accent-text: #f87171; /* lighter red so text stays readable on dark */
+    --on-accent: #ffffff;
+    --ok: #4ade80;
+    --warn: #facc15;
+    --link: #93c5fd;
   }
 }
 * {
@@ -46,7 +62,7 @@ body {
 .brand {
   font-weight: 700;
   font-size: 1.2rem;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 nav {
   display: flex;
@@ -61,7 +77,7 @@ nav a {
 }
 nav a.active {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 h1 {
   margin: 0 0 4px;
@@ -74,7 +90,7 @@ h2 {
   color: var(--muted);
 }
 .err {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 .row {
   display: flex;
@@ -106,7 +122,7 @@ button.mic {
 }
 button.mic.on {
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
   border-color: var(--accent);
 }
 .interim {
@@ -149,7 +165,7 @@ table.env td {
 }
 .log {
   font-size: 0.8rem;
-  background: rgba(127, 127, 127, 0.08);
+  background: var(--subtle);
   padding: 8px;
   border-radius: 8px;
   max-height: 240px;
@@ -169,7 +185,7 @@ table.env td {
   padding: 10px 8px;
 }
 .sample .pinyin {
-  color: var(--accent);
+  color: var(--accent-text);
   font-size: 0.95rem;
 }
 .sample .meaning {
@@ -177,12 +193,12 @@ table.env td {
   font-size: 0.8rem;
 }
 p.pinyin {
-  color: var(--accent);
+  color: var(--accent-text);
   margin: 0 0 8px;
 }
 .sample.selected {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 2px var(--accent) inset;
+  border-color: var(--accent-text);
+  box-shadow: 0 0 0 2px var(--accent-text) inset;
 }
 .run-head {
   display: flex;
@@ -191,7 +207,7 @@ p.pinyin {
   align-items: baseline;
 }
 .ok {
-  color: #15803d;
+  color: var(--ok);
   font-weight: 600;
 }
 .run-head .err {
@@ -199,7 +215,7 @@ p.pinyin {
 }
 .meter {
   height: 10px;
-  background: rgba(127, 127, 127, 0.15);
+  background: var(--subtle);
   border-radius: 5px;
   overflow: hidden;
   max-width: 420px;
@@ -207,11 +223,11 @@ p.pinyin {
 .meter-bar {
   height: 100%;
   width: 0%;
-  background: #15803d;
+  background: var(--ok);
   transition: width 60ms linear;
 }
 .meter-bar[data-loud='yes'] {
-  background: #ca8a04;
+  background: var(--warn);
 }
 .small {
   font-size: 0.85rem;
@@ -226,17 +242,12 @@ input.num {
   padding: 4px 6px;
 }
 a {
-  color: #1d4ed8;
-}
-@media (prefers-color-scheme: dark) {
-  a {
-    color: #93c5fd;
-  }
+  color: var(--link);
 }
 nav a,
 nav a:visited {
   color: var(--fg);
 }
 nav a.active {
-  color: #fff;
+  color: var(--on-accent);
 }

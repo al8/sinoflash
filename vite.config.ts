@@ -21,7 +21,7 @@ export default defineConfig(({ mode }) => ({
         short_name: 'SinoFlash',
         description: 'Speak-to-answer Mandarin flashcards',
         lang: 'zh-Hant',
-        theme_color: '#b91c1c',
+        theme_color: '#fffaf5', // index.html overrides per light/dark mode
         background_color: '#fffaf5',
         display: 'standalone',
         start_url: '/',

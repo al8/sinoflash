@@ -123,6 +123,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
   - Tones: lenient (default) / strict.
   - Read-aloud voice and speed, with a test button.
 - **Display**: script set to Simplified / Traditional / Both (default Both).
+  - **Light / dark** isn't a setting: the app always follows the browser/device setting and switches live. This covers native controls, the title bar colour, and readable contrast in both modes.
 - **Drill**: `correct-fast` threshold (default 3 s); default session length and order.
 - **Data**:
   - Export / Import JSON backup, showing the date of the last backup.
