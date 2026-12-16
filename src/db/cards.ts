@@ -6,7 +6,14 @@ const normTag = (t: string) => t.trim().toLowerCase().replace(/\s+/g, '-')
 export const normalizeTags = (tags: string[] = []) =>
   [...new Set(tags.map(normTag).filter(Boolean))].sort()
 
-export async function addCard(input: NewCard): Promise<Card> {
+/** The next free position (after every card, deleted ones included). */
+async function nextPosition(): Promise<number> {
+  const last = await db.cards.orderBy('position').last()
+  return (last?.position ?? 0) + 1
+}
+
+/** Adds a card at the end (it gets the next number). */
+export async function addCard(input: NewCard, position?: number): Promise<Card> {
   const now = Date.now()
   const card: Card = {
     id: crypto.randomUUID(),
@@ -16,6 +23,7 @@ export async function addCard(input: NewCard): Promise<Card> {
     meaning: input.meaning.trim(),
     notes: input.notes?.trim() ?? '',
     tags: normalizeTags(input.tags),
+    position: position ?? (await nextPosition()),
     createdAt: now,
     updatedAt: now,
   }
@@ -26,7 +34,41 @@ export async function addCard(input: NewCard): Promise<Card> {
 
 /** Adds many cards in one transaction (bulk import). */
 export async function addCards(inputs: NewCard[]): Promise<Card[]> {
-  return db.transaction('rw', db.cards, () => Promise.all(inputs.map(addCard)))
+  return db.transaction('rw', db.cards, async () => {
+    const first = await nextPosition()
+    return Promise.all(inputs.map((c, i) => addCard(c, first + i)))
+  })
+}
+
+/** Live cards in number order (1 = first). */
+async function liveCards(): Promise<Card[]> {
+  const all = await db.cards.orderBy('position').toArray()
+  return all.filter((c) => !c.deletedAt)
+}
+
+/** Each live card's number: 1 for the first, in position order, with no gaps. */
+export async function cardNumbers(): Promise<Map<string, number>> {
+  return new Map((await liveCards()).map((c, i) => [c.id, i + 1]))
+}
+
+/**
+ * Give a card a new number: it takes that spot and the cards from there on move down one
+ * (or up one, when it moves later). Numbers past either end are clamped.
+ */
+export async function moveCard(id: string, to: number): Promise<void> {
+  await db.transaction('rw', db.cards, async () => {
+    const cards = await liveCards()
+    const from = cards.findIndex((c) => c.id === id)
+    if (from < 0) return
+    const [card] = cards.splice(from, 1)
+    cards.splice(Math.min(Math.max(Math.round(to), 1), cards.length + 1) - 1, 0, card)
+    const now = Date.now()
+    await Promise.all(
+      cards.map((c, i) =>
+        c.position === i + 1 ? null : db.cards.update(c.id, { position: i + 1, updatedAt: now }),
+      ),
+    )
+  })
 }
 
 export async function updateCard(
@@ -61,10 +103,9 @@ export function matchesFilter(card: Card, filter: CardFilter): boolean {
   return true
 }
 
-/** Live (not deleted) cards matching the filter, newest first. */
+/** Live (not deleted) cards matching the filter, in number order (1 = first). */
 export async function listCards(filter: CardFilter = {}): Promise<Card[]> {
-  const all = await db.cards.orderBy('updatedAt').reverse().toArray()
-  return all.filter((c) => matchesFilter(c, filter))
+  return (await liveCards()).filter((c) => matchesFilter(c, filter))
 }
 
 /** Tags in use, with how many live cards have each. */

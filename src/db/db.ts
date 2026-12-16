@@ -22,6 +22,14 @@ export class SinoFlashDB extends Dexie {
       results: 'id, cardId, sessionId, at',
       settings: 'key',
     })
+    // v2: cards get a position (their number), first numbered in the order they were added.
+    this.version(2)
+      .stores({ cards: 'id, simplified, traditional, *tags, updatedAt, position' })
+      .upgrade(async (tx) => {
+        const cards = await tx.table<Card, string>('cards').toArray()
+        cards.sort((a, b) => a.createdAt - b.createdAt)
+        await Promise.all(cards.map((c, i) => tx.table('cards').update(c.id, { position: i + 1 })))
+      })
   }
 }
 

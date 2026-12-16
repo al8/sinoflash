@@ -400,7 +400,7 @@ textarea {
   border-top: 1px solid var(--line);
   /* One grid for the whole list so columns line up across rows. */
   display: grid;
-  grid-template-columns: max-content max-content minmax(0, 1fr) auto;
+  grid-template-columns: max-content max-content max-content minmax(0, 1fr) auto;
 }
 .card-list li {
   display: grid;
@@ -458,6 +458,30 @@ textarea {
     opacity: 0.75;
   }
 }
+/* The card's number: a quiet button that turns into an input to renumber the card. */
+.card-row .card-number {
+  align-self: center;
+  min-width: 2.5em;
+  padding: 2px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.card-row button.card-number:hover,
+.card-row button.card-number:focus-visible {
+  border-color: var(--line);
+  color: var(--fg);
+}
+.card-row input.card-number {
+  width: 4.5em;
+  border-color: var(--link);
+  color: var(--fg);
+}
 .card-row .hanzi {
   font-size: 1.4rem;
 }
@@ -478,11 +502,11 @@ textarea {
 }
 @media (max-width: 600px) {
   .card-list {
-    grid-template-columns: max-content minmax(0, 1fr);
+    grid-template-columns: max-content max-content minmax(0, 1fr);
   }
   .card-row .meaning,
   .card-row .tags {
-    grid-column: 1 / -1;
+    grid-column: 2 / -1; /* under the word, past the number */
     justify-content: flex-start;
   }
 }

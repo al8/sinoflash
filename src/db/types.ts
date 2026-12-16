@@ -12,6 +12,9 @@ export interface Card {
   meaning: string
   notes: string
   tags: string[]
+  /** Sort key for the card's number (1 = first). New cards go last; it can be moved.
+   * Shown numbers are the rank among live cards, so deletions leave no gaps. */
+  position: number
   createdAt: number
   updatedAt: number
   /** Set when deleted (kept for history and future sync); deleted cards are hidden. */

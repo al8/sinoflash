@@ -3,14 +3,17 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import {
   addCard,
   addCards,
+  cardNumbers,
   deleteCard,
   findDuplicate,
   listCards,
+  moveCard,
   restoreCard,
   tagCounts,
   updateCard,
 } from './cards'
-import { db } from './db'
+import Dexie from 'dexie'
+import { db, SinoFlashDB } from './db'
 import { cardStats, endSession, recordResult, sessionTally, startSession, tally } from './results'
 import { getSettings, updateSettings } from './settings'
 import { DEFAULT_SETTINGS } from './types'
@@ -77,6 +80,72 @@ describe('cards', () => {
     expect(await words({ text: 'lese' })).toEqual(['垃圾']) // Taiwan reading
     expect(await words({ text: 'GARBAGE' })).toEqual(['垃圾'])
     expect(await words({})).toEqual(['垃圾', '谢谢'])
+  })
+
+  describe('card numbers', () => {
+    const word = (w: string) => ({ simplified: w, traditional: w, pinyin: '', meaning: '' })
+    const order = async () => (await listCards()).map((c) => c.simplified).join('')
+    const add = async (ws: string) => {
+      for (const w of ws) await addCard(word(w))
+    }
+
+    it('numbers cards in the order added, also when added in bulk, and keeps it on edits', async () => {
+      await add('一二')
+      await addCards([word('三'), word('四')])
+      expect(await order()).toBe('一二三四')
+      const [one] = await listCards()
+      await updateCard(one.id, { meaning: 'one' })
+      expect(await order()).toBe('一二三四')
+      expect([...(await cardNumbers()).values()]).toEqual([1, 2, 3, 4])
+    })
+
+    it('moves a card to a number; the others move along', async () => {
+      await add('一二三四五')
+      const id = (w: string) => listCards().then((cs) => cs.find((c) => c.simplified === w)!.id)
+      await moveCard(await id('四'), 2)
+      expect(await order()).toBe('一四二三五') // pushed down
+      await moveCard(await id('一'), 4)
+      expect(await order()).toBe('四二三一五') // moved later: the ones between move up
+      await moveCard(await id('五'), 0)
+      expect(await order()).toBe('五四二三一') // clamped to 1
+      await moveCard(await id('五'), 99)
+      expect(await order()).toBe('四二三一五') // clamped to the last
+    })
+
+    it('numbers live cards without gaps', async () => {
+      await add('一二三')
+      const [, two] = await listCards()
+      await deleteCard(two.id)
+      expect([...(await cardNumbers()).values()]).toEqual([1, 2])
+      await addCard(word('四'))
+      expect(await order()).toBe('一三四')
+      await restoreCard(two.id)
+      expect(await order()).toBe('一二三四')
+    })
+
+    it('upgrades a v1 database: numbered in the order added', async () => {
+      await db.delete()
+      const v1 = new Dexie('sinoflash-v1-test')
+      v1.version(1).stores({ cards: 'id, simplified, traditional, *tags, updatedAt' })
+      const at = (w: string, createdAt: number, updatedAt: number) => ({
+        ...word(w),
+        id: w,
+        notes: '',
+        tags: [],
+        createdAt,
+        updatedAt,
+      })
+      await v1.table('cards').bulkAdd([at('二', 2, 9), at('一', 1, 5), at('三', 3, 3)])
+      v1.close()
+      const v2 = new SinoFlashDB('sinoflash-v1-test')
+      const cards = await v2.cards.orderBy('position').toArray()
+      expect(cards.map((c) => [c.simplified, c.position])).toEqual([
+        ['一', 1],
+        ['二', 2],
+        ['三', 3],
+      ])
+      await v2.delete()
+    })
   })
 
   it('counts tags on live cards', async () => {

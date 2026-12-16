@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react'
 import CardEditor from '../components/CardEditor.tsx'
 import ImportPanel from '../components/ImportPanel.tsx'
 import TagFilter from '../components/TagFilter.tsx'
-import { listCards, restoreCard, tagCounts } from '../db/cards.ts'
+import CardNumber from '../components/CardNumber.tsx'
+import { cardNumbers, listCards, restoreCard, tagCounts } from '../db/cards.ts'
 import type { Card } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { hanziText, pinyinFor } from '../lib/display.ts'
@@ -21,6 +22,7 @@ export default function LibraryPage() {
 
   const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
   const counts = useLiveQuery(tagCounts, [])
+  const numbers = useLiveQuery(cardNumbers, [])
   const total = useLiveQuery(async () => (await listCards()).length, [])
   const tagNames = [...(counts?.keys() ?? [])]
 
@@ -94,6 +96,7 @@ export default function LibraryPage() {
                   }
                 }}
               >
+                <CardNumber card={c} number={numbers?.get(c.id)} total={total ?? 0} />
                 <span className="hanzi-cell">
                   <span className="hanzi">{hanziText(c, settings.script)}</span>
                   <button

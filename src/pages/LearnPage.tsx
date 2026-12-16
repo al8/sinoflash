@@ -48,11 +48,8 @@ export default function LearnPage() {
   const [auto, setAuto] = useState<Auto>('off')
   const [looping, setLooping] = useState(false)
 
-  // Oldest first, like a deck in the order words were added.
-  const cards = useLiveQuery(
-    async () => (await listCards({ text, tags })).reverse(),
-    [text, tags.join('|')],
-  )
+  // In card-number order (1 = oldest, unless renumbered in the Library).
+  const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
   const counts = useLiveQuery(tagCounts, [])
   const total = useLiveQuery(async () => (await listCards()).length, [])
   const deck = cards ? (shuffle ? shuffledDeck(cards, order) : cards) : []
