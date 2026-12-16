@@ -13,7 +13,7 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP8 (Backup and PWA).
+- **Now:** CP8 (Backup and PWA) built; waiting for review.
 - **Next:** V1 wrap-up: the iPhone and Safari checks still open from CP1.
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
@@ -110,7 +110,7 @@ Mark each checkpoint `[x]` when it is done.
   - Built: `src/lib/stats.ts` (pure stats: per-card, flags, weakest first, progress, study summary), `src/db/stats.ts` (study time, loading, delete session, flag counts), `src/hooks/useStudyTime.ts`, `src/components/FlagFilter.tsx`, `src/components/charts/Charts.tsx` (line chart, stacked bars, percent bars; hover tooltips + table views; validated 3-colour palette per mode), `src/pages/stats/*`. Line charts place points by date, so gaps show.
   - 178 tests.
 
-- [ ] **CP8: Backup and PWA** — in progress
+- [x] **CP8: Backup and PWA** (built, awaiting review)
   - JSON export/import of the full library and history (cards incl. deleted, drills, results, study time, settings).
     - Settings in the backup leave out the ones tied to one computer (microphone, chosen voices) and the last-backup date; those keep their current values on restore.
     - **Merge** (default): records matched by ID; a card's newer edit wins; drills, results and study time missing here are added (a study slot in both keeps the larger time); nothing is deleted; current settings are kept. Card numbers follow the backup's order; cards new here slot in by their number.
@@ -121,6 +121,7 @@ Mark each checkpoint `[x]` when it is done.
   - Installable app manifest (PNG + SVG icons) and service worker; the app shell works offline; the dictionary can be saved for offline use.
   - Settings → Data: export/import, last backup date, storage status (persistent or not, space used, dictionary offline).
   - Bundle trim: **not done**. opencc-js's size is almost all the simplified→traditional phrase table, which the app needs; loading only the Taiwan/Mainland tables would save ~70 KB of ~2 MB. The installed app keeps everything on the Mac, so it isn't worth it.
+  - Checked in Chrome: service worker active at 5173; exported a backup of the real data (65 words, 12 drills, 49 results, 9 study slots; no device settings); merged it into the empty dev app at 5174, merged again (nothing new), then Replace (settings restored too); with the server stopped, the app still opened with all 65 words; dictionary saved for offline use. 214 tests.
   - Built: `src/db/backup.ts` (create / parse / restore), `src/components/settings/DataSettings.tsx`, PNG + maskable icons, ports and `npm run app` / `app:lan`, README.
 
 ## Backlog (not yet scheduled)
