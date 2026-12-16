@@ -155,3 +155,45 @@ table.env td {
   max-height: 240px;
   overflow: auto;
 }
+.samples {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+.sample {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 10px 8px;
+}
+.sample .pinyin {
+  color: var(--accent);
+  font-size: 0.95rem;
+}
+.sample .meaning {
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+p.pinyin {
+  color: var(--accent);
+  margin: 0 0 8px;
+}
+.sample.selected {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent) inset;
+}
+.run-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  align-items: baseline;
+}
+.ok {
+  color: #15803d;
+  font-weight: 600;
+}
+.run-head .err {
+  font-weight: 600;
+}

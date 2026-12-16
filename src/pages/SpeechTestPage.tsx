@@ -12,12 +12,53 @@ interface Alt {
 interface Run {
   id: number
   variant: Variant
+  target: Sample | null
   alternatives: Alt[]
-  latencyMs: number | null
+  /** ms from pressing Listen to the final result */
+  totalMs: number | null
+  /** ms from when speech was detected to the final result */
+  afterSpeechMs: number | null
   error?: string
 }
 
-const SAMPLES = ['你好', '謝謝', '是', '行', '垃圾', '我想喝茶', '我們明天見']
+interface Sample {
+  hanzi: string
+  pinyin: Record<Variant, string>
+  meaning: string
+}
+// Readings differ between Taiwan and Mainland for some words (e.g. 垃圾).
+const SAMPLES: Sample[] = [
+  { hanzi: '你好', pinyin: { 'zh-TW': 'nǐ hǎo', 'zh-CN': 'nǐ hǎo' }, meaning: 'hello' },
+  { hanzi: '謝謝', pinyin: { 'zh-TW': 'xiè xie', 'zh-CN': 'xiè xie' }, meaning: 'thank you' },
+  { hanzi: '是', pinyin: { 'zh-TW': 'shì', 'zh-CN': 'shì' }, meaning: 'to be; yes' },
+  { hanzi: '行', pinyin: { 'zh-TW': 'xíng', 'zh-CN': 'xíng' }, meaning: 'OK; to walk' },
+  { hanzi: '垃圾', pinyin: { 'zh-TW': 'lè sè', 'zh-CN': 'lā jī' }, meaning: 'garbage' },
+  {
+    hanzi: '我想喝茶',
+    pinyin: { 'zh-TW': 'wǒ xiǎng hē chá', 'zh-CN': 'wǒ xiǎng hē chá' },
+    meaning: 'I want to drink tea',
+  },
+  {
+    hanzi: '我們明天見',
+    pinyin: { 'zh-TW': 'wǒmen míngtiān jiàn', 'zh-CN': 'wǒmen míngtiān jiàn' },
+    meaning: 'see you tomorrow',
+  },
+]
+// Rough lenient check for this page only (the real matcher comes in CP4):
+// compare toneless pinyin, accepting either the Taiwan or the Mainland reading.
+const stripTones = (p: string) =>
+  p
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z]/gi, '')
+    .toLowerCase()
+function matchIndex(target: Sample, alternatives: Alt[]): number {
+  const wanted = new Set(Object.values(target.pinyin).map(stripTones))
+  return alternatives.findIndex((a) =>
+    wanted.has(stripTones(toPinyinSyllables(a.transcript, { tones: false }).join(''))),
+  )
+}
+
 const PREFERRED_VOICE: Record<Variant, string> = { 'zh-TW': 'Meijia', 'zh-CN': 'Tingting' }
 
 const RecognitionCtor =
@@ -40,6 +81,7 @@ export default function SpeechTestPage() {
   const [voiceURI, setVoiceURI] = useState('')
   const [ttsText, setTtsText] = useState('你好，我們明天見')
   const [rate, setRate] = useState(0.9)
+  const [target, setTarget] = useState<Sample | null>(null)
   const recRef = useRef<SpeechRecognition | null>(null)
 
   const addLog = (msg: string) =>
@@ -74,28 +116,29 @@ export default function SpeechTestPage() {
     rec.interimResults = true
     rec.maxAlternatives = 5
     const startedAt = performance.now()
-    let speechEndAt: number | null = null
+    let speechStartAt: number | null = null
     let finished = false
-    const finish = (run: Omit<Run, 'id' | 'variant'>) => {
+    const finish = (run: Omit<Run, 'id' | 'variant' | 'target'>) => {
       if (finished) return
       finished = true
-      setRuns((r) => [{ id: Date.now(), variant, ...run }, ...r].slice(0, 20))
+      setRuns((r) => [{ id: Date.now(), variant, target, ...run }, ...r].slice(0, 20))
     }
+    const noResult = { alternatives: [], totalMs: null, afterSpeechMs: null }
 
     for (const ev of [
       'start',
       'audiostart',
       'soundstart',
-      'speechstart',
       'soundend',
+      'speechend',
       'audioend',
     ] as const)
       rec.addEventListener(ev, () =>
         addLog(`${ev} (+${Math.round(performance.now() - startedAt)} ms)`),
       )
-    rec.addEventListener('speechend', () => {
-      speechEndAt = performance.now()
-      addLog(`speechend (+${Math.round(speechEndAt - startedAt)} ms)`)
+    rec.addEventListener('speechstart', () => {
+      speechStartAt = performance.now()
+      addLog(`speechstart (+${Math.round(speechStartAt - startedAt)} ms)`)
     })
     rec.addEventListener('result', (e) => {
       const result = e.results[e.results.length - 1]
@@ -106,20 +149,29 @@ export default function SpeechTestPage() {
       const alternatives: Alt[] = []
       for (let i = 0; i < result.length; i++)
         alternatives.push({ transcript: result[i].transcript, confidence: result[i].confidence })
-      const latency = speechEndAt === null ? null : Math.round(performance.now() - speechEndAt)
+      const now = performance.now()
       addLog(`final result: ${alternatives.map((a) => a.transcript).join(' | ')}`)
-      finish({ alternatives, latencyMs: latency })
+      finish({
+        alternatives,
+        totalMs: Math.round(now - startedAt),
+        afterSpeechMs: speechStartAt === null ? null : Math.round(now - speechStartAt),
+      })
     })
     rec.addEventListener('nomatch', () => {
       addLog('nomatch')
-      finish({ alternatives: [], latencyMs: null, error: 'no match' })
+      finish({ ...noResult, error: 'no match' })
     })
     rec.addEventListener('error', (e) => {
       addLog(`error: ${e.error}${e.message ? ` (${e.message})` : ''}`)
-      if (e.error !== 'aborted') finish({ alternatives: [], latencyMs: null, error: e.error })
+      if (e.error !== 'aborted') finish({ ...noResult, error: e.error })
     })
     rec.addEventListener('end', () => {
       addLog('end')
+      // Chrome sometimes ends with no result, no nomatch and no error: record that too.
+      finish({
+        ...noResult,
+        error: speechStartAt === null ? 'no speech detected' : 'heard speech but returned nothing',
+      })
       setListening(false)
       setInterim('')
     })
@@ -198,7 +250,25 @@ export default function SpeechTestPage() {
       </div>
 
       <h2>Recognition</h2>
-      <p className="muted">Try saying: {SAMPLES.join('、')}</p>
+      <p className="muted">
+        Tap a word to hear it and make it the target, then press Listen and say it back.
+      </p>
+      <div className="samples">
+        {SAMPLES.map((s) => (
+          <button
+            key={s.hanzi}
+            className={`sample ${target === s ? 'selected' : ''}`}
+            onClick={() => {
+              setTarget(s)
+              speak(s.hanzi)
+            }}
+          >
+            <span className="hanzi">{s.hanzi}</span>
+            <span className="pinyin">{s.pinyin[variant]}</span>
+            <span className="meaning">{s.meaning}</span>
+          </button>
+        ))}
+      </div>
       <div className="row">
         <button
           className={`mic ${listening ? 'on' : ''}`}
@@ -210,41 +280,54 @@ export default function SpeechTestPage() {
         {interim && <span className="interim">{interim}</span>}
       </div>
 
-      {runs.map((run) => (
-        <div key={run.id} className="run">
-          <div className="muted">
-            {run.variant} · latency after speech end:{' '}
-            {run.latencyMs === null ? 'n/a' : `${run.latencyMs} ms`}
-            {run.error && <strong className="err"> · {run.error}</strong>}
-          </div>
-          {run.alternatives.length > 0 && (
-            <table>
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Heard</th>
-                  <th>Simplified</th>
-                  <th>Traditional</th>
-                  <th>Pinyin</th>
-                  <th>Conf.</th>
-                </tr>
-              </thead>
-              <tbody>
-                {run.alternatives.map((a, i) => (
-                  <tr key={i}>
-                    <td>{i + 1}</td>
-                    <td className="hanzi">{a.transcript}</td>
-                    <td className="hanzi">{toSimplified(a.transcript)}</td>
-                    <td className="hanzi">{toTraditional(a.transcript)}</td>
-                    <td>{toPinyinSyllables(a.transcript).join(' ')}</td>
-                    <td>{a.confidence ? a.confidence.toFixed(2) : '–'}</td>
+      {runs.map((run) => {
+        const hit = run.target ? matchIndex(run.target, run.alternatives) : -1
+        return (
+          <div key={run.id} className="run">
+            <div className="run-head">
+              {run.target && (
+                <span className={hit >= 0 ? 'ok' : 'err'}>
+                  {hit >= 0 ? '✓' : '✗'} target {run.target.hanzi} ({run.target.pinyin[run.variant]}
+                  ){hit > 0 && ` · matched guess #${hit + 1}`}
+                </span>
+              )}
+              <span className="muted">
+                {run.variant}
+                {run.totalMs !== null && ` · result ${run.totalMs} ms after Listen`}
+                {run.afterSpeechMs !== null &&
+                  `, ${run.afterSpeechMs} ms after you started speaking`}
+              </span>
+              {run.error && <strong className="err">{run.error}</strong>}
+            </div>
+            {run.alternatives.length > 0 && (
+              <table>
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Heard</th>
+                    <th>Simplified</th>
+                    <th>Traditional</th>
+                    <th>Pinyin</th>
+                    <th>Conf.</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
-        </div>
-      ))}
+                </thead>
+                <tbody>
+                  {run.alternatives.map((a, i) => (
+                    <tr key={i}>
+                      <td>{i + 1}</td>
+                      <td className="hanzi">{a.transcript}</td>
+                      <td className="hanzi">{toSimplified(a.transcript)}</td>
+                      <td className="hanzi">{toTraditional(a.transcript)}</td>
+                      <td>{toPinyinSyllables(a.transcript).join(' ')}</td>
+                      <td>{a.confidence ? a.confidence.toFixed(2) : '–'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </div>
+        )
+      })}
 
       <h2>Read aloud (TTS)</h2>
       <div className="row">
@@ -273,13 +356,7 @@ export default function SpeechTestPage() {
         <input className="tts-text" value={ttsText} onChange={(e) => setTtsText(e.target.value)} />
         <button onClick={() => speak(ttsText)}>🔊 Say</button>
       </div>
-      <div className="row samples">
-        {SAMPLES.map((s) => (
-          <button key={s} className="hanzi" onClick={() => speak(s)}>
-            {s}
-          </button>
-        ))}
-      </div>
+      <p className="pinyin">{toPinyinSyllables(ttsText).join(' ')}</p>
 
       <h2>Event log</h2>
       <pre className="log">{log.join('\n') || '(empty)'}</pre>
