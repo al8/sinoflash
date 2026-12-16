@@ -47,9 +47,14 @@ describe('Settings → Speech', () => {
     expect(screen.getByText(/Speech recognition isn't available/)).toBeInTheDocument()
   })
 
-  it('saves the speed', async () => {
+  it('saves the Chinese and English speeds separately', async () => {
     render(<SpeechSettings />)
-    fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '0.75' } })
-    await waitFor(async () => expect((await getSettings()).rate).toBe(0.75))
+    fireEvent.change(screen.getByLabelText('Chinese speed'), { target: { value: '0.75' } })
+    fireEvent.change(screen.getByLabelText('English speed'), { target: { value: '1.2' } })
+    await waitFor(async () => {
+      const s = await getSettings()
+      expect(s.rate).toBe(0.75)
+      expect(s.englishRate).toBe(1.2)
+    })
   })
 })

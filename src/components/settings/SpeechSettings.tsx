@@ -32,10 +32,8 @@ export default function SpeechSettings() {
   const mic = useMic({ open: false }) // lists the inputs; the check below opens the mic
   const allVoices = useVoices()
   const voices = voicesFor(allVoices, s.variant)
-  const best = voices[0]
   const voice = pickVoice(allVoices, s.variant, s.voiceURI)
   const enVoices = voicesFor(allVoices, 'en')
-  const enBest = enVoices[0]
   const enVoice = pickVoice(allVoices, 'en', s.englishVoiceURI)
   const features = recognitionFeatures()
   const localReady = model.status === 'available'
@@ -146,73 +144,20 @@ export default function SpeechSettings() {
           Read-aloud <span className="muted">· how it speaks to you</span>
         </h3>
         <div className="setting">
-          <span className="setting-name" id="voices-label">
-            Voices
-          </span>
-          <div className="voice-grid" role="group" aria-labelledby="voices-label">
-            <label htmlFor="voice">中文</label>
-            <select
-              id="voice"
-              value={voice && voice !== best ? voice.voiceURI : ''}
-              onChange={(e) => set({ voiceURI: e.target.value })}
-            >
-              <option value="">Best available{best ? ` (${best.name})` : ''}</option>
-              {voices.slice(1).map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name}
-                  {v.localService ? '' : ' (online)'}
-                </option>
-              ))}
-            </select>
-            <button
-              aria-label="Test the Chinese voice"
-              title="Test at this speed"
-              onClick={() => speak(SAMPLE[s.variant], { voice, lang: s.variant, rate: s.rate })}
-            >
-              🔊
-            </button>
-
-            <label htmlFor="english-voice">English</label>
-            <select
-              id="english-voice"
-              value={enVoice && enVoice !== enBest ? enVoice.voiceURI : ''}
-              onChange={(e) => set({ englishVoiceURI: e.target.value })}
-            >
-              <option value="">Best available{enBest ? ` (${enBest.name})` : ''}</option>
-              {enVoices.slice(1).map((v) => (
-                <option key={v.voiceURI} value={v.voiceURI}>
-                  {v.name} · {v.lang}
-                  {v.localService ? '' : ' (online)'}
-                </option>
-              ))}
-            </select>
-            <button
-              aria-label="Test the English voice"
-              title="Test at this speed"
-              onClick={() =>
-                speak('OK; to walk; to go', { voice: enVoice, lang: 'en-US', rate: s.rate })
-              }
-            >
-              🔊
-            </button>
-
-            <label htmlFor="rate">Speed</label>
-            <div className="row">
-              <input
-                id="rate"
-                type="range"
-                min="0.5"
-                max="1.3"
-                step="0.05"
-                value={s.rate}
-                onChange={(e) => set({ rate: Number(e.target.value) })}
-              />
-              <span className="muted small">{s.rate.toFixed(2)}×</span>
-            </div>
-          </div>
-          <p className="hint">
-            English reads the meanings during passive learning. Both 🔊 play at this speed.
-          </p>
+          <label className="setting-name" htmlFor="voice">
+            Chinese voice
+          </label>
+          <VoiceControls
+            id="voice"
+            voices={voices}
+            voice={voice}
+            onVoice={(uri) => set({ voiceURI: uri })}
+            rate={s.rate}
+            onRate={(rate) => set({ rate })}
+            onTest={() => speak(SAMPLE[s.variant], { voice, lang: s.variant, rate: s.rate })}
+            testLabel="Test the Chinese voice"
+            speedLabel="Chinese speed"
+          />
           {voices.length === 0 && (
             <p className="hint warn-text">
               No {s.variant} voices found. Add one in System Settings → Accessibility → Spoken
@@ -220,7 +165,91 @@ export default function SpeechSettings() {
             </p>
           )}
         </div>
+
+        <div className="setting">
+          <label className="setting-name" htmlFor="english-voice">
+            English voice
+          </label>
+          <VoiceControls
+            id="english-voice"
+            voices={enVoices}
+            voice={enVoice}
+            showLang
+            onVoice={(uri) => set({ englishVoiceURI: uri })}
+            rate={s.englishRate}
+            onRate={(englishRate) => set({ englishRate })}
+            onTest={() =>
+              speak('OK; to walk; to go', { voice: enVoice, lang: 'en-US', rate: s.englishRate })
+            }
+            testLabel="Test the English voice"
+            speedLabel="English speed"
+          />
+          <p className="hint">Reads the meanings during passive learning.</p>
+        </div>
       </div>
+    </div>
+  )
+}
+
+/** A voice picker with its 🔊 test, and the speed it plays at just under it. */
+function VoiceControls({
+  id,
+  voices,
+  voice,
+  showLang = false,
+  onVoice,
+  rate,
+  onRate,
+  onTest,
+  testLabel,
+  speedLabel,
+}: {
+  id: string
+  voices: SpeechSynthesisVoice[]
+  voice: SpeechSynthesisVoice | undefined
+  showLang?: boolean
+  onVoice: (voiceURI: string) => void
+  rate: number
+  onRate: (rate: number) => void
+  onTest: () => void
+  testLabel: string
+  speedLabel: string
+}) {
+  const best = voices[0]
+  return (
+    <div className="voice-controls">
+      <div className="row">
+        <select
+          id={id}
+          value={voice && voice !== best ? voice.voiceURI : ''}
+          onChange={(e) => onVoice(e.target.value)}
+        >
+          <option value="">Best available{best ? ` (${best.name})` : ''}</option>
+          {voices.slice(1).map((v) => (
+            <option key={v.voiceURI} value={v.voiceURI}>
+              {v.name}
+              {showLang ? ` · ${v.lang}` : ''}
+              {v.localService ? '' : ' (online)'}
+            </option>
+          ))}
+        </select>
+        <button aria-label={testLabel} title="Test at this speed" onClick={onTest}>
+          🔊
+        </button>
+      </div>
+      <label className="row voice-speed">
+        <span className="muted small">Speed</span>
+        <input
+          type="range"
+          aria-label={speedLabel}
+          min="0.5"
+          max="1.3"
+          step="0.05"
+          value={rate}
+          onChange={(e) => onRate(Number(e.target.value))}
+        />
+        <span className="muted small">{rate.toFixed(2)}×</span>
+      </label>
     </div>
   )
 }

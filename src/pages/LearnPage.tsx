@@ -143,7 +143,7 @@ export default function LearnPage() {
           : speak(c.meaning || '(no meaning)', {
               voice: enVoice,
               lang: 'en-US',
-              rate: settings.rate,
+              rate: settings.englishRate,
             })
       },
     }).then((end) => {

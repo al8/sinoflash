@@ -750,23 +750,17 @@ textarea {
 .settings-subgroup .setting > select {
   justify-self: start; /* as wide as its options, like the other pickers here */
 }
-/* Read-aloud: both voices and the speed they play at, as one compact grid. */
-.voice-grid {
-  display: grid;
-  grid-template-columns: auto minmax(0, 24rem) auto;
-  gap: 6px 10px;
-  align-items: center;
-  justify-content: start;
-}
-.voice-grid select {
-  width: 100%;
-}
-.voice-grid > label {
-  color: var(--muted);
-  font-size: 0.9rem;
-}
-.voice-grid .row {
+/* Read-aloud: a voice with its 🔊 test, and its speed just under it. */
+.voice-controls .row {
   margin: 0;
+  flex-wrap: nowrap; /* the 🔊 stays beside a long voice name */
+}
+.voice-controls select {
+  min-width: 0;
+  flex: 0 1 auto;
+}
+.voice-controls .voice-speed {
+  margin-top: 6px;
 }
 .settings-subgroup .setting:last-child {
   border-bottom: 0;

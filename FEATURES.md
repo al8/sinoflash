@@ -178,7 +178,7 @@ Sections, in order: **App**, **Speech**, **Display**, **Diagnostics**, **Data**,
     - **Recognition check**: a small 🎤 Test the 中文 recognition button with what was heard beside it, ungraded. The mic opens only while it's listening, and the level bar shows then. (Drill setup keeps its larger mic check with the mic chip.)
     - On-device recognition: the model status for the variant, with a **Download** button and progress. Boost the card's word on/off (default on; on-device only).
     - Tones: lenient (default) / strict.
-  - **Read-aloud** (how it speaks to you): one **Voices** row: the 中文 voice (best available, or a chosen voice for the variant) and the English voice (reads meanings in passive learning), each with a 🔊 test, and the speed slider under them. Both tests play at that speed.
+  - **Read-aloud** (how it speaks to you): **Chinese voice** (best available, or a chosen voice for the variant) and **English voice** (reads meanings in passive learning). Each has a 🔊 test and its own speed just under it: Chinese 0.9× and English 1.0× by default. The test plays at that speed.
 - **Display**:
   - **Colours: System / Light / Dark** (Settings → Display, default System). System follows the browser/device setting and switches live. The ◐ / ☀ / ☾ button at the right of the top bar cycles System → Light → Dark. The choice covers native controls, the title bar colour, and readable contrast in both modes, and applies before the first paint (a copy is kept in localStorage), so there is no flash on load.
 - **Data**:

@@ -100,7 +100,10 @@ export interface Settings {
   micDeviceId: string
   voiceURI: string
   englishVoiceURI: string
+  /** Chinese read-aloud speed. */
   rate: number
+  /** English read-aloud speed (meanings in passive learning). */
+  englishRate: number
   fastThresholdMs: number
   /** Drill mode: a set of cards (order + length), or timed (shuffled, against the clock). */
   drillMode: 'set' | 'timed'
@@ -126,6 +129,7 @@ export const DEFAULT_SETTINGS: Settings = {
   voiceURI: '',
   englishVoiceURI: '',
   rate: 0.9,
+  englishRate: 1,
   fastThresholdMs: 3000,
   drillMode: 'set',
   drillSeconds: 60,
