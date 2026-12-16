@@ -1,5 +1,6 @@
 import { Fragment } from 'react'
 import type { Card, Settings } from '../db/types.ts'
+import { scriptForms } from '../lib/display.ts'
 
 const isHan = (ch: string) => /\p{Script=Han}/u.test(ch)
 
@@ -24,7 +25,7 @@ function Form({ text, matched }: { text: string; matched?: boolean[] }) {
 }
 
 /**
- * The card's hanzi for the script setting ("Both" shows 简 / 繁, or one form if identical).
+ * The card's hanzi for the script setting (both forms in its order, or one if identical).
  * `matched` highlights the characters said right (green, bold); the rest stay unchanged.
  */
 export default function CardHanzi({
@@ -38,12 +39,7 @@ export default function CardHanzi({
   matched?: boolean[]
   className?: string
 }) {
-  const forms =
-    script === 'simplified'
-      ? [card.simplified]
-      : script === 'traditional' || card.simplified === card.traditional
-        ? [script === 'traditional' ? card.traditional : card.simplified]
-        : [card.simplified, card.traditional]
+  const forms = scriptForms(card, script)
   return (
     <span className={className} lang="zh">
       {forms.map((f, i) => (

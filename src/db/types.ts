@@ -91,9 +91,12 @@ export type Variant = 'zh-TW' | 'zh-CN'
 
 export type Theme = 'system' | 'light' | 'dark'
 
+/** Which character forms cards show: one, or both in this order ('both' = simplified first). */
+export type Script = 'both' | 'both-traditional' | 'simplified' | 'traditional'
+
 export interface Settings {
   variant: Variant
-  script: 'simplified' | 'traditional' | 'both'
+  script: Script
   tones: 'lenient' | 'strict'
   boost: boolean
   onDevice: boolean

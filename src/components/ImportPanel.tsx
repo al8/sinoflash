@@ -5,7 +5,8 @@ import { useSettings } from '../hooks/useSettings.ts'
 import { type Draft, draftToCard, lookupDraft, parseImport } from '../lib/cardDraft.ts'
 import { alsoHeard } from '../lib/alsoHeard.ts'
 import { hanOnly } from '../lib/chinese.ts'
-import { pinyinFor } from '../lib/display.ts'
+import { firstScript, inFirstScript, pinyinFor, scriptForms } from '../lib/display.ts'
+import type { Script } from '../db/types.ts'
 import MicMeter from '../speech/MicMeter.tsx'
 import { useDictation } from '../speech/useDictation.ts'
 import AlsoHeard from './AlsoHeard.tsx'
@@ -50,14 +51,14 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
     onDevice: settings.onDevice,
     continuous: true,
     onPhrase: (heard) => {
-      const word = hanOnly(heard[0])
+      const word = inFirstScript(hanOnly(heard[0]), settings.script)
       if (!word) return
       const lines = text.trim() ? text.replace(/\s+$/, '').split('\n') : []
       lines.push(word)
       setText(lines.join('\n') + '\n')
       setLast({
         line: lines.length - 1,
-        options: [word, ...alsoHeard(heard, dict, settings.variant)],
+        options: [word, ...alsoHeard(heard, dict, settings.variant, firstScript(settings.script))],
       })
     },
   })
@@ -237,10 +238,7 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                         />
                       </td>
                       <td className="hanzi nowrap">
-                        {r.draft.simplified}
-                        {r.draft.traditional !== r.draft.simplified && (
-                          <span className="muted"> / {r.draft.traditional}</span>
-                        )}
+                        <BothForms draft={r.draft} script={settings.script} />
                       </td>
                       <td>
                         {r.readings.length > 1 ? (
@@ -319,5 +317,17 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
         )}
       </div>
     </div>
+  )
+}
+
+/** Both forms of a preview row, the first script first (the second muted). */
+function BothForms({ draft, script }: { draft: Draft; script: Script }) {
+  const order = firstScript(script) === 'traditional' ? 'both-traditional' : 'both'
+  const [first, second] = scriptForms(draft, order)
+  return (
+    <>
+      {first}
+      {second && <span className="muted"> / {second}</span>}
+    </>
   )
 }

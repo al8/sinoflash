@@ -7,7 +7,7 @@ import { useSettings } from '../hooks/useSettings.ts'
 import { type Draft, draftToCard, lookupDraft } from '../lib/cardDraft.ts'
 import { alsoHeard } from '../lib/alsoHeard.ts'
 import { hanOnly } from '../lib/chinese.ts'
-import { pinyinFor } from '../lib/display.ts'
+import { firstScript, inFirstScript, pinyinFor } from '../lib/display.ts'
 import MicMeter from '../speech/MicMeter.tsx'
 import { useDictation } from '../speech/useDictation.ts'
 import { useSpeakCard } from '../speech/useSpeakCard.ts'
@@ -61,10 +61,11 @@ export default function CardEditor({
     lang: settings.variant,
     onDevice: settings.onDevice,
     onPhrase: (heard) => {
-      const best = hanOnly(heard[0])
+      const best = inFirstScript(hanOnly(heard[0]), settings.script)
       if (!best) return
       setWord(best)
-      setHeardOptions([best, ...alsoHeard(heard, dict, settings.variant)])
+      const script = firstScript(settings.script)
+      setHeardOptions([best, ...alsoHeard(heard, dict, settings.variant, script)])
     },
   })
 
@@ -199,9 +200,7 @@ export default function CardEditor({
                     className={`reading ${draft === r ? 'selected' : ''}`}
                     onClick={() => setDraft(r)}
                   >
-                    <span className="hanzi">
-                      {r.traditional === r.simplified ? r.simplified : r.traditional}
-                    </span>{' '}
+                    <span className="hanzi">{r[firstScript(settings.script)]}</span>{' '}
                     <strong>{pinyinFor(r, settings.variant)}</strong>
                     <span className="muted small">
                       {' '}
@@ -215,14 +214,29 @@ export default function CardEditor({
         )}
 
         <div className="grid2">
-          <label className="field">
-            <span>Simplified</span>
-            <input className="hanzi" value={draft.simplified} onChange={set('simplified')} />
-          </label>
-          <label className="field">
-            <span>Traditional</span>
-            <input className="hanzi" value={draft.traditional} onChange={set('traditional')} />
-          </label>
+          {firstScript(settings.script) === 'traditional' ? (
+            <>
+              <label className="field">
+                <span>Traditional</span>
+                <input className="hanzi" value={draft.traditional} onChange={set('traditional')} />
+              </label>
+              <label className="field">
+                <span>Simplified</span>
+                <input className="hanzi" value={draft.simplified} onChange={set('simplified')} />
+              </label>
+            </>
+          ) : (
+            <>
+              <label className="field">
+                <span>Simplified</span>
+                <input className="hanzi" value={draft.simplified} onChange={set('simplified')} />
+              </label>
+              <label className="field">
+                <span>Traditional</span>
+                <input className="hanzi" value={draft.traditional} onChange={set('traditional')} />
+              </label>
+            </>
+          )}
           <label className="field">
             <span>Pinyin (Mainland)</span>
             <input value={draft.pinyin} onChange={set('pinyin')} />

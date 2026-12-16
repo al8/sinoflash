@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../db/db'
+import { updateSettings } from '../db/settings'
 import { resetRecognizerQueue } from '../speech/recognizer'
 import CardEditor from './CardEditor'
 import ImportPanel from './ImportPanel'
@@ -94,9 +95,9 @@ describe('Import: Dictate', () => {
     fireEvent.click(screen.getByRole('button', { name: '🎤 Dictate' }))
     await sayNext(1, '謝謝')
     await sayNext(2, '是', '市')
-    expect(box.value).toBe('你好, hi\n謝謝\n是\n')
+    expect(box.value).toBe('你好, hi\n谢谢\n是\n') // simplified first (the default)
     fireEvent.click(screen.getByRole('button', { name: '市' }))
-    expect(box.value).toBe('你好, hi\n謝謝\n市\n')
+    expect(box.value).toBe('你好, hi\n谢谢\n市\n')
 
     fireEvent.click(screen.getByRole('button', { name: /tap to stop/ }))
     await waitFor(() =>
