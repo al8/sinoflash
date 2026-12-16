@@ -164,7 +164,15 @@ export default function PronunciationTester({
           disabled={disabled && !active}
           onClick={active ? stop : start}
         >
-          {active ? '● Listening… tap to stop' : '🎤 Say it'}
+          {active ? (
+            <>
+              {/* Pulses while the mic is live; steady while paused for audio. */}
+              <span className={`rec-dot ${disabled ? '' : 'live'}`} aria-hidden="true" />
+              Listening… tap to stop
+            </>
+          ) : (
+            '🎤 Say it'
+          )}
         </button>
         <MicChip mic={mic} />
       </div>
