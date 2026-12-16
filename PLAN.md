@@ -85,11 +85,11 @@ Mark each checkpoint `[x]` when it is done.
 - [ ] **CP6: Drill**
   - Build a session from a filter, with order (random / card-number order; weakest first in CP7) and length options.
   - Card display (Simplified / Traditional / Both). The card appears at once; its clock (and the correct-fast window) starts when the mic is capturing, with a draining fast-window bar.
-  - Continuous listening (reuse `PronunciationTester`), unlimited retries, mic paused while audio plays. Pulsing dot + mic chip. Wake Lock during a session.
+  - Continuous listening (reuse `PronunciationTester`, with its button and mic chip hideable), unlimited retries, mic paused while audio plays. Wake Lock during a session.
   - Voice commands: "next", "skip", 不知道 → Skip (unless it's the card); "previous" ignored.
   - Keys: Space pause/resume, ← back, → forward/Resume; result actions are buttons only.
-  - **Setup card**: 🔍 filter (search + tags, folded on phones), order, length 10 / 20 / 50 / All, matching count, ▶ Start drill; remembers the last choices.
-  - **Layout (thumb bar)**: top row = counter · live score · ■ End; card with ‹ Back edge + fast bar; 🎤 listener + mic chip; result line (with ✓ I said it right after a wrong try); bottom bar = ↷ Skip · ( ⏸ Pause ) · 🔊 Say.
+  - **Setup card**: 🔍 filter (search + tags, folded on phones), order, length 10 / 20 / 50 / All, matching count, ▶ Start drill; remembers the last choices. Plus a **mic check**: 🎤 listening button, mic chip and an ungraded result line ("heard …").
+  - **Layout (thumb bar)**: top row = counter · live score · ■ End; card with ‹ Back edge + fast bar; under it only the result line (small pulsing dot while listening; ✓ I said it right after a wrong try); bottom bar = ↷ Skip · ( ⏸ Pause ) · 🔊 Say. The 🎤 button + mic chip appear only on errors (no mic access, recognition error, mic not capturing within 5 s).
   - One result per card: `correct-fast` (first try, clean — no forgiven false start — correct result within 3 s of the mic capturing), `correct`, `correct-manual` (**I said it right**, after the first try), `incorrect-partial` (**Skip** or **Say** after a try with some characters right), `skip` (**Skip** or **Say** otherwise). Wrong tries show the right characters in green bold; wrong ones unchanged.
   - Correct, I said it right, and Skip move to the next card immediately.
   - **Say**: pause drill + timer, play + Slow replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
