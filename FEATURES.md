@@ -154,7 +154,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Sessions**: past drills, newest first (date, mode, Set score or Timed "N correct in S s", time spent), each opening to its summary. A session can be **deleted** (e.g. a test run) after a confirmation; its results go with it.
 - **Study time tracker**: time spent studying per day, in the drill and in Learn, with **today, this week, a per-day bar chart and a streak** (days in a row with any study). Learn records time only, never results.
   - **Drill**: time on the drill screen while not paused (reviewing and Say practice count).
-  - **Learn**: **active time only**, meaning the page is on screen and either passive learning is playing or you did something (tap, key, speech) in the last 60 s. A tab left open doesn't add hours.
+  - **Learn**: **active time only**, meaning the page is on screen and either passive learning is playing or you did something (tap, key, mouse movement, or the mic hearing you speak) in the last **5 s**. A tab left open doesn't add hours.
 - **Result-based options for the drill and Learn**:
   - **Weakest first** (a drill order): lowest correct % first, then never-drilled cards, ties broken by least recently seen.
   - **Filter chips** in 🔍 Filter, with counts like the tags, combinable with them: **Often skipped** (skipped ≥ 30% of the time over 2+ drills), **Often marked correct** (marked correct ≥ 30% of the time over 2+ drills, a sign the recognizer struggles with the card), and **Slow to start** (over 2+ drills, the median time before you start speaking is longer than the fast window, 3 s by default; you know the card, but not quickly).
