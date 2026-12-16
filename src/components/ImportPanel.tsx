@@ -1,9 +1,14 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { addCards, findDuplicate, normalizeTags } from '../db/cards.ts'
 import { useDictionary } from '../hooks/useDictionary.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { type Draft, draftToCard, lookupDraft, parseImport } from '../lib/cardDraft.ts'
+import { alsoHeard } from '../lib/alsoHeard.ts'
+import { hanOnly } from '../lib/chinese.ts'
 import { pinyinFor } from '../lib/display.ts'
+import MicMeter from '../speech/MicMeter.tsx'
+import { useDictation } from '../speech/useDictation.ts'
+import AlsoHeard from './AlsoHeard.tsx'
 import TagInput from './TagInput.tsx'
 
 interface Row {
@@ -37,6 +42,39 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
   const [allTags, setAllTags] = useState<string[]>([])
   const [rows, setRows] = useState<Row[] | null>(null)
   const [busy, setBusy] = useState(false)
+  const textRef = useRef<HTMLTextAreaElement>(null)
+  // 🎤 Dictate: each word said goes on a new line; chips offer alternatives for the newest.
+  const [last, setLast] = useState<{ line: number; options: string[] } | null>(null)
+  const dictation = useDictation({
+    lang: settings.variant,
+    onDevice: settings.onDevice,
+    continuous: true,
+    onPhrase: (heard) => {
+      const word = hanOnly(heard[0])
+      if (!word) return
+      const lines = text.trim() ? text.replace(/\s+$/, '').split('\n') : []
+      lines.push(word)
+      setText(lines.join('\n') + '\n')
+      setLast({
+        line: lines.length - 1,
+        options: [word, ...alsoHeard(heard, dict, settings.variant)],
+      })
+    },
+  })
+  const lastWord = last ? (text.split('\n')[last.line] ?? '').split(/[,\t]/)[0].trim() : ''
+  function pick(word: string) {
+    if (!last) return
+    const lines = text.split('\n')
+    if (last.line >= lines.length) return
+    lines[last.line] = lines[last.line].replace(/^[^,\t]*/, word)
+    setText(lines.join('\n'))
+  }
+
+  // Keep the newest dictated line in view.
+  useEffect(() => {
+    const el = textRef.current
+    if (el && dictation.active) el.scrollTop = el.scrollHeight
+  }, [text, dictation.active])
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -46,6 +84,7 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
 
   async function preview() {
     if (!dict) return
+    dictation.stop()
     setBusy(true)
     const seen = new Set<string>()
     const out: Row[] = []
@@ -111,9 +150,47 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
               rows={10}
               autoFocus
               value={text}
+              ref={textRef}
               onChange={(e) => setText(e.target.value)}
               placeholder={EXAMPLE}
             />
+            {dictation.supported && (
+              <div className="dictate">
+                <div className="row dictate-row">
+                  <button
+                    type="button"
+                    className={`mic say-it ${dictation.active ? 'on' : ''}`}
+                    onClick={dictation.active ? dictation.stop : dictation.start}
+                    aria-pressed={dictation.active}
+                  >
+                    {dictation.active ? (
+                      <>
+                        <span className="rec-dot live" aria-hidden="true" />
+                        Listening… tap to stop
+                      </>
+                    ) : (
+                      '🎤 Dictate'
+                    )}
+                  </button>
+                  <span className="small muted" aria-live="polite">
+                    {dictation.active ? (
+                      dictation.interim ? (
+                        <span className="interim hanzi">{dictation.interim}</span>
+                      ) : (
+                        'Say a word, pause, then the next.'
+                      )
+                    ) : (
+                      !dictation.note && 'Say words instead of typing them, one per line.'
+                    )}
+                  </span>
+                </div>
+                {dictation.active && <MicMeter stream={dictation.mic.stream} />}
+                {!dictation.active && dictation.note && (
+                  <p className="small err">{dictation.note}</p>
+                )}
+                {last && <AlsoHeard options={last.options} current={lastWord} onPick={pick} />}
+              </div>
+            )}
             <label className="field">
               <span>Tags for every word</span>
               <TagInput tags={allTags} onChange={setAllTags} suggestions={tagSuggestions} />

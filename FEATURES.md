@@ -94,6 +94,9 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - A meaning too long for the row is cut off with "…"; hover shows all of it.
 - **Adding words** (the library starts empty):
   - **Add form**: type a word in either script. Simplified, Traditional, pinyin, and meaning fill in automatically from the bundled dictionary. The meaning is kept short so it fits on a card and is quick to read aloud: CC-CEDICT's notes in brackets are dropped, and senses stop at about 30 characters (at least 1, at most 3). Every field stays editable. Words with several readings (e.g. 行 xíng / háng) show a picker. Words not in the dictionary fall back to automatic script conversion and pinyin, and you type the meaning.
+  - **Say it instead of typing** (🎤): the Add form has a 🎤 beside the word box. Tap it, say the word, and it fills the box (then everything fills in as if typed). It listens in the Pronunciation setting's variant, once, with the mic open only while listening (level bar shown).
+  - **Also heard** chips under the word offer what else it might have been: the recognizer's other guesses first, then common dictionary words with the same pinyin and tones (by the selected variant's reading; HSK words first, cross-references and surnames left out), at most 6. Tap one to use it instead; typing over the word clears them.
+  - **Dictate** (Import): a 🎤 Dictate toggle under the paste box keeps listening; each word said goes on a new line (pause between words). Also heard chips swap the newest line. It stops when turned off, on Preview or on closing; then Preview works as for pasted text.
   - **Bulk paste / CSV import**: one entry per line, either `hanzi` alone or `hanzi, meaning, tag1;tag2` (comma or tab separated). Missing fields fill in from the dictionary. A preview table lets you fix rows before saving; duplicates and unknown words are flagged. An optional field applies tags to every row.
 
 ## 4. Bundled dictionary

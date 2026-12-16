@@ -1,3 +1,4 @@
+import type { Variant } from '../db/types.ts'
 import { hanOnly, toSimplified } from './chinese.ts'
 
 /** One reading of a word from the bundled CC-CEDICT subset (see src/data/README.md). */
@@ -18,6 +19,7 @@ type Row = [string, string, string, string, string, number]
 
 export class Dictionary {
   private index = new Map<string, DictEntry[]>()
+  private byPinyin = new Map<Variant, Map<string, DictEntry[]>>()
   readonly size: number
   readonly sourceDate: string
 
@@ -47,7 +49,35 @@ export class Dictionary {
     if (!han) return []
     return this.index.get(han) ?? this.index.get(toSimplified(han)) ?? []
   }
+
+  /**
+   * Words read exactly like `pinyin` (tone marks, syllables separated by spaces; case
+   * ignored) in the given variant: Taiwan uses a word's Taiwan reading where it has one.
+   * Dictionary order. Each variant's pinyin index is built on first use.
+   */
+  homophones(pinyin: string, variant: Variant = 'zh-CN'): DictEntry[] {
+    let idx = this.byPinyin.get(variant)
+    if (!idx) {
+      idx = new Map<string, DictEntry[]>()
+      const seen = new Set<DictEntry>()
+      for (const list of this.index.values())
+        for (const e of list) {
+          if (seen.has(e)) continue
+          seen.add(e)
+          const key = pinyinKey(variant === 'zh-TW' ? (e.pinyinTW ?? e.pinyin) : e.pinyin)
+          const at = idx.get(key)
+          if (at) at.push(e)
+          else idx.set(key, [e])
+        }
+      this.byPinyin.set(variant, idx)
+    }
+    return idx.get(pinyinKey(pinyin)) ?? []
+  }
 }
+
+/** Pinyin normalized for comparing: composed tone marks, lower case, single spaces. */
+export const pinyinKey = (p: string): string =>
+  p.normalize('NFC').toLowerCase().trim().split(/\s+/).join(' ')
 
 let loading: Promise<Dictionary> | null = null
 

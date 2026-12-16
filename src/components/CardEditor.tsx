@@ -5,8 +5,13 @@ import type { Card } from '../db/types.ts'
 import { useDictionary } from '../hooks/useDictionary.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { type Draft, draftToCard, lookupDraft } from '../lib/cardDraft.ts'
+import { alsoHeard } from '../lib/alsoHeard.ts'
+import { hanOnly } from '../lib/chinese.ts'
 import { pinyinFor } from '../lib/display.ts'
+import MicMeter from '../speech/MicMeter.tsx'
+import { useDictation } from '../speech/useDictation.ts'
 import { useSpeakCard } from '../speech/useSpeakCard.ts'
+import AlsoHeard from './AlsoHeard.tsx'
 import TagInput from './TagInput.tsx'
 
 interface Props {
@@ -50,6 +55,18 @@ export default function CardEditor({
   const [notes, setNotes] = useState(card?.notes ?? '')
   const [saving, setSaving] = useState(false)
   const wordRef = useRef<HTMLInputElement>(null)
+  // 🎤: say the word instead of typing it; the recognizer's other guesses become chips.
+  const [heardOptions, setHeardOptions] = useState<string[]>([])
+  const dictation = useDictation({
+    lang: settings.variant,
+    onDevice: settings.onDevice,
+    onPhrase: (heard) => {
+      const best = hanOnly(heard[0])
+      if (!best) return
+      setWord(best)
+      setHeardOptions([best, ...alsoHeard(heard, dict, settings.variant)])
+    },
+  })
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && onClose()
@@ -99,6 +116,7 @@ export default function CardEditor({
     setSaving(false)
     if (addAnother) {
       setWord('')
+      setHeardOptions([])
       wordRef.current?.focus()
     } else onClose()
   }
@@ -120,18 +138,48 @@ export default function CardEditor({
 
         {isNew && (
           <>
-            <label className="field">
-              <span>Word or phrase (either script)</span>
-              <input
-                ref={wordRef}
-                className="word-input hanzi"
-                autoFocus
-                value={word}
-                onChange={(e) => setWord(e.target.value)}
-                onKeyDown={(e) => e.key === 'Enter' && save(true)}
-                placeholder="e.g. 謝謝 or 谢谢"
-              />
-            </label>
+            <div className="word-row">
+              <label className="field">
+                <span>Word or phrase (either script)</span>
+                <input
+                  ref={wordRef}
+                  className="word-input hanzi"
+                  autoFocus
+                  value={word}
+                  onChange={(e) => {
+                    setWord(e.target.value)
+                    setHeardOptions([])
+                  }}
+                  onKeyDown={(e) => e.key === 'Enter' && save(true)}
+                  placeholder="e.g. 謝謝 or 谢谢"
+                />
+              </label>
+              {dictation.supported && (
+                <button
+                  type="button"
+                  className={`mic-button ${dictation.active ? 'on' : ''}`}
+                  onClick={dictation.active ? dictation.stop : dictation.start}
+                  aria-label={dictation.active ? 'Stop listening' : 'Say the word'}
+                  title={dictation.active ? 'Stop listening' : 'Say the word'}
+                >
+                  {dictation.active ? <span className="rec-dot live" aria-hidden="true" /> : '🎤'}
+                </button>
+              )}
+            </div>
+            {dictation.active && (
+              <div className="dictating">
+                <MicMeter stream={dictation.mic.stream} />
+                <p className="small muted" aria-live="polite">
+                  {dictation.interim ? (
+                    <span className="interim hanzi">{dictation.interim}</span>
+                  ) : (
+                    'Listening… say the word'
+                  )}
+                </p>
+              </div>
+            )}
+            {!dictation.active && dictation.note && <p className="small err">{dictation.note}</p>}
+            <AlsoHeard options={heardOptions} current={word} onPick={setWord} />
             {word.trim() && (
               <p className={`status small ${inDictionary === false ? 'warn-text' : 'muted'}`}>
                 {inDictionary === null

@@ -645,6 +645,67 @@ textarea {
 .word-input {
   font-size: 1.8rem;
 }
+/* Add word: 🎤 beside the word box, the same height. */
+.word-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.word-row .field {
+  flex: 1;
+  min-width: 0;
+}
+.word-row .mic-button {
+  margin-bottom: 10px;
+  align-self: stretch;
+  margin-top: calc(10px + 0.85rem * 1.5 + 4px);
+  width: 56px;
+  padding: 0;
+  font-size: 1.4rem;
+  display: grid;
+  place-items: center;
+}
+.mic-button.on {
+  border-color: var(--accent-text);
+}
+.dictating p {
+  margin: 4px 0 0;
+}
+.dictating .meter,
+.dictate .meter {
+  margin-top: 6px;
+}
+.also-heard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+.also-heard .chip {
+  font-size: 1.1rem;
+  padding: 2px 12px;
+  cursor: pointer;
+}
+.also-heard .chip:hover {
+  border-color: var(--accent-text);
+}
+/* Import: 🎤 Dictate under the paste box. */
+.dictate {
+  margin: 8px 0;
+}
+.dictate-row {
+  margin: 0;
+  align-items: center;
+  gap: 4px 12px;
+  flex-wrap: wrap;
+}
+.dictate-row .say-it {
+  flex: none;
+  min-height: 0;
+  padding: 6px 14px;
+  font-size: 0.95rem;
+}
 .status {
   margin: 4px 0;
 }
