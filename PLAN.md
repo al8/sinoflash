@@ -13,8 +13,8 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP7 (Stats) built; waiting for review.
-- **Next:** CP8 (Backup and PWA).
+- **Now:** CP8 (Backup and PWA).
+- **Next:** V1 wrap-up: the iPhone and Safari checks still open from CP1.
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
 ## Checkpoints
@@ -99,7 +99,7 @@ Mark each checkpoint `[x]` when it is done.
   - Settings → Display (script) and Drill (fast threshold); order and length live on the setup card (remembered).
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary. The summary shows each card's result, pinyin, meaning and time spent (zero counts hidden), with ↻ Try again (same drill, new session) and New drill. Timed: the card time ran out on shows as Expired, unsaved and unscored.
 
-- [x] **CP7: Stats** (built, awaiting review)
+- [x] **CP7: Stats** — approved
   - **Tabs**: Overview · Cards · Sessions. Range picker 1 h / 3 h / Today / 3 days / 7 days / All (default Today; hours rolling, days by calendar) for Overview and Cards, plus the same 🔍 card filter as Drill (search, tags, result chips; shared `CardFilterControls`), counting only matching cards' results (study time isn't per card, so it isn't filtered; Sessions stay whole).
   - **Overview**: headline (shown, correct %, fast %); Set chart (correct % per drill) and Timed chart (correct per minute, per duration); weakest cards; per-tag correct % bars; study time summary. Charts drawn in plain SVG (no chart library).
   - **Cards**: sortable per-card table (shown, correct %, fast %, skip %, marked correct, partly right, last seen) with hover 🔊 by each card, as in the Library; row → detail with a result timeline, 🔊, Edit.
@@ -110,11 +110,17 @@ Mark each checkpoint `[x]` when it is done.
   - Built: `src/lib/stats.ts` (pure stats: per-card, flags, weakest first, progress, study summary), `src/db/stats.ts` (study time, loading, delete session, flag counts), `src/hooks/useStudyTime.ts`, `src/components/FlagFilter.tsx`, `src/components/charts/Charts.tsx` (line chart, stacked bars, percent bars; hover tooltips + table views; validated 3-colour palette per mode), `src/pages/stats/*`. Line charts place points by date, so gaps show.
   - 178 tests.
 
-- [ ] **CP8: Backup and PWA**
-  - JSON export/import of the full library and history; reminder when the last backup is getting old.
+- [ ] **CP8: Backup and PWA** — in progress
+  - JSON export/import of the full library and history (cards incl. deleted, drills, results, study time, settings).
+    - Settings in the backup leave out the ones tied to one computer (microphone, chosen voices) and the last-backup date; those keep their current values on restore.
+    - **Merge** (default): records matched by ID; a card's newer edit wins; drills, results and study time missing here are added (a study slot in both keeps the larger time); nothing is deleted; current settings are kept. Card numbers follow the backup's order; cards new here slot in by their number.
+    - **Replace everything** (with a confirm): wipes the data, then restores the backup exactly, settings included.
   - Import keeps card numbers (`position`, schema v2); a CSV import appends at the end.
-  - Installable app manifest and service worker; the app shell works offline.
-  - Settings → Data: export/import, last backup date, storage status.
+  - Backup reminder: **Settings only** (decided): Settings → Data shows the last backup date, in amber once it's over 7 days old or never done. No banner.
+  - **Where it runs** (decided): `npm run app` builds and serves the real app at `localhost:5173` (your data; installable; works offline). Development moves to `npm run dev` at `localhost:5174`, with its own test data. A backup file copies data between them.
+  - Installable app manifest (PNG + SVG icons) and service worker; the app shell works offline; the dictionary can be saved for offline use.
+  - Settings → Data: export/import, last backup date, storage status (persistent or not, space used, dictionary offline).
+  - Trim the bundle (opencc-js, noted in CP1) if it can be done simply.
 
 ## Backlog (not yet scheduled)
 
