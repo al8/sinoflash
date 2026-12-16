@@ -1,16 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Card, Settings } from '../db/types.ts'
 import { matchAnswer, type MatchResult } from '../lib/match.ts'
-import MicMeter from '../speech/MicMeter.tsx'
+import MicPicker from '../speech/MicPicker.tsx'
 import { type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
 import { useMic } from '../speech/useMic.ts'
 
 type Outcome = { kind: 'graded'; result: MatchResult } | { kind: 'nothing'; message: string } | null
 
 /**
- * Press to talk: say the card's word and see whether it was recognized, what was heard,
- * and which characters were right. Unscored. The parent keys it by card, so a new card
- * starts fresh; unmounting turns the mic off.
+ * Press to talk: listens and grades every attempt at the card's word until stopped,
+ * showing whether it was recognized, what was heard, and which characters were right.
+ * When stopped, the last result stays. Unscored. While `disabled` (audio playing) it
+ * pauses and resumes afterwards. The parent keys it by card, so a new card starts fresh;
+ * unmounting turns the mic off.
  */
 export default function PronunciationTester({
   card,
@@ -20,26 +22,32 @@ export default function PronunciationTester({
 }: {
   card: Card
   settings: Settings
-  /** e.g. while audio plays: stops listening and disables the button. */
+  /** e.g. while audio plays: pauses listening and disables the button. */
   disabled?: boolean
   /** The latest graded try (null when cleared), for highlighting the card's characters. */
   onResult?: (result: MatchResult | null) => void
 }) {
   const mic = useMic()
-  const [listening, setListening] = useState(false)
+  const [active, setActive] = useState(false)
   const [interim, setInterim] = useState('')
   const [outcome, setOutcome] = useState<Outcome>(null)
   const rec = useRef<Listening | null>(null)
+  const activeRef = useRef(false)
+  const disabledRef = useRef(disabled)
+  const graded = useRef(false) // anything graded since Say it was pressed
+  const restart = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
 
-  useEffect(() => () => rec.current?.abort(), [])
-  useEffect(() => {
-    if (disabled) rec.current?.abort()
-  }, [disabled])
+  const finish = (message?: string) => {
+    activeRef.current = false
+    clearTimeout(restart.current)
+    setActive(false)
+    setInterim('')
+    if (message) setOutcome({ kind: 'nothing', message })
+    else if (!graded.current)
+      setOutcome({ kind: 'nothing', message: "Didn't hear anything. Try again." })
+  }
 
-  function start() {
-    rec.current?.abort()
-    setOutcome(null)
-    onResult?.(null)
+  function listenOnce() {
     const word = settings.variant === 'zh-TW' ? card.traditional : card.simplified
     rec.current = recognizer.listen(
       {
@@ -56,24 +64,60 @@ export default function PronunciationTester({
             card,
             settings,
           )
+          graded.current = true
           setOutcome({ kind: 'graded', result })
           onResult?.(result)
         },
         onEnd: (o) => {
           rec.current = null
-          setListening(false)
           setInterim('')
-          if (o.reason === 'no-speech')
-            setOutcome({ kind: 'nothing', message: "Didn't hear anything. Try again." })
-          else if (o.reason === 'no-result')
-            setOutcome({ kind: 'nothing', message: "Couldn't make that out. Try again." })
-          else if (o.reason === 'error')
-            setOutcome({ kind: 'nothing', message: `Recognition error: ${o.error}` })
+          if (!activeRef.current) return finish()
+          if (o.reason === 'error') return finish(`Recognition error: ${o.error}`)
+          // One utterance is over: keep listening for the next try (unless audio is playing).
+          if (!disabledRef.current) restart.current = setTimeout(listenOnce, 100)
         },
       },
     )
-    setListening(true)
   }
+
+  function start() {
+    rec.current?.abort()
+    graded.current = false
+    activeRef.current = true
+    setActive(true)
+    setOutcome(null)
+    onResult?.(null)
+    if (!disabledRef.current) listenOnce()
+  }
+
+  function stop() {
+    activeRef.current = false
+    clearTimeout(restart.current)
+    // stop() (not abort) so a result already on its way is still graded; onEnd finishes.
+    if (rec.current) rec.current.stop()
+    else finish()
+  }
+
+  // Pause while audio plays; carry on afterwards.
+  useEffect(() => {
+    disabledRef.current = disabled
+    if (!activeRef.current) return
+    if (disabled) {
+      clearTimeout(restart.current)
+      rec.current?.abort()
+    } else if (!rec.current) listenOnce()
+    // listenOnce reads the latest props; only `disabled` should trigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [disabled])
+
+  useEffect(
+    () => () => {
+      activeRef.current = false
+      clearTimeout(restart.current)
+      rec.current?.abort()
+    },
+    [],
+  )
 
   if (!recognizer.supported)
     return <p className="muted small">Speech recognition isn't available in this browser.</p>
@@ -82,27 +126,21 @@ export default function PronunciationTester({
     <div className="tester">
       <div className="row">
         <button
-          className={`mic ${listening ? 'on' : ''}`}
-          disabled={disabled}
-          onClick={listening ? () => rec.current?.stop() : start}
+          className={`mic ${active ? 'on' : ''}`}
+          disabled={disabled && !active}
+          onClick={active ? stop : start}
         >
-          {listening ? '● Listening… (tap to stop)' : '🎤 Say it'}
+          {active ? '● Listening… (tap to stop)' : '🎤 Say it'}
         </button>
-        {interim && <span className="interim">{interim}</span>}
-        {!listening && outcome?.kind === 'graded' && <Graded result={outcome.result} />}
-        {!listening && outcome?.kind === 'nothing' && (
-          <span className="muted">{outcome.message}</span>
+        {active && disabled && <span className="muted small">paused while audio plays</span>}
+        {interim ? (
+          <span className="interim">{interim}</span>
+        ) : (
+          outcome?.kind === 'graded' && <Graded result={outcome.result} />
         )}
+        {!active && outcome?.kind === 'nothing' && <span className="muted">{outcome.message}</span>}
       </div>
-      {mic.stream ? (
-        <MicMeter stream={mic.stream} />
-      ) : (
-        !mic.enabled && (
-          <button className="link-button small" onClick={mic.enable}>
-            Show mic level
-          </button>
-        )
-      )}
+      <MicPicker mic={mic} />
     </div>
   )
 }

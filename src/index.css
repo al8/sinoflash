@@ -695,11 +695,6 @@ textarea {
 .learn-controls {
   gap: 8px;
 }
-.learn-end {
-  padding: 12px;
-  border-radius: 12px;
-  background: var(--subtle);
-}
 .tester {
   margin: 12px 0;
 }

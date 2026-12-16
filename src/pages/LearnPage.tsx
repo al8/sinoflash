@@ -17,7 +17,7 @@ import { newSeed, shuffled } from '../lib/shuffle.ts'
 import { speak, stopSpeaking } from '../speech/tts.ts'
 import { pickVoice, useVoices } from '../speech/voices.ts'
 
-const SLOW = 0.6 // × the read-aloud speed
+const SLOW = 0.5 // × the read-aloud speed
 
 type Auto = 'off' | 'playing' | 'ended'
 
@@ -46,11 +46,13 @@ export default function LearnPage() {
   const at = Math.min(index, Math.max(deck.length - 1, 0))
   const card: Card | undefined = deck[at]
 
-  // Auto-play reads these between renders.
+  // Auto-play reads these between renders (it runs outside React).
   const deckRef = useRef(deck)
-  deckRef.current = deck
   const loopRef = useRef(looping)
-  loopRef.current = looping
+  useEffect(() => {
+    deckRef.current = deck
+    loopRef.current = looping
+  })
   const run = useRef<AbortController | null>(null)
 
   const zhText = (c: Card) => (settings.variant === 'zh-TW' ? c.traditional : c.simplified)
@@ -68,16 +70,13 @@ export default function LearnPage() {
     run.current = null
     stopSpeaking()
     setAuto('off')
-    setLooping(false)
   }, [])
 
-  function startAuto(from: number, loop = looping) {
+  function startAuto(from: number) {
     run.current?.abort()
     stopSpeaking()
     const ctrl = new AbortController()
     run.current = ctrl
-    loopRef.current = loop
-    setLooping(loop)
     setAuto('playing')
     void autoPlay({
       start: from,
@@ -140,7 +139,7 @@ export default function LearnPage() {
 
   // Keys: Space auto-play, Enter reveal, ←/→ previous/next.
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
-  keys.current = (e) => {
+  const onKey = (e: KeyboardEvent) => {
     const el = e.target instanceof Element ? e.target : null
     if (el?.closest('input, textarea, select, [contenteditable]')) return
     if (e.metaKey || e.ctrlKey || e.altKey) return
@@ -152,6 +151,9 @@ export default function LearnPage() {
     else return
     e.preventDefault()
   }
+  useEffect(() => {
+    keys.current = onKey
+  })
   useEffect(() => {
     const h = (e: KeyboardEvent) => keys.current(e)
     window.addEventListener('keydown', h)
@@ -261,6 +263,17 @@ export default function LearnPage() {
             >
               🔀 Shuffle
             </button>
+            <button
+              className={`chip toggle ${looping ? 'on' : ''}`}
+              aria-pressed={looping}
+              title="Auto-play starts over at the end (reshuffled if shuffle is on)"
+              onClick={() => {
+                loopRef.current = !looping // a running auto-play sees it at the end
+                setLooping(!looping)
+              }}
+            >
+              🔁 Loop
+            </button>
             <button className={playing ? '' : 'primary'} onClick={toggleAuto}>
               {playing ? '⏸ Stop' : '▶ Auto-play'}
             </button>
@@ -268,27 +281,14 @@ export default function LearnPage() {
 
           {playing && (
             <p className="muted small">
-              Auto-play{looping ? ', looping' : ''}: Chinese, meaning, Chinese, then the next card.
-              The mic is off.
+              Auto-play: Chinese, meaning, Chinese, then the next card
+              {looping ? ', round and round' : ''}. The mic is off.
             </p>
           )}
           {auto === 'ended' && (
-            <div className="row learn-end" role="status">
-              <span>Reached the end.</span>
-              <button
-                className="primary"
-                onClick={() => {
-                  if (shuffle && cards) {
-                    const s = newSeed()
-                    deckRef.current = shuffled(cards, s) // auto-play reads it right away
-                    setSeed(s)
-                  }
-                  startAuto(0, true)
-                }}
-              >
-                🔁 Loop forever
-              </button>
-            </div>
+            <p className="muted small" role="status">
+              Reached the end. Turn on 🔁 Loop to keep going round.
+            </p>
           )}
 
           {!playing && (
