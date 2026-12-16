@@ -26,6 +26,10 @@ export interface MatchResult {
   heard: string
   /** Pinyin of `heard` (from its characters), for showing what was heard. */
   heardPinyin: string
+  /** Per character of the card: was it said right? All true when correct. */
+  matched: boolean[]
+  /** Wrong, but at least one character was right. */
+  partial: boolean
 }
 
 const DIGITS = '零一二三四五六七八九'
@@ -71,26 +75,38 @@ function readingOptions(han: string, tones: boolean): string[][] {
   })
 }
 
-/** Can the characters' readings, in order, spell exactly `target`? */
-function spells(options: string[][], target: string): boolean {
-  const memo = new Map<string, boolean>()
-  const go = (char: number, pos: number): boolean => {
-    if (char === options.length) return pos === target.length
+/**
+ * Split `target` into one reading per character, choosing from each character's options,
+ * or null if the readings can't spell it exactly.
+ */
+function spell(options: string[][], target: string): string[] | null {
+  const memo = new Map<string, string[] | null>()
+  const go = (char: number, pos: number): string[] | null => {
+    if (char === options.length) return pos === target.length ? [] : null
     const key = `${char}:${pos}`
-    const known = memo.get(key)
-    if (known !== undefined) return known
-    const ok = options[char].some((o) => target.startsWith(o, pos) && go(char + 1, pos + o.length))
-    memo.set(key, ok)
-    return ok
+    if (memo.has(key)) return memo.get(key)!
+    let found: string[] | null = null
+    for (const o of options[char]) {
+      if (!target.startsWith(o, pos)) continue
+      const rest = go(char + 1, pos + o.length)
+      if (rest) {
+        found = [o, ...rest]
+        break
+      }
+    }
+    memo.set(key, found)
+    return found
   }
   return go(0, 0)
 }
+const spells = (options: string[][], target: string) => spell(options, target) !== null
 
-/** The card readings an answer may match. */
+/** The card readings an answer may match, the selected variant's first. */
 function acceptedReadings(card: MatchCard, opts: MatchOptions): string[] {
   const tw = card.pinyinTW?.trim()
-  if (opts.tones === 'lenient') return [card.pinyin, tw ?? ''].filter(Boolean)
-  return [opts.variant === 'zh-TW' && tw ? tw : card.pinyin]
+  const own = opts.variant === 'zh-TW' && tw ? tw : card.pinyin
+  const other = own === card.pinyin ? tw : card.pinyin
+  return opts.tones === 'lenient' && other ? [own, other] : [own]
 }
 
 /** Does one recognized transcript match the card? */
@@ -106,6 +122,72 @@ export function matchesCard(heard: string, card: MatchCard, opts: MatchOptions):
   })
 }
 
+/**
+ * The card's syllable for each of its characters. Split by the characters' known readings;
+ * else by the spaces in the card's pinyin (e.g. Taiwan 垃圾 lè sè, not a reading the
+ * library knows); else, if the pinyin was edited so it doesn't fit, the usual readings.
+ */
+function cardSyllables(
+  options: string[][],
+  han: string,
+  reading: string,
+  tones: boolean,
+): string[] {
+  const bySpelling = spell(options, normalize(reading, tones))
+  if (bySpelling) return bySpelling
+  const bySpaces = reading
+    .split(/[\s'’-]+/)
+    .map((p) => normalize(p, tones))
+    .filter(Boolean)
+  if (bySpaces.length === options.length) return bySpaces
+  return pinyin(han, { type: 'array', toneType: tones ? 'symbol' : 'none' }).map((p) =>
+    normalize(p, tones),
+  )
+}
+
+/**
+ * Which of the card's characters were said right, for feedback on a wrong try.
+ * Heard and card characters are aligned (longest common subsequence), so an extra or a
+ * missing character doesn't shift the rest. A character is right if it's the same
+ * character or one of its readings is the card's syllable at that position.
+ */
+export function matchedChars(heard: string, card: MatchCard, opts: MatchOptions): boolean[] {
+  const want = comparableHan(card.simplified)
+  const got = comparableHan(heard)
+  const none = [...want].map(() => false)
+  if (!want || !got) return none
+  const tones = opts.tones === 'strict'
+  const gotChars = [...got]
+  const wantChars = [...want]
+  const gotOptions = readingOptions(got, tones)
+  const wantOptions = readingOptions(want, tones)
+
+  let best = none
+  for (const reading of acceptedReadings(card, opts)) {
+    const syllables = cardSyllables(wantOptions, want, reading, tones)
+    const same = (i: number, j: number) =>
+      gotChars[i] === wantChars[j] || gotOptions[i].includes(syllables[j])
+    // LCS table: lcs[i][j] = best alignment of got[i..] with want[j..].
+    const n = gotChars.length
+    const m = wantChars.length
+    const lcs = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0))
+    for (let i = n - 1; i >= 0; i--)
+      for (let j = m - 1; j >= 0; j--)
+        lcs[i][j] = same(i, j) ? lcs[i + 1][j + 1] + 1 : Math.max(lcs[i + 1][j], lcs[i][j + 1])
+    const marks = [...none]
+    for (let i = 0, j = 0; i < n && j < m;) {
+      if (same(i, j) && lcs[i][j] === lcs[i + 1][j + 1] + 1) {
+        marks[j] = true
+        i++
+        j++
+      } else if (lcs[i + 1][j] >= lcs[i][j + 1]) i++
+      else j++
+    }
+    if (marks.filter(Boolean).length > best.filter(Boolean).length) best = marks
+  }
+  return best
+}
+
 /** Pinyin for showing what was heard, e.g. "請不行" → "qǐng bù xíng". */
 export function heardPinyin(heard: string): string {
   const han = comparableHan(heard)
@@ -119,6 +201,27 @@ export function matchAnswer(
   opts: MatchOptions,
 ): MatchResult {
   const index = alternatives.findIndex((a) => matchesCard(a, card, opts))
-  const heard = alternatives[Math.max(index, 0)] ?? ''
-  return { correct: index >= 0, index, heard, heardPinyin: heardPinyin(heard) }
+  const size = [...comparableHan(card.simplified)].length
+  if (index >= 0) {
+    const heard = alternatives[index]
+    const matched = new Array<boolean>(size).fill(true)
+    return { correct: true, index, heard, heardPinyin: heardPinyin(heard), matched, partial: false }
+  }
+  // Wrong: report the alternative with the most characters right (the best guess on a tie).
+  let heard = alternatives[0] ?? ''
+  let matched = new Array<boolean>(size).fill(false)
+  let count = 0
+  for (const alt of alternatives) {
+    const marks = matchedChars(alt, card, opts)
+    const c = marks.filter(Boolean).length
+    if (c > count) [heard, matched, count] = [alt, marks, c]
+  }
+  return {
+    correct: false,
+    index: -1,
+    heard,
+    heardPinyin: heardPinyin(heard),
+    matched,
+    partial: count > 0,
+  }
 }

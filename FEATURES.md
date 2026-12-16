@@ -14,21 +14,22 @@ Say each card. All that's scored is **how many were correct and how many skipped
   - Session options: order (random / weakest first) and length.
 - **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, shown as `简 / 繁`; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card ends.
 - **Mic is ready before the card appears**: recognition for the next card (with its word boosted) starts first, and the card is revealed only once the mic is capturing audio. There's no listening delay eating into your time.
-- **Auto-listen**: if what's heard is wrong, the app shows what it heard and listens again. If Chrome stops on silence, listening restarts automatically until the card ends. Spacebar or tap re-listens. There's no limit on tries.
+- **Auto-listen**: if what's heard is wrong, the app shows what it heard and listens again. For a card of two or more characters it also marks **each character ✓ or ✗** (e.g. 我們明天✓ 見✗), using the same tone rules, so you can fix just the part that was wrong. If Chrome stops on silence, listening restarts automatically until the card ends. Spacebar or tap re-listens. There's no limit on tries.
 - **The mic pauses while audio plays**, so the app never hears its own voice as your answer.
 - **Mic indicator and live level meter** are always visible, so you can see the mic is picking you up.
 - **Mic picker** (in Settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
 - **Each card ends with exactly one result:**
 
-  | Result           | When                                                                                                                                                                                                  |
-  | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `correct-fast`   | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
-  | `correct`        | Said correctly eventually: after wrong tries, or more slowly                                                                                                                                          |
-  | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try                                                                                            |
-  | `skip`           | You pressed **Skip** or **Say**                                                                                                                                                                       |
+  | Result              | When                                                                                                                                                                                                  |
+  | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `correct-fast`      | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
+  | `correct`           | Said correctly eventually: after wrong tries, or more slowly                                                                                                                                          |
+  | `correct-manual`    | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try                                                                                            |
+  | `incorrect-partial` | You pressed **Skip** or **Say** after a try that got **some characters right** (but never the whole card). Counts as skipped                                                                          |
+  | `skip`              | You pressed **Skip** or **Say**, and no try got any character right                                                                                                                                   |
 
 - **Moving on is immediate**: a correct result, **I said it right** or **Skip** goes straight to the next card, which appears with the mic already listening.
-- **Say** (the only assist; the card counts as `skip`):
+- **Say** (the only assist; the card counts as `skip`, or `incorrect-partial` if an earlier try was partly right):
   - **pauses the drill and its timer**,
   - plays the word (with replay) and reveals pinyin and meaning,
   - lets you **practice repeating it** with feedback (✓/✗ and what was heard), unscored, as often as you like,
@@ -44,7 +45,7 @@ Say each card. All that's scored is **how many were correct and how many skipped
 - **Each card is shown once per session**; skipped cards don't come back. The session total is the number of cards shown.
 - **Quitting early keeps your results**: each result is saved as soon as the card ends, and the partial session still appears in stats.
 - **Matching** is lenient by default (tones ignored), so a wrong tone still counts as correct unless strict mode is on. Cards with two readings (e.g. 行 xíng/háng) expect the reading saved on the card.
-- **Score**: correct (all three correct results) and skipped, out of the total, with fast answers shown as part of the correct count. Shown live during the session and in an end-of-session summary.
+- **Score**: correct (all three correct results) and skipped (`skip` + `incorrect-partial`), out of the total, with fast answers shown as part of the correct count and partial answers as part of the skipped count. Shown live during the session and in an end-of-session summary.
 
 ## 2. Learn mode
 
@@ -114,6 +115,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - The same characters as the card, in either script, are always correct (so 垃圾 passes even though Taiwan reads it lè sè).
   - Otherwise the heard characters' possible readings (from `pinyin-pro`, after Simplified/Traditional normalization with `opencc-js`) must spell the card's pinyin. A character with several readings (行 xíng / háng) may use any of them. Digits count as Chinese numbers (3 → 三).
   - The best guess and its pinyin are shown when the answer is wrong.
+  - **Per-character marks** on a wrong answer: heard and card characters are lined up (so one missing or extra character doesn't shift the rest), and each card character is ✓ if it's the same character or one of its readings is the card's syllable there. Among the recognizer's guesses, the one with the most characters right is shown. Any ✓ makes the try _partly right_.
   - **Lenient** (default): tones are ignored, and either the Taiwan or the Mainland reading is accepted.
   - **Strict**: tones must match the selected variant's reading. A neutral-tone syllable on the card (謝謝 xiè xie) accepts any tone, and tone changes (不客氣 bú kè qi) are allowed. Tones are judged through the characters heard, since recognizers don't report tones.
   - Every syllable must match; punctuation and spaces are ignored.
@@ -124,9 +126,9 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 
 ## 6. Results and stats
 
-- **One result is saved per card shown in a drill** (`correct-fast | correct | correct-manual | skip`), with the time taken and timestamp. Learn mode saves nothing.
-- **Per session**: date, filter, total cards, and counts of each result. Headline: **correct (all three correct results) and skipped, out of the total**.
-- **Per card**: how many times shown, correct %, skip %, fast count, manual count, last seen.
+- **One result is saved per card shown in a drill** (`correct-fast | correct | correct-manual | incorrect-partial | skip`), with the time taken and timestamp. Learn mode saves nothing.
+- **Per session**: date, filter, total cards, and counts of each result. Headline: **correct (all three correct results) and skipped (including partial), out of the total**.
+- **Per card**: how many times shown, correct %, skip %, fast count, manual count, partial count, last seen.
 - **Stats views**: correct % over time, most-skipped cards, per-tag correct %.
 - Cards with many `correct-manual` results point to recognizer weak spots.
 
@@ -178,7 +180,7 @@ Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[]
           createdAt, updatedAt, deletedAt? }
 Session { id, startedAt, endedAt, filter, settings }
 Result  { id, cardId, sessionId, outcome, timeMs, at, appVersion }
-// outcome: 'correct-fast' | 'correct' | 'correct-manual' | 'skip'
+// outcome: 'correct-fast' | 'correct' | 'correct-manual' | 'incorrect-partial' | 'skip'
 ```
 
 ---

@@ -68,12 +68,12 @@ const asCard = (s: Sample): MatchCard => ({
   pinyin: s.pinyin['zh-CN'],
   pinyinTW: s.pinyin['zh-TW'],
 })
-const matchIndex = (target: Sample, alternatives: Alternative[]): number =>
+const grade = (target: Sample, alternatives: Alternative[]) =>
   matchAnswer(
     alternatives.map((a) => a.transcript),
     asCard(target),
     { tones: 'lenient', variant: 'zh-TW' },
-  ).index
+  )
 
 function isStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean }
@@ -326,14 +326,27 @@ export default function SpeechTestPage() {
       </div>
 
       {runs.map((run) => {
-        const hit = run.target ? matchIndex(run.target, run.alternatives) : -1
+        const g = run.target ? grade(run.target, run.alternatives) : null
+        const hit = g?.index ?? -1
         return (
           <div key={run.id} className="run">
             <div className="run-head">
-              {run.target && (
-                <span className={hit >= 0 ? 'ok' : 'err'}>
-                  {hit >= 0 ? '✓' : '✗'} target {run.target.hanzi} ({run.target.pinyin[run.variant]}
-                  ){hit > 0 && ` · matched guess #${hit + 1}`}
+              {run.target && g && (
+                <span className={g.correct ? 'ok' : 'err'}>
+                  {g.correct ? '✓' : g.partial ? '◐ partly right:' : '✗'}{' '}
+                  {g.partial ? (
+                    <span className="char-marks">
+                      {[...run.target.hanzi].map((ch, i) => (
+                        <span key={i} className={g.matched[i] ? 'ok' : 'err'}>
+                          {ch}
+                          {g.matched[i] ? '✓' : '✗'}
+                        </span>
+                      ))}
+                    </span>
+                  ) : (
+                    <>target {run.target.hanzi}</>
+                  )}{' '}
+                  ({run.target.pinyin[run.variant]}){hit > 0 && ` · matched guess #${hit + 1}`}
                 </span>
               )}
               <span className="muted">

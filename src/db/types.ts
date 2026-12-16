@@ -29,8 +29,13 @@ export interface CardFilter {
   text?: string
 }
 
-export type Outcome = 'correct-fast' | 'correct' | 'correct-manual' | 'skip'
+/**
+ * One per card. `incorrect-partial` = skipped (Skip or Say) after a try that got some
+ * characters right; it counts as skipped in the score.
+ */
+export type Outcome = 'correct-fast' | 'correct' | 'correct-manual' | 'incorrect-partial' | 'skip'
 export const CORRECT_OUTCOMES: readonly Outcome[] = ['correct-fast', 'correct', 'correct-manual']
+export const SKIPPED_OUTCOMES: readonly Outcome[] = ['incorrect-partial', 'skip']
 
 export interface Session {
   id: string

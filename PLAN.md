@@ -43,7 +43,7 @@ Mark each checkpoint `[x]` when it is done.
 
 - [x] **CP2: Data layer and dictionary**
   - Dexie schema v1 (`src/db/db.ts`): cards (UUID, `updatedAt`, soft-delete `deletedAt`), sessions, results, settings. `navigator.storage.persist()` requested at startup.
-  - `src/db/`: card CRUD, filters (tags; text over hanzi, toneless pinyin incl. Taiwan, meaning), tag counts, duplicate check; sessions and results; `tally()` for correct/skipped/fast/manual counts; per-card stats; settings with defaults.
+  - `src/db/`: card CRUD, filters (tags; text over hanzi, toneless pinyin incl. Taiwan, meaning), tag counts, duplicate check; sessions and results; `tally()` for correct/skipped/fast/manual(/partial, added in CP4) counts; per-card stats; settings with defaults.
   - Dictionary: `scripts/build-dictionary.ts` → `src/data/dictionary.json` (CC-CEDICT minus proper nouns, ~102k entries) + `src/data/README.md`. `src/lib/dictionary.ts` lazy-loads it and looks words up in either script, returning readings most likely first. `src/lib/pinyinNumbers.ts` converts numbered pinyin to tone marks.
   - Settings → About: version and attribution.
   - 50 tests (DB via fake-indexeddb, real dictionary lookups, pinyin conversion).
@@ -64,7 +64,8 @@ Mark each checkpoint `[x]` when it is done.
 
 - [x] **CP4: Speech and matching** — built; **awaiting your review**
   - `src/speech/recognizer.ts`: `SpeechRecognizer` interface + Web Speech implementation. One utterance per listen (ends after silence); on-device, boosting (on-device only), `quality` and the chosen mic, each feature-detected and reported as `applied`; `onResult` as soon as the final result arrives, `onEnd` exactly once with a reason (`result`, `no-speech`, `no-result`, `error`, `aborted`). On-device model status/download.
-  - `src/lib/match.ts`: same characters (either script, punctuation ignored) → correct; otherwise the heard characters' possible readings must spell the card's pinyin. Lenient ignores tones and accepts Taiwan or Mainland; strict needs the variant's tones (a neutral-tone syllable on the card accepts any tone; tone changes like 不 bú are allowed). Characters with several readings use any of them. Digits are read as Chinese numbers. Returns the matching alternative and the heard pinyin.
+  - `src/lib/match.ts`: same characters (either script, punctuation ignored) → correct; otherwise the heard characters' possible readings must spell the card's pinyin. Lenient ignores tones and accepts Taiwan or Mainland; strict needs the variant's tones (a neutral-tone syllable on the card accepts any tone; tone changes like 不 bú are allowed). Characters with several readings use any of them. Digits are read as Chinese numbers. Returns the matching alternative and the heard pinyin, plus per-character ✓/✗ for wrong answers (aligned so a missing/extra character doesn't shift the rest) and whether it was partly right.
+  - New result `incorrect-partial` (Skip/Say after a partly-right try); `tally()` counts it as skipped and reports `partial` separately. The speech test shows ◐ with per-character marks.
   - `useOnDeviceModel` (status + download with polling), `MicPicker`; the chosen mic is saved in settings and shared by every page (falls back to another mic if it's unplugged).
   - Settings → Speech: Mandarin variant, on-device recognition + model download, boost, tones, microphone with meter, read-aloud voice (best available or a choice for the variant) with Test, speed.
   - The speech test page uses the recognizer, matcher, model hook and mic picker.
@@ -81,16 +82,16 @@ Mark each checkpoint `[x]` when it is done.
   - Build a session from a filter, with order and length options.
   - Card display (Simplified / Traditional / Both). Recognition for the next card starts first; the card appears once the mic is capturing.
   - Auto-listen with unlimited retries; restarts after silence; spacebar or tap to re-listen; mic paused while audio plays. Mic indicator, **live level meter**, mic picker in settings.
-  - One result per card: `correct-fast` (first try, correct result within 3 s of the card appearing), `correct`, `correct-manual` (**I said it right**, after the first try), `skip` (**Skip** or **Say**).
+  - One result per card: `correct-fast` (first try, correct result within 3 s of the card appearing), `correct`, `correct-manual` (**I said it right**, after the first try), `incorrect-partial` (**Skip** or **Say** after a try with some characters right), `skip` (**Skip** or **Say** otherwise). Wrong tries show per-character ✓/✗.
   - Correct, I said it right, and Skip move to the next card immediately.
   - **Say**: pause drill + timer, play/replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
   - **Back / Next review**: Back pauses drill + timer and steps through earlier cards, each opening automatically in the Say view (pinyin, meaning, replay, practice; no auto-play, which happens only when Say is pressed) plus its result; Next steps forward through finished cards and becomes **Resume** when the next card is the unfinished one. The unfinished card stays hidden while reviewing.
   - **Pause**: stop mic + timer and hide the current (unanswered) card's word until resume. Paused time never counts.
   - Settings → Display (script) and Drill (fast threshold, default session length/order).
-  - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped / total) and end-of-session summary.
+  - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary.
 
 - [ ] **CP7: Stats**
-  - Per-card: times shown, correct %, skip %, fast and manual counts, last seen.
+  - Per-card: times shown, correct %, skip %, fast, manual and partial counts, last seen.
   - Per-session history, correct % over time, most-skipped cards, per-tag correct %.
   - Result-based filters (e.g. correct < 60%) feed the drill and Learn mode.
 

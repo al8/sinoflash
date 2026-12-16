@@ -105,20 +105,28 @@ describe('cards', () => {
 })
 
 describe('results and stats', () => {
-  it('tallies correct (all three kinds) and skipped out of the total', () => {
+  it('tallies correct (all three kinds) and skipped (incl. partial) out of the total', () => {
     const t = tally(
-      (['correct-fast', 'correct', 'correct-manual', 'skip', 'correct-fast'] as const).map(
-        (outcome) => ({ outcome }),
-      ),
+      (
+        [
+          'correct-fast',
+          'correct',
+          'correct-manual',
+          'skip',
+          'correct-fast',
+          'incorrect-partial',
+        ] as const
+      ).map((outcome) => ({ outcome })),
     )
     expect(t).toEqual({
-      total: 5,
+      total: 6,
       correct: 4,
-      skipped: 1,
+      skipped: 2,
       fast: 2,
       manual: 1,
-      correctPct: 80,
-      skipPct: 20,
+      partial: 1,
+      correctPct: 67,
+      skipPct: 33,
     })
     expect(tally([])).toMatchObject({ total: 0, correctPct: null, skipPct: null })
   })

@@ -646,3 +646,6 @@ textarea {
     grid-column: 1;
   }
 }
+.char-marks span + span {
+  margin-left: 6px;
+}

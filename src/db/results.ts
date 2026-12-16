@@ -1,6 +1,7 @@
 import { db } from './db.ts'
 import {
   CORRECT_OUTCOMES,
+  SKIPPED_OUTCOMES,
   type CardFilter,
   type Outcome,
   type Result,
@@ -50,9 +51,11 @@ export async function recordResult(
 export interface Tally {
   total: number
   correct: number
+  /** Includes partial (like fast and manual are part of correct). */
   skipped: number
   fast: number
   manual: number
+  partial: number
   /** 0–100, or null when nothing has been shown yet. */
   correctPct: number | null
   skipPct: number | null
@@ -63,7 +66,7 @@ export function tally(results: Pick<Result, 'outcome'>[]): Tally {
   const total = results.length
   const count = (pred: (o: Outcome) => boolean) => results.filter((r) => pred(r.outcome)).length
   const correct = count((o) => CORRECT_OUTCOMES.includes(o))
-  const skipped = count((o) => o === 'skip')
+  const skipped = count((o) => SKIPPED_OUTCOMES.includes(o))
   const pct = (n: number) => (total ? Math.round((n / total) * 100) : null)
   return {
     total,
@@ -71,6 +74,7 @@ export function tally(results: Pick<Result, 'outcome'>[]): Tally {
     skipped,
     fast: count((o) => o === 'correct-fast'),
     manual: count((o) => o === 'correct-manual'),
+    partial: count((o) => o === 'incorrect-partial'),
     correctPct: pct(correct),
     skipPct: pct(skipped),
   }
