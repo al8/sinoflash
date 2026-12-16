@@ -157,7 +157,8 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Learn**: **active time only**, meaning the page is on screen and either passive learning is playing or you did something (tap, key, speech) in the last 60 s. A tab left open doesn't add hours.
 - **Result-based options for the drill and Learn**:
   - **Weakest first** (a drill order): lowest correct % first, then never-drilled cards, ties broken by least recently seen.
-  - **Filter chips** in 🔍 Filter, with counts like the tags, combinable with them: **Often skipped** (skipped ≥ 30% of the time over 2+ drills) and **Often marked correct** (marked correct ≥ 30% of the time over 2+ drills, a sign the recognizer struggles with the card).
+  - **Filter chips** in 🔍 Filter, with counts like the tags, combinable with them: **Often skipped** (skipped ≥ 30% of the time over 2+ drills), **Often marked correct** (marked correct ≥ 30% of the time over 2+ drills, a sign the recognizer struggles with the card), and **Slow to start** (over 2+ drills, the median time before you start speaking is longer than the fast window, 3 s by default; you know the card, but not quickly).
+- **Start time is saved with each result**: how long after the mic was ready you started speaking (first try; the time of the result if speech start wasn't reported). Not set if you never spoke (e.g. Skip or Say without trying). Results from before CP7 don't have it, so Slow to start only counts newer drills. The Cards tab and the card detail show the median start time.
 - Cards with many `correct-manual` results point to recognizer weak spots.
 
 ## 7. Settings
@@ -207,7 +208,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
 Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[],
           position, createdAt, updatedAt, deletedAt? }
 Session { id, startedAt, endedAt, filter, settings }
-Result  { id, cardId, sessionId, outcome, timeMs, at, appVersion }
+Result  { id, cardId, sessionId, outcome, timeMs, startMs?, at, appVersion }
 // outcome: 'correct-fast' | 'correct' | 'correct-manual' | 'incorrect-partial' | 'skip'
 ```
 
