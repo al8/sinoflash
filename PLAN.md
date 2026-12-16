@@ -49,15 +49,17 @@ Mark each checkpoint `[x]` when it is done.
 - [ ] **CP5: Learn mode** (untracked)
   - Browse cards from a filter (previous / next / shuffle); hanzi first, tap or space to reveal pinyin and meaning.
   - Playback with a slow option; press-to-talk pronunciation tester with ✓/✗, what was heard, and the level meter.
-  - Can be opened at a specific card (used by the drill's Learn assist). Saves nothing.
+  - Separate from the drill. Saves nothing.
 
 - [ ] **CP6: Drill**
   - Build a session from a filter, with order and length options.
   - Card display (Simplified / Traditional / Both). Recognition for the next card starts first; the card appears once the mic is capturing.
-  - Auto-listen with unlimited retries; restarts after silence; spacebar or tap to re-listen; ⏸ pause; mic paused while audio plays. Mic indicator, **live level meter**, mic picker in settings.
-  - One result per card: `correct-fast` (first try within the threshold, default 3 s), `correct`, `correct-manual` (**I said it right**), `skip` (**Skip**, or any assist: **Say** / **Learn**).
-  - **I said it right** is available after the first try. **Say** reveals the answer and allows unscored repeats until **Next**.
-  - Flip to show pinyin and meaning: correct results auto-advance after ~2 s; skipped cards wait for space/tap.
+  - Auto-listen with unlimited retries; restarts after silence; spacebar or tap to re-listen; mic paused while audio plays. Mic indicator, **live level meter**, mic picker in settings.
+  - One result per card: `correct-fast` (first try, correct result within 3 s of the card appearing), `correct`, `correct-manual` (**I said it right**, after the first try), `skip` (**Skip** or **Say**).
+  - Correct and Skip move to the next card immediately.
+  - **Say**: pause drill + timer, play/replay, reveal pinyin and meaning, unscored practice with feedback, **Resume drill** → next card.
+  - **Back**: pause drill + timer and step back through previous cards (info, result, playback, practice); **Resume drill** returns to the current card.
+  - **Pause**: stop mic + timer on the current card. Paused time never counts.
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped / total) and end-of-session summary.
 
 - [ ] **CP7: Stats**
