@@ -25,21 +25,19 @@ export default function MicPicker({ mic, children }: { mic: MicState; children?:
   return (
     <>
       <div className="row">
-        <label>
-          Input{' '}
-          <select
-            aria-label="Microphone"
-            value={chosen ? mic.deviceId : ''}
-            onChange={(e) => mic.setDeviceId(e.target.value)}
-          >
-            <option value="">Default{track && !mic.deviceId ? ` (${track.label})` : ''}</option>
-            {mic.devices.map((d) => (
-              <option key={d.deviceId} value={d.deviceId}>
-                {d.label || 'Microphone'}
-              </option>
-            ))}
-          </select>
-        </label>
+        {/* Both places it's used sit under a "Microphone" heading, so no visible label. */}
+        <select
+          aria-label="Microphone"
+          value={chosen ? mic.deviceId : ''}
+          onChange={(e) => mic.setDeviceId(e.target.value)}
+        >
+          <option value="">Default{track && !mic.deviceId ? ` (${track.label})` : ''}</option>
+          {mic.devices.map((d) => (
+            <option key={d.deviceId} value={d.deviceId}>
+              {d.label || 'Microphone'}
+            </option>
+          ))}
+        </select>
         {children}
       </div>
       <MicMeter stream={mic.stream} />

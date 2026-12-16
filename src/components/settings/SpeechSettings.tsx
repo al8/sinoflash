@@ -1,4 +1,5 @@
 import { updateSettings } from '../../db/settings.ts'
+import PronunciationTester from '../PronunciationTester.tsx'
 import type { Settings } from '../../db/types.ts'
 import { useSettings } from '../../hooks/useSettings.ts'
 import MicPicker from '../../speech/MicPicker.tsx'
@@ -24,7 +25,7 @@ const MODEL_TEXT: Record<ModelStatus, string> = {
 
 const set = (patch: Partial<Settings>) => void updateSettings(patch)
 
-/** Settings → Speech: variant, recognition, microphone, tones, read-aloud voice. */
+/** Settings → Speech: variant, recognition, microphone and mic check, tones, read-aloud voice. */
 export default function SpeechSettings() {
   const s = useSettings()
   const model = useOnDeviceModel(s.variant)
@@ -150,6 +151,14 @@ export default function SpeechSettings() {
         <div>
           <MicPicker mic={mic} />
         </div>
+      </div>
+
+      <div className="setting">
+        <span className="setting-name">Mic check</span>
+        <div>
+          <PronunciationTester settings={s} />
+        </div>
+        <p className="hint">Say Chinese to check if the mic is hearing and understanding you.</p>
       </div>
 
       <div className="setting">

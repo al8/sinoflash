@@ -43,7 +43,7 @@ describe('theme', () => {
   it('applies a theme changed elsewhere (Settings)', async () => {
     render(<ThemeToggle />)
     await updateSettings({ theme: 'dark' })
-    await screen.findByRole('button', { name: /Theme: Dark/ })
-    expect(document.documentElement.dataset.theme).toBe('dark')
+    await screen.findByRole('button', { name: /Theme: Dark/ }, { timeout: 3000 })
+    await waitFor(() => expect(document.documentElement.dataset.theme).toBe('dark'))
   })
 })

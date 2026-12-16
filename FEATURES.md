@@ -170,6 +170,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
   - Mandarin variant: Taiwan (zh-TW, default) / Mainland (zh-CN).
   - Recognition: on-device model status for the variant, with a **Download** button and progress. Boost the card's word on/off (default on; on-device only).
   - **Microphone**: input picker with the live level meter. The choice is saved and used everywhere; if that mic is unplugged, another one is used.
+  - **Mic check**: the same check as on the Drill setup card (🎤 Test the 中文 recognition; what was heard, ungraded), just under Microphone. The mic chip is left out here, since the picker is right above.
   - Tones: lenient (default) / strict.
   - Read-aloud voice (best available, or a chosen voice for the variant) and speed, with a test button.
 - **Learn**: passive-learning pause between cards (default 1 s; within a card 60% / 30% of it); English voice for meanings.

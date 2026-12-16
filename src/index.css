@@ -1288,6 +1288,13 @@ kbd {
 .drill-setup .tag-filter {
   margin: 4px 0 0;
 }
+/* Settings → Mic check: left-aligned like the other settings (Drill setup centres it). */
+.setting .tester-controls {
+  justify-content: flex-start;
+}
+.setting .tester .mic-chip {
+  display: none; /* the Microphone setting just above picks the input */
+}
 .mic-check {
   border-top: 1px solid var(--line);
   padding-top: 12px;

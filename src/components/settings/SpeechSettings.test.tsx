@@ -34,6 +34,13 @@ describe('Settings → Speech', () => {
     expect(screen.getByLabelText("Boost the card's word")).toBeDisabled()
   })
 
+  it('has a mic check under the microphone', () => {
+    render(<SpeechSettings />)
+    expect(screen.getByText('Mic check')).toBeInTheDocument()
+    // jsdom has no speech recognition, so the tester says so in place of its 🎤 button.
+    expect(screen.getByText(/Speech recognition isn't available/)).toBeInTheDocument()
+  })
+
   it('saves the speed', async () => {
     render(<SpeechSettings />)
     fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '0.75' } })
