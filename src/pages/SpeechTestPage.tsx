@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { toPinyinSyllables, toSimplified, toTraditional } from '../lib/chinese.ts'
 import MicMeter from '../speech/MicMeter.tsx'
+import { speak as speakText } from '../speech/tts.ts'
 import { useMic } from '../speech/useMic.ts'
 
 type Variant = 'zh-TW' | 'zh-CN'
@@ -264,15 +265,12 @@ export default function SpeechTestPage() {
   }
 
   function speak(text: string) {
-    if (!('speechSynthesis' in window)) return
-    speechSynthesis.cancel()
-    const u = new SpeechSynthesisUtterance(text)
-    const voice = voices.find((v) => v.voiceURI === selectedURI)
-    if (voice) u.voice = voice
-    u.lang = voice?.lang ?? variant
-    u.rate = rate
-    u.addEventListener('error', (e) => addLog(`tts error: ${e.error}`))
-    speechSynthesis.speak(u)
+    speakText(text, {
+      voice: voices.find((v) => v.voiceURI === selectedURI),
+      lang: variant,
+      rate,
+      onError: (err) => addLog(`tts error: ${err}`),
+    })
   }
 
   const env: [string, string][] = [
