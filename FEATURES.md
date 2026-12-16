@@ -71,7 +71,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **Card length**: single characters, words, and short phrases (up to ~8 characters).
 - **Tags** (e.g. `HSK1`, `food`, `lesson-3`). Filter by tag, text, and performance, and start a drill from the current filter.
 - **Adding words** (the library starts empty):
-  - **Add form**: type a word in either script. Simplified, Traditional, pinyin, and meaning fill in automatically from the bundled dictionary. Every field stays editable. Words with several readings (e.g. 行 xíng / háng) show a picker. Words not in the dictionary fall back to automatic script conversion and pinyin, and you type the meaning.
+  - **Add form**: type a word in either script. Simplified, Traditional, pinyin, and meaning fill in automatically from the bundled dictionary. The meaning is the first 3 senses, without CC-CEDICT's "(bound form)" notes, so it fits on a card and is quick to read aloud. Every field stays editable. Words with several readings (e.g. 行 xíng / háng) show a picker. Words not in the dictionary fall back to automatic script conversion and pinyin, and you type the meaning.
   - **Bulk paste / CSV import**: one entry per line, either `hanzi` alone or `hanzi, meaning, tag1;tag2` (comma or tab separated). Missing fields fill in from the dictionary. A preview table lets you fix rows before saving; duplicates and unknown words are flagged. An optional field applies tags to every row.
 
 ## 4. Bundled dictionary

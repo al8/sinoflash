@@ -28,10 +28,24 @@ export default defineConfig(({ mode }) => ({
         start_url: '/',
         icons: [{ src: 'icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
+      workbox: {
+        // The dictionary chunk (~9 MB) is too big to precache with the app shell. Cache it the
+        // first time the Library loads it; its hashed name means a cached copy never goes stale.
+        globIgnores: ['**/dictionary-*.js'],
+        runtimeCaching: [
+          {
+            urlPattern: /\/assets\/dictionary-.*\.js$/,
+            handler: 'CacheFirst',
+            options: { cacheName: 'dictionary', expiration: { maxEntries: 2 } },
+          },
+        ],
+      },
       devOptions: { enabled: false },
     }),
   ],
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // Large JSON (the dictionary) parses much faster as JSON.parse('…') than as a JS literal.
+  json: { stringify: true },
   server: { port: PORT, strictPort: true },
   preview: { port: 4173, strictPort: true },
   test: {

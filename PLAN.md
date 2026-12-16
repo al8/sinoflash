@@ -44,10 +44,11 @@ Mark each checkpoint `[x]` when it is done.
     - The dictionary is the whole of CC-CEDICT minus proper nouns, not an HSK subset, because the subset missed 你好.
     - Only whole-word Taiwan readings are used. 行's Taiwan *xìng* applies to one sense only, so it isn't used as the card's reading.
 
-- [ ] **CP3: Library and adding words**
-  - Card list, search, tag filter.
-  - Add/edit form with dictionary auto-fill, a picker for multiple readings, and fallback to opencc-js + pinyin-pro.
-  - Bulk paste / CSV import with a preview table, duplicate and unknown-word flags, and an "apply tags to all" field.
+- [x] **CP3: Library and adding words** — built; **awaiting your review**
+  - Card list with aligned columns (script and variant from settings), search (hanzi, toneless pinyin incl. Taiwan, meaning), tag filter chips with counts, empty state.
+  - Add/edit form: type either script → dictionary fills simplified, traditional, pinyin, Taiwan pinyin and meaning (first 3 senses); a picker for multiple readings (行 xíng / háng); fallback to OpenCC + pinyin-pro for phrases not in the dictionary; duplicate warning; tags with suggestions; notes; 🔊 hear it; Save & add another (Enter); delete with Undo.
+  - Bulk import: paste lines or CSV/TSV (`hanzi, meaning, tag1;tag2`), "tags for every word", preview table with editable pinyin/meaning, reading picker, flags for already-in-library / repeated / not-in-dictionary / no meaning.
+  - Dictionary chunk is cached on first use (too big to precache); JSON parsed via `JSON.parse` for speed.
 
 - [ ] **CP4: Speech and matching**
   - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence. Supports the chosen mic (`start(track)`), target-phrase boosting, and on-device mode where available (with model download + progress in settings). Reuses `useMic`, `MicMeter` and `tts.ts` from CP1.
