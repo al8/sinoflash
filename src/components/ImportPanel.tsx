@@ -162,7 +162,7 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                       <td className="hanzi nowrap">
                         {r.draft.simplified}
                         {r.draft.traditional !== r.draft.simplified && (
-                          <span className="muted"> · {r.draft.traditional}</span>
+                          <span className="muted"> / {r.draft.traditional}</span>
                         )}
                       </td>
                       <td>

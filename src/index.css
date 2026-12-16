@@ -432,7 +432,8 @@ textarea {
   transition: opacity 120ms;
 }
 .card-row:hover .speak,
-.card-row:focus-within .speak {
+.card-row:focus-visible .speak,
+.card-row:has(:focus-visible) .speak {
   opacity: 0.75;
 }
 .card-row .speak:hover,
