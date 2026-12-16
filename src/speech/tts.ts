@@ -45,8 +45,16 @@ export function speak(text: string, opts: SpeakOptions): Promise<SpeakEnd> {
       finish('error')
     })
     u.addEventListener('end', () => finish('done'))
-    // Chrome occasionally never fires 'end'; don't let a sequence (auto-play) hang on it.
+    // Chrome occasionally never fires 'end', or takes an utterance and never starts it
+    // (seen with the first English line after loading). Don't let a sequence (passive
+    // learning) hang on either: give up on a line that hasn't started within 4 s.
+    watchdog = setTimeout(() => {
+      if (current?.u !== u) return
+      finish('error')
+      synth.cancel()
+    }, 4000)
     u.addEventListener('start', () => {
+      clearTimeout(watchdog)
       watchdog = setTimeout(() => finish('done'), 3000 + (text.length * 700) / u.rate)
     })
 

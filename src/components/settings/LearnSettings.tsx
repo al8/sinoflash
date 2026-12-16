@@ -15,7 +15,7 @@ export default function LearnSettings() {
     <div className="settings-group">
       <div className="setting">
         <label className="setting-name" htmlFor="learn-pause">
-          Auto-play pause
+          Passive learning pause
         </label>
         <div className="row">
           <input

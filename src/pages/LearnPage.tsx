@@ -1,4 +1,4 @@
-// Learn mode: browse cards, hear them, try saying them, or let auto-play read them.
+// Learn mode: browse cards, hear them, try saying them, or let passive learning read them.
 // Nothing here is recorded.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -13,7 +13,7 @@ import { useWakeLock } from '../hooks/useWakeLock.ts'
 import { autoPlay } from '../lib/autoPlay.ts'
 import { pinyinFor } from '../lib/display.ts'
 import type { MatchResult } from '../lib/match.ts'
-import { newSeed, shuffled } from '../lib/shuffle.ts'
+import { newSeed, shuffled, withFirst } from '../lib/shuffle.ts'
 import type { VoiceCommand } from '../lib/voiceCommands.ts'
 import { speak, stopSpeaking } from '../speech/tts.ts'
 import { pickVoice, useVoices } from '../speech/voices.ts'
@@ -29,6 +29,9 @@ const hanziLength = (c: Card, script: Settings['script']) =>
       : c.simplified.length + c.traditional.length
 
 type Auto = 'off' | 'playing' | 'ended'
+/** A shuffled order: its seed, and the card kept first (the one showing when shuffled). */
+type Order = { seed: number; first?: string }
+const shuffledDeck = (cs: Card[], o: Order) => withFirst(shuffled(cs, o.seed), o.first)
 
 export default function LearnPage() {
   const settings = useSettings()
@@ -36,7 +39,7 @@ export default function LearnPage() {
   const [text, setText] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [shuffle, setShuffle] = useState(false)
-  const [seed, setSeed] = useState(newSeed)
+  const [order, setOrder] = useState<Order>(() => ({ seed: newSeed() }))
   const [index, setIndex] = useState(0)
   const [revealed, setRevealed] = useState(false)
   const [speaking, setSpeaking] = useState(false)
@@ -51,16 +54,21 @@ export default function LearnPage() {
   )
   const counts = useLiveQuery(tagCounts, [])
   const total = useLiveQuery(async () => (await listCards()).length, [])
-  const deck = cards ? (shuffle ? shuffled(cards, seed) : cards) : []
+  const deck = cards ? (shuffle ? shuffledDeck(cards, order) : cards) : []
   const at = Math.min(index, Math.max(deck.length - 1, 0))
   const card: Card | undefined = deck[at]
 
-  // Auto-play reads these between renders (it runs outside React).
+  // Passive learning reads these between renders (it runs outside React).
   const deckRef = useRef(deck)
   const loopRef = useRef(looping)
+  const shuffleRef = useRef(shuffle)
+  const cardsRef = useRef(cards)
+  const playingCard = useRef<Card | null>(null) // the card passive learning is on
   useEffect(() => {
     deckRef.current = deck
     loopRef.current = looping
+    shuffleRef.current = shuffle
+    cardsRef.current = cards
   })
   const run = useRef<AbortController | null>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null) // touch start, for swiping
@@ -95,16 +103,26 @@ export default function LearnPage() {
       pauseMs: settings.learnPauseMs,
       loop: () => loopRef.current,
       signal: ctrl.signal,
-      onCard: show,
-      onReveal: () => setRevealed(true),
-      onRound: () => {
-        if (!shuffle || !cards) return
-        const s = newSeed()
-        deckRef.current = shuffled(cards, s) // the next say() needs the new order now
-        setSeed(s)
+      onCard: (i) => {
+        playingCard.current = deckRef.current[i] ?? null
+        show(i)
       },
-      say: (i, lang) => {
-        const c = deckRef.current[i]
+      onReveal: () => setRevealed(true),
+      // A full pass is done and Loop is on: with Shuffle on, reshuffle for the next round.
+      onRound: () => {
+        const cs = cardsRef.current
+        if (!shuffleRef.current || !cs) return
+        const o = { seed: newSeed() }
+        deckRef.current = shuffledDeck(cs, o) // the next card needs the new order now
+        setOrder(o)
+      },
+      // Shuffle may have been toggled mid-run: carry on after the current card's new place.
+      next: (i) => {
+        const pos = deckRef.current.findIndex((c) => c.id === playingCard.current?.id)
+        return (pos < 0 ? i : pos) + 1
+      },
+      say: (_i, lang) => {
+        const c = playingCard.current
         if (!c) return Promise.resolve()
         return lang === 'zh'
           ? speak(zhText(c), { voice: zhVoice, lang: settings.variant, rate: settings.rate })
@@ -119,6 +137,25 @@ export default function LearnPage() {
       run.current = null
       if (end === 'finished') setAuto('ended')
     })
+  }
+
+  /** Shuffle on (a fresh order, the current card first) or off (the order added). The same
+   * card stays showing, and passive learning carries on in the new order. */
+  function toggleShuffle() {
+    if (!cards) return
+    const on = !shuffle
+    const o: Order = { seed: newSeed(), first: card?.id }
+    const next = on ? shuffledDeck(cards, o) : cards
+    deckRef.current = next
+    shuffleRef.current = on
+    if (on) setOrder(o)
+    setShuffle(on)
+    setIndex(
+      Math.max(
+        0,
+        next.findIndex((c) => c.id === card?.id),
+      ),
+    )
   }
 
   /** Show card i; past either end it wraps round (last ↔ first). */
@@ -162,7 +199,7 @@ export default function LearnPage() {
   useEffect(() => stopAuto, [stopAuto])
   useWakeLock(auto === 'playing')
 
-  // Keys: Space play, Enter reveal, ←/→ previous/next.
+  // Keys: Space play, Enter reveal, ←/→ previous/next, S shuffle.
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   const onKey = (e: KeyboardEvent) => {
     const el = e.target instanceof Element ? e.target : null
@@ -174,6 +211,7 @@ export default function LearnPage() {
     else if (e.key === ' ' && !onControl) {
       if (auto !== 'playing') void play()
     } else if (e.key === 'Enter' && !onControl) setRevealed((r) => !r)
+    else if (e.key === 's' || e.key === 'S') toggleShuffle()
     else return
     e.preventDefault()
   }
@@ -305,11 +343,20 @@ export default function LearnPage() {
             <button onClick={() => play(true)} disabled={playing}>
               🐢 Slow
             </button>
+            <button
+              className={`toggle ${shuffle ? 'on' : ''}`}
+              aria-pressed={shuffle}
+              title="Shuffle the cards (S)"
+              onClick={toggleShuffle}
+            >
+              🔀 Shuffle
+            </button>
           </div>
 
           {playing ? (
             <p className="muted small status-line">
-              Auto-play: Chinese, meaning, Chinese, then the next card
+              Passive learning: Chinese, meaning, Chinese, then the next
+              {shuffle ? ' shuffled' : ''} card
               {looping ? ', round and round' : ''}. The mic is off.
             </p>
           ) : (
@@ -333,34 +380,23 @@ export default function LearnPage() {
           )}
 
           {/* Pinned to the bottom of the screen, within thumb reach on a phone. */}
-          <div className="transport" role="toolbar" aria-label="Auto-play">
-            <button
-              className={`toggle ${shuffle ? 'on' : ''}`}
-              aria-pressed={shuffle}
-              onClick={() => {
-                stopAuto()
-                if (!shuffle) setSeed(newSeed())
-                setShuffle(!shuffle)
-                show(0)
-              }}
-            >
-              <span aria-hidden="true">🔀</span>
-              Shuffle
-            </button>
+          <div className="transport" role="toolbar" aria-label="Passive learning">
+            <span aria-hidden="true" />
             <button
               className={`main ${playing ? 'on' : ''}`}
               onClick={toggleAuto}
-              aria-label={playing ? 'Stop auto-play' : 'Auto-play'}
+              aria-label={playing ? 'Stop passive learning' : 'Passive learning'}
+              title="Reads each card aloud: Chinese, meaning, Chinese"
             >
               <span aria-hidden="true">{playing ? '⏸' : '▶'}</span>
-              {playing ? 'Stop' : 'Auto-play'}
+              {playing ? 'Stop' : 'Passive learning'}
             </button>
             <button
               className={`toggle ${looping ? 'on' : ''}`}
               aria-pressed={looping}
-              title="Auto-play starts over at the end (reshuffled if shuffle is on)"
+              title="Passive learning starts over at the end (reshuffled if Shuffle is on)"
               onClick={() => {
-                loopRef.current = !looping // a running auto-play sees it at the end
+                loopRef.current = !looping // a running pass sees it at the end
                 setLooping(!looping)
               }}
             >
@@ -371,7 +407,7 @@ export default function LearnPage() {
 
           <p className="muted small keys">
             Keys: <kbd>Space</kbd> play · <kbd>Enter</kbd> show/hide · <kbd>←</kbd> <kbd>→</kbd>{' '}
-            previous/next
+            previous/next · <kbd>S</kbd> shuffle
           </p>
         </>
       ) : null}

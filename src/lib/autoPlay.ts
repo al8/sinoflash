@@ -1,4 +1,4 @@
-// Learn mode auto-play: for each card, Chinese → short pause → (reveal) English → shorter
+// Learn mode "passive learning" (auto-play): for each card, Chinese → short pause → (reveal) English → shorter
 // pause → Chinese → pause → next card. The pause setting is the gap between cards; the
 // pauses within a card are fractions of it (PAUSE_SHARE). Stops when aborted; at the end it finishes, or with
 // `loop` starts over from the first card.
@@ -21,6 +21,9 @@ export interface AutoPlayOptions {
   onReveal: (i: number) => void
   /** A new round is starting (e.g. reshuffle). Called before the first card of each loop. */
   onRound?: () => void
+  /** Index of the card after card i. Defaults to i + 1; lets the order change mid-run
+   * (e.g. shuffle turned on), by finding where the current card is now. */
+  next?: (i: number) => number
   /** Defaults to setTimeout; ends early when aborted. */
   wait?: (ms: number, signal: AbortSignal) => Promise<void>
 }
@@ -69,6 +72,6 @@ export async function autoPlay(o: AutoPlayOptions): Promise<AutoPlayEnd> {
       }
     }
     if (stopped()) return 'stopped'
-    i++
+    i = o.next ? o.next(i) : i + 1
   }
 }

@@ -22,3 +22,9 @@ export function shuffled<T>(items: readonly T[], seed: number): T[] {
 }
 
 export const newSeed = () => Math.floor(Math.random() * 2 ** 32)
+
+/** The same items with the one whose id is `firstId` moved to the front (if present). */
+export function withFirst<T extends { id: string }>(items: T[], firstId?: string): T[] {
+  const i = firstId ? items.findIndex((x) => x.id === firstId) : -1
+  return i <= 0 ? items : [items[i], ...items.slice(0, i), ...items.slice(i + 1)]
+}

@@ -84,7 +84,7 @@ describe('Learn page', () => {
       await screen.findByText('你好')
       fireEvent.keyDown(document.body, { key: ' ' })
       expect(await screen.findByText('nǐ hǎo')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Auto-play' })).toBeInTheDocument() // not started
+      expect(screen.getByRole('button', { name: 'Passive learning' })).toBeInTheDocument() // not started
     })
 
     it('Play and Slow show the pinyin and meaning', async () => {
@@ -116,6 +116,27 @@ describe('Learn page', () => {
         fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
       }
       expect(seen).toEqual(new Set(['你好', '謝謝', '垃圾']))
+    })
+
+    it('S toggles shuffle and keeps the card showing', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      const before = document.querySelector('.learn-hanzi')!.textContent
+      fireEvent.keyDown(window, { key: 's' })
+      expect(screen.getByRole('button', { name: /Shuffle/ })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      expect(document.querySelector('.learn-hanzi')!.textContent).toBe(before)
+      expect(screen.getByText('1 of 3')).toBeInTheDocument() // first in the new order
+      fireEvent.keyDown(window, { key: 's' })
+      expect(screen.getByRole('button', { name: /Shuffle/ })).toHaveAttribute(
+        'aria-pressed',
+        'false',
+      )
+      expect(document.querySelector('.learn-hanzi')!.textContent).toBe(before)
+      expect(screen.getByText('2 of 3')).toBeInTheDocument() // back in the order added
     })
   })
 })

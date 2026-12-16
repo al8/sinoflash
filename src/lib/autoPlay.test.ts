@@ -66,6 +66,12 @@ describe('autoPlay', () => {
     ])
   })
 
+  it('asks which card comes next (the order can change mid-run)', async () => {
+    const { log, done } = run({ count: () => 3, next: (i) => (i === 0 ? 2 : 3) })
+    await done
+    expect(log.filter((s) => s.startsWith('card'))).toEqual(['card0', 'card2'])
+  })
+
   it('finishes at once with no cards', async () => {
     const { log, done } = run({ count: () => 0, loop: () => true })
     expect(await done).toBe('finished')

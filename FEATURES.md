@@ -51,26 +51,26 @@ Say each card. All that's scored is **how many were correct and how many skipped
 
 A separate, untracked mode for studying cards. **Nothing is recorded.**
 
-**Layout (phone-first)**: the card, with **‹ Prev / Next ›** on its left and right edges (on a phone you can also swipe the card); right under it the card actions (🔊 Play, 🐢 Slow, a wide 🎤 Say it with the mic chip) and the result line; and an **auto-play bar** with 🔀 Shuffle · a big round ▶ Auto-play · 🔁 Loop as one close group. Buttons show an icon with a short word. On a phone the bar is pinned to the bottom of the screen within thumb reach; on a wider screen it sits under the card actions. Long cards use a smaller font and only wrap between the two scripts. The drill follows the same pattern.
+**Layout (phone-first)**: the card, with **‹ Prev / Next ›** on its left and right edges (on a phone you can also swipe the card); right under it the card actions (🔊 Play, 🐢 Slow, 🔀 Shuffle, then a wide 🎤 Say it with the mic chip) and the result line; and a **passive-learning bar** with a big round ▶ Passive learning button, centred, and 🔁 Loop beside it. Buttons show an icon with a short word. On a phone the bar is pinned to the bottom of the screen within thumb reach; on a wider screen it sits under the card actions. Long cards use a smaller font and only wrap between the two scripts. The drill follows the same pattern.
 
 - **Mic chip** next to Say it: the current input with a live level dot. Tapping it opens the list of inputs and a level meter (the choice is saved app-wide).
 
-- Browse cards from the same filters as the drill (tag, text search; past results arrive with Stats in CP7), one at a time, in the order they were added: **previous / next**, plus **shuffle**. Previous/next **wrap round**: previous on the first card goes to the last, next on the last goes to the first.
+- Browse cards from the same filters as the drill (tag, text search; past results arrive with Stats in CP7), one at a time, in the order they were added: **previous / next**, plus a **🔀 Shuffle** toggle (also the **S** key). Turning it on shuffles the cards into a fresh random order that starts from the card showing; turning it off goes back to the order added, still on the same card. So off and on again gives a new order. It works on its own or during passive learning, which then carries on to the next card in the new order. Previous/next **wrap round**: previous on the first card goes to the last, next on the last goes to the first.
 - **Hanzi first, tap to reveal**: each card opens showing only the hanzi; tap (or Enter) reveals the **pinyin** (for the selected variant) and **English meaning**. Pressing 🔊 Play or 🐢 Slow, or saying the word correctly, also reveals them.
 - **Pronunciation playback**: play/replay, with a slower option (0.5× the read-aloud speed).
 - **Pronunciation tester** (🎤 Say it): **starts listening as soon as a card appears** and keeps listening and grading every try until you stop it: ✓/✗, plus what was heard (hanzi + pinyin); the characters said right turn green and bold on the card (all of them when correct). When stopped, the last result stays; if nothing was heard, it says so. Listening pauses while the word plays and then carries on. The **input selector** and level meter are shown with it.
 - **Voice navigation**: while listening, saying **"next"** or **"previous"** (or 下一個 / 上一個; also "back") moves to the next or previous card, wrapping round. The recognizer is set to Mandarin, so the English words may not always be caught; the Mandarin forms are the reliable fallback. Saying **不知道** (or 不知, 我不知道, "I don't know") shows the pinyin and meaning and plays the word slowly once; listening then carries on. A card whose answer is itself one of these words is graded, not treated as a command.
-- **Auto-play** (▶ / ⏸ button), hands-free listening practice. For each card it:
+- **Passive learning** (▶ / ⏸ button, formerly auto-play), hands-free listening practice. For each card it:
   1. reads the **Chinese**, then pauses,
   2. reveals pinyin and meaning and reads the **English meaning** (with an English voice), then pauses,
   3. reads the **Chinese again**, then pauses,
-  4. moves to the next card and repeats.
+  4. moves to the next card (the next shuffled one if Shuffle is on) and repeats.
   - **Stop/start at any point.** Stopping halts the audio immediately. Starting again replays the current card from step 1.
-  - **Previous / next still work while auto-play runs**: it jumps to that card and continues from there.
-  - **🔁 Loop** toggle next to the auto-play button (like 🔀 Shuffle): when on, auto-play starts over from the first card at the end and keeps cycling (reshuffling each round if shuffle is on) until you stop it. When off, it stops at the end. It can be switched while playing.
+  - **Previous / next still work while passive learning runs**: it jumps to that card and continues from there.
+  - **🔁 Loop** toggle next to the passive-learning button: when on, passive learning starts over from the first card at the end and keeps cycling until you stop it. With Shuffle also on, each completed pass is **reshuffled** and the new order starts. When off, it stops at the end. It can be switched while playing.
   - **Pauses**: the setting (default 1 s, Settings → Learn) is the gap between cards; within a card the pauses are shorter: 60% of it after the Chinese and 30% after the meaning. The voice takes another ~0.2–0.5 s to start each line. Speed follows the read-aloud speed setting.
-  - The mic and the tester are off during auto-play. The screen is kept awake (Wake Lock) while it runs.
-- **Keys**: Space plays the word (and shows the answer), Enter shows/hides the answer, ← / → previous/next.
+  - The mic and the tester are off during passive learning. The screen is kept awake (Wake Lock) while it runs.
+- **Keys**: Space plays the word (and shows the answer), Enter shows/hides the answer, ← / → previous/next, S toggles shuffle.
 
 ## 3. Library
 
@@ -149,7 +149,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
   - **Microphone**: input picker with the live level meter. The choice is saved and used everywhere; if that mic is unplugged, another one is used.
   - Tones: lenient (default) / strict.
   - Read-aloud voice (best available, or a chosen voice for the variant) and speed, with a test button.
-- **Learn**: auto-play pause between cards (default 1 s; within a card 60% / 30% of it); English voice for meanings.
+- **Learn**: passive-learning pause between cards (default 1 s; within a card 60% / 30% of it); English voice for meanings.
 - **Display**: script set to Simplified / Traditional / Both (default Both).
   - **Light / dark** isn't a setting: the app always follows the browser/device setting and switches live. This covers native controls, the title bar colour, and readable contrast in both modes.
 - **Drill**: `correct-fast` threshold (default 3 s); default session length and order.

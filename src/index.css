@@ -779,6 +779,12 @@ kbd {
   max-width: 180px;
   min-height: 44px;
 }
+.card-actions button.toggle.on {
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
 .tester {
   margin: 8px 0;
 }
@@ -858,8 +864,8 @@ kbd {
   z-index: 10;
   margin-top: 16px;
   display: grid;
-  /* Shuffle · Auto-play · Loop: one close group. */
-  grid-template-columns: 64px 80px 64px;
+  /* (empty) · Passive learning · Loop: the main button stays centred. */
+  grid-template-columns: 64px 112px 64px;
   justify-content: center;
   align-items: end;
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
@@ -920,6 +926,7 @@ kbd {
 .transport button.main {
   color: var(--fg);
   font-weight: 600;
+  white-space: nowrap;
 }
 .transport button:disabled {
   opacity: 0.35;
