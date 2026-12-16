@@ -328,7 +328,7 @@ export default function SpeechTestPage() {
       </div>
 
       <h2>Microphone</h2>
-      {!mic.stream && !mic.error && (
+      {!mic.enabled && !mic.error && (
         <div className="row">
           <button onClick={mic.enable}>Turn on mic & list devices</button>
         </div>

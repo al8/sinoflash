@@ -11,6 +11,8 @@ export interface MicState {
   /** Live stream from the chosen mic, or null until enabled. */
   stream: MediaStream | null
   error: string | null
+  /** True once the mic has been turned on (stream may briefly be null while switching). */
+  enabled: boolean
   enable: () => void
 }
 
@@ -78,6 +80,7 @@ export function useMic(): MicState {
     setEchoCancellation,
     stream,
     error,
+    enabled,
     enable: () => setEnabled(true),
   }
 }
