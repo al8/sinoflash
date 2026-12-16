@@ -654,3 +654,62 @@ textarea {
   color: var(--ok);
   font-weight: 700;
 }
+
+/* ---- learn ---- */
+.learn-card {
+  margin: 16px 0;
+  padding: 32px 16px;
+  min-height: 220px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+}
+.learn-card:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+.learn-hanzi {
+  font-size: clamp(2.5rem, 10vw, 4.5rem);
+  line-height: 1.2;
+}
+.learn-hanzi .script-sep {
+  color: var(--muted);
+}
+.learn-answer p {
+  margin: 4px 0;
+}
+.learn-answer .pinyin {
+  font-size: 1.5rem;
+  color: var(--accent-text);
+}
+.learn-answer .meaning {
+  font-size: 1.15rem;
+}
+.learn-controls {
+  gap: 8px;
+}
+.learn-end {
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--subtle);
+}
+.tester {
+  margin: 12px 0;
+}
+.keys {
+  margin-top: 24px;
+}
+kbd {
+  font: inherit;
+  font-size: 0.8em;
+  padding: 1px 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+}

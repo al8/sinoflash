@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { speak } from './tts'
+import { speak, stopSpeaking } from './tts'
 
 class FakeUtterance extends EventTarget {
   voice: unknown = null
@@ -52,5 +52,28 @@ describe('speak', () => {
     vi.advanceTimersByTime(100)
     expect(synth.speak).toHaveBeenCalledTimes(1)
     expect((synth.speak.mock.calls[0][0] as FakeUtterance).text).toBe('二')
+  })
+
+  it('resolves when the utterance ends', async () => {
+    const done = speak('你好', { lang: 'zh-TW' })
+    const u = synth.speak.mock.calls[0][0] as FakeUtterance
+    u.dispatchEvent(new Event('start'))
+    u.dispatchEvent(new Event('end'))
+    await expect(done).resolves.toBe('done')
+  })
+
+  it("resolves 'interrupted' when replaced or stopped", async () => {
+    const first = speak('一', { lang: 'zh-TW' })
+    const second = speak('二', { lang: 'zh-TW' })
+    await expect(first).resolves.toBe('interrupted')
+    stopSpeaking()
+    await expect(second).resolves.toBe('interrupted')
+  })
+
+  it("doesn't hang if Chrome never fires 'end'", async () => {
+    const done = speak('你好', { lang: 'zh-TW' })
+    ;(synth.speak.mock.calls[0][0] as FakeUtterance).dispatchEvent(new Event('start'))
+    vi.advanceTimersByTime(10_000)
+    await expect(done).resolves.toBe('done')
   })
 })

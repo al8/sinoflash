@@ -1,8 +1,312 @@
+// Learn mode: browse cards, hear them, try saying them, or let auto-play read them.
+// Nothing here is recorded.
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
+import CardHanzi from '../components/CardHanzi.tsx'
+import PronunciationTester from '../components/PronunciationTester.tsx'
+import TagFilter from '../components/TagFilter.tsx'
+import { listCards, tagCounts } from '../db/cards.ts'
+import type { Card } from '../db/types.ts'
+import { useSettings } from '../hooks/useSettings.ts'
+import { useWakeLock } from '../hooks/useWakeLock.ts'
+import { autoPlay } from '../lib/autoPlay.ts'
+import { pinyinFor } from '../lib/display.ts'
+import type { MatchResult } from '../lib/match.ts'
+import { newSeed, shuffled } from '../lib/shuffle.ts'
+import { speak, stopSpeaking } from '../speech/tts.ts'
+import { pickVoice, useVoices } from '../speech/voices.ts'
+
+const SLOW = 0.6 // × the read-aloud speed
+
+type Auto = 'off' | 'playing' | 'ended'
+
 export default function LearnPage() {
+  const settings = useSettings()
+  const voices = useVoices()
+  const [text, setText] = useState('')
+  const [tags, setTags] = useState<string[]>([])
+  const [shuffle, setShuffle] = useState(false)
+  const [seed, setSeed] = useState(newSeed)
+  const [index, setIndex] = useState(0)
+  const [revealed, setRevealed] = useState(false)
+  const [speaking, setSpeaking] = useState(false)
+  const [tried, setTried] = useState<MatchResult | null>(null)
+  const [auto, setAuto] = useState<Auto>('off')
+  const [looping, setLooping] = useState(false)
+
+  // Oldest first, like a deck in the order words were added.
+  const cards = useLiveQuery(
+    async () => (await listCards({ text, tags })).reverse(),
+    [text, tags.join('|')],
+  )
+  const counts = useLiveQuery(tagCounts, [])
+  const total = useLiveQuery(async () => (await listCards()).length, [])
+  const deck = cards ? (shuffle ? shuffled(cards, seed) : cards) : []
+  const at = Math.min(index, Math.max(deck.length - 1, 0))
+  const card: Card | undefined = deck[at]
+
+  // Auto-play reads these between renders.
+  const deckRef = useRef(deck)
+  deckRef.current = deck
+  const loopRef = useRef(looping)
+  loopRef.current = looping
+  const run = useRef<AbortController | null>(null)
+
+  const zhText = (c: Card) => (settings.variant === 'zh-TW' ? c.traditional : c.simplified)
+  const zhVoice = pickVoice(voices, settings.variant, settings.voiceURI)
+  const enVoice = pickVoice(voices, 'en', settings.englishVoiceURI)
+
+  const show = (i: number) => {
+    setIndex(i)
+    setRevealed(false)
+    setTried(null)
+  }
+
+  const stopAuto = useCallback(() => {
+    run.current?.abort()
+    run.current = null
+    stopSpeaking()
+    setAuto('off')
+    setLooping(false)
+  }, [])
+
+  function startAuto(from: number, loop = looping) {
+    run.current?.abort()
+    stopSpeaking()
+    const ctrl = new AbortController()
+    run.current = ctrl
+    loopRef.current = loop
+    setLooping(loop)
+    setAuto('playing')
+    void autoPlay({
+      start: from,
+      count: () => deckRef.current.length,
+      pauseMs: settings.learnPauseMs,
+      loop: () => loopRef.current,
+      signal: ctrl.signal,
+      onCard: show,
+      onReveal: () => setRevealed(true),
+      onRound: () => {
+        if (!shuffle || !cards) return
+        const s = newSeed()
+        deckRef.current = shuffled(cards, s) // the next say() needs the new order now
+        setSeed(s)
+      },
+      say: (i, lang) => {
+        const c = deckRef.current[i]
+        if (!c) return Promise.resolve()
+        return lang === 'zh'
+          ? speak(zhText(c), { voice: zhVoice, lang: settings.variant, rate: settings.rate })
+          : speak(c.meaning || '(no meaning)', {
+              voice: enVoice,
+              lang: 'en-US',
+              rate: settings.rate,
+            })
+      },
+    }).then((end) => {
+      if (run.current !== ctrl) return // replaced by a newer run
+      run.current = null
+      if (end === 'finished') setAuto('ended')
+    })
+  }
+
+  const go = (i: number) => {
+    if (i < 0 || i >= deck.length) return
+    if (auto === 'playing') startAuto(i)
+    else {
+      if (auto === 'ended') setAuto('off')
+      stopSpeaking()
+      show(i)
+    }
+  }
+
+  async function play(slow = false) {
+    if (!card) return
+    setSpeaking(true)
+    await speak(zhText(card), {
+      voice: zhVoice,
+      lang: settings.variant,
+      rate: settings.rate * (slow ? SLOW : 1),
+    })
+    setSpeaking(false)
+  }
+
+  const toggleAuto = () => (auto === 'playing' ? stopAuto() : startAuto(auto === 'ended' ? 0 : at))
+
+  // Stop everything when leaving the page.
+  useEffect(() => stopAuto, [stopAuto])
+  useWakeLock(auto === 'playing')
+
+  // Keys: Space auto-play, Enter reveal, ←/→ previous/next.
+  const keys = useRef<(e: KeyboardEvent) => void>(() => {})
+  keys.current = (e) => {
+    const el = e.target instanceof Element ? e.target : null
+    if (el?.closest('input, textarea, select, [contenteditable]')) return
+    if (e.metaKey || e.ctrlKey || e.altKey) return
+    const onControl = el?.closest('button, [role="button"]')
+    if (e.key === 'ArrowLeft') go(at - 1)
+    else if (e.key === 'ArrowRight') go(at + 1)
+    else if (e.key === ' ' && !onControl) toggleAuto()
+    else if (e.key === 'Enter' && !onControl) setRevealed((r) => !r)
+    else return
+    e.preventDefault()
+  }
+  useEffect(() => {
+    const h = (e: KeyboardEvent) => keys.current(e)
+    window.addEventListener('keydown', h)
+    return () => window.removeEventListener('keydown', h)
+  }, [])
+
+  const setFilter = (f: () => void) => {
+    stopAuto()
+    f()
+    show(0)
+  }
+
+  if (total === 0)
+    return (
+      <section>
+        <h1>Learn</h1>
+        <div className="empty">
+          <p className="hanzi big">学</p>
+          <p>No words yet.</p>
+          <p className="muted">
+            Add some in the <Link to="/library">Library</Link> first.
+          </p>
+        </div>
+      </section>
+    )
+
+  const playing = auto === 'playing'
   return (
-    <section>
-      <h1>Learn</h1>
-      <p className="muted">Coming in CP5.</p>
+    <section className="learn">
+      <div className="row page-head">
+        <h1>Learn</h1>
+        <span className="muted">{deck.length > 0 && `${at + 1} of ${deck.length}`}</span>
+      </div>
+
+      <input
+        type="search"
+        className="search"
+        placeholder="Search hanzi, pinyin or meaning"
+        aria-label="Search"
+        value={text}
+        onChange={(e) => setFilter(() => setText(e.target.value))}
+      />
+      <TagFilter counts={counts} selected={tags} onChange={(t) => setFilter(() => setTags(t))} />
+
+      {cards && !card ? (
+        <p className="muted">No words match.</p>
+      ) : card ? (
+        <>
+          <div
+            className={`learn-card ${revealed ? 'revealed' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-expanded={revealed}
+            aria-label={revealed ? 'Hide pinyin and meaning' : 'Show pinyin and meaning'}
+            onClick={() => setRevealed((r) => !r)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault()
+                setRevealed((r) => !r)
+              }
+            }}
+          >
+            <CardHanzi
+              card={card}
+              script={settings.script}
+              matched={tried && !tried.correct ? tried.matched : undefined}
+              className="hanzi learn-hanzi"
+            />
+            {revealed ? (
+              <div className="learn-answer">
+                <p className="pinyin">{pinyinFor(card, settings.variant)}</p>
+                <p className="meaning">{card.meaning || <em className="muted">no meaning</em>}</p>
+                {card.notes && <p className="notes small muted">{card.notes}</p>}
+              </div>
+            ) : (
+              <p className="muted small learn-hint">Tap to show pinyin and meaning</p>
+            )}
+          </div>
+
+          <div className="row learn-controls">
+            <button onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous card">
+              ⏮
+            </button>
+            <button onClick={() => play()} disabled={playing} aria-label="Play">
+              🔊 Play
+            </button>
+            <button onClick={() => play(true)} disabled={playing} aria-label="Play slowly">
+              🐢 Slow
+            </button>
+            <button
+              onClick={() => go(at + 1)}
+              disabled={at >= deck.length - 1}
+              aria-label="Next card"
+            >
+              ⏭
+            </button>
+            <span className="spacer" />
+            <button
+              className={`chip toggle ${shuffle ? 'on' : ''}`}
+              aria-pressed={shuffle}
+              onClick={() => {
+                stopAuto()
+                if (!shuffle) setSeed(newSeed())
+                setShuffle(!shuffle)
+                show(0)
+              }}
+            >
+              🔀 Shuffle
+            </button>
+            <button className={playing ? '' : 'primary'} onClick={toggleAuto}>
+              {playing ? '⏸ Stop' : '▶ Auto-play'}
+            </button>
+          </div>
+
+          {playing && (
+            <p className="muted small">
+              Auto-play{looping ? ', looping' : ''}: Chinese, meaning, Chinese, then the next card.
+              The mic is off.
+            </p>
+          )}
+          {auto === 'ended' && (
+            <div className="row learn-end" role="status">
+              <span>Reached the end.</span>
+              <button
+                className="primary"
+                onClick={() => {
+                  if (shuffle && cards) {
+                    const s = newSeed()
+                    deckRef.current = shuffled(cards, s) // auto-play reads it right away
+                    setSeed(s)
+                  }
+                  startAuto(0, true)
+                }}
+              >
+                🔁 Loop forever
+              </button>
+            </div>
+          )}
+
+          {!playing && (
+            <PronunciationTester
+              key={card.id}
+              card={card}
+              settings={settings}
+              disabled={speaking}
+              onResult={setTried}
+            />
+          )}
+
+          <p className="muted small keys">
+            Keys: <kbd>Space</kbd> auto-play · <kbd>Enter</kbd> show/hide · <kbd>←</kbd>{' '}
+            <kbd>→</kbd> previous/next
+          </p>
+        </>
+      ) : null}
     </section>
   )
 }

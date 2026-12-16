@@ -2,6 +2,7 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import CardEditor from '../components/CardEditor.tsx'
 import ImportPanel from '../components/ImportPanel.tsx'
+import TagFilter from '../components/TagFilter.tsx'
 import { listCards, restoreCard, tagCounts } from '../db/cards.ts'
 import type { Card } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
@@ -29,8 +30,6 @@ export default function LibraryPage() {
     return () => clearTimeout(t)
   }, [toast])
 
-  const toggleTag = (t: string) =>
-    setTags((ts) => (ts.includes(t) ? ts.filter((x) => x !== t) : [...ts, t]))
   const filtered = text.trim() !== '' || tags.length > 0
 
   return (
@@ -61,25 +60,7 @@ export default function LibraryPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          {tagNames.length > 0 && (
-            <div className="tag-filter" aria-label="Filter by tag">
-              {tagNames.map((t) => (
-                <button
-                  key={t}
-                  className={`chip toggle ${tags.includes(t) ? 'on' : ''}`}
-                  aria-pressed={tags.includes(t)}
-                  onClick={() => toggleTag(t)}
-                >
-                  {t} <span className="count">{counts?.get(t)}</span>
-                </button>
-              ))}
-              {tags.length > 0 && (
-                <button className="link-button small" onClick={() => setTags([])}>
-                  Clear
-                </button>
-              )}
-            </div>
-          )}
+          <TagFilter counts={counts} selected={tags} onChange={setTags} />
         </>
       )}
 

@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
+import LearnSettings from '../components/settings/LearnSettings.tsx'
 import SpeechSettings from '../components/settings/SpeechSettings.tsx'
 
 const COMING: [string, string, string][] = [
-  ['Learn', 'Auto-play pause length, English voice', 'CP5'],
   ['Display', 'Simplified / Traditional / Both', 'CP6'],
   ['Drill', 'Fast threshold, default session length and order', 'CP6'],
   ['Data', 'Backup export/import, storage status', 'CP8'],
@@ -15,6 +15,9 @@ export default function SettingsPage() {
 
       <h2>Speech</h2>
       <SpeechSettings />
+
+      <h2>Learn</h2>
+      <LearnSettings />
 
       <h2>Diagnostics</h2>
       <p>

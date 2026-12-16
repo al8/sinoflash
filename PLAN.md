@@ -13,8 +13,8 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP4 (Speech and matching) is built and awaiting your review: try Settings → Speech, and the speech test page (now graded by the real matcher).
-- **Next:** CP5 (Learn mode), once you approve CP4.
+- **Now:** CP5 (Learn mode) is built and awaiting your review.
+- **Next:** CP6 (Drill), once you approve CP5.
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
 ## Checkpoints
@@ -62,7 +62,7 @@ Mark each checkpoint `[x]` when it is done.
     - Both scripts shown as `简 / 繁` (slash instead of a dot).
     - Shorter auto-filled meanings (`shortMeaning`): CC-CEDICT's notes in brackets are dropped, and senses stop at about 30 characters (at least 1, at most 3). Existing cards were re-shortened once. In the list, a meaning too long for the row is cut off with "…" and shown in full on hover.
 
-- [x] **CP4: Speech and matching** — built; **awaiting your review**
+- [x] **CP4: Speech and matching** — approved
   - `src/speech/recognizer.ts`: `SpeechRecognizer` interface + Web Speech implementation. One utterance per listen (ends after silence); on-device, boosting (on-device only), `quality` and the chosen mic, each feature-detected and reported as `applied`; `onResult` as soon as the final result arrives, `onEnd` exactly once with a reason (`result`, `no-speech`, `no-result`, `error`, `aborted`). On-device model status/download.
   - `src/lib/match.ts`: same characters (either script, punctuation ignored) → correct; otherwise the heard characters' possible readings must spell the card's pinyin. Lenient ignores tones and accepts Taiwan or Mainland; strict needs the variant's tones (a neutral-tone syllable on the card accepts any tone; tone changes like 不 bú are allowed). Characters with several readings use any of them. Digits are read as Chinese numbers. Returns the matching alternative and the heard pinyin, plus which characters were right for wrong answers (aligned so a missing/extra character doesn't shift the rest) and whether it was partly right.
   - New result `incorrect-partial` (Skip/Say after a partly-right try); `tally()` counts it as skipped and reports `partial` separately. The speech test shows ◐ with the right characters in green bold.
@@ -72,11 +72,13 @@ Mark each checkpoint `[x]` when it is done.
   - Voice selection was done in CP3. A saved voice now only applies to its own variant.
   - 91 tests (matcher, recognizer with a fake browser recognizer, settings).
 
-- [ ] **CP5: Learn mode** (untracked)
-  - Browse cards from a filter (previous / next / shuffle); hanzi first, tap or space to reveal pinyin and meaning.
-  - Playback with a slow option; press-to-talk pronunciation tester with ✓/✗, what was heard, and the level meter.
-  - **Auto-play**: Chinese → pause → English meaning → pause → Chinese → pause → next card. Start/stop any time (space bar too); previous/next jump while playing. Stops at the end with a **Loop forever** button. Wake Lock while playing; mic off. Settings → Learn: pause length, English voice.
-  - Separate from the drill. Saves nothing.
+- [x] **CP5: Learn mode** (untracked) — built; **awaiting your review**
+  - Browse cards from a filter (search + tags; result-based filters come with CP7), oldest first; previous / next / shuffle (seeded, so the order holds until reshuffled); hanzi first, tap or Enter to reveal pinyin, meaning and notes.
+  - Play and 🐢 Slow (0.6× the read-aloud speed); `PronunciationTester` (press to talk, ✓/✗, what was heard, right characters green and bold on the card via `CardHanzi`, level meter; mic off while audio plays). Both components are ready for the drill's Say view.
+  - **Auto-play** (`src/lib/autoPlay.ts`): Chinese → pause → reveal + English meaning → pause → Chinese → pause → next card. ▶/⏸ or Space; previous/next jump while playing and continue from there. Stops at the end with **Loop forever** (reshuffles each round when shuffle is on). Wake Lock while playing; tester and mic off. `speak()` now resolves when speech ends (with a watchdog for Chrome's missing `end`).
+  - Settings → Learn: pause length (0.5–5 s, default 1.5 s), English voice (best available or a choice) with Test.
+  - Keys: Space auto-play, Enter show/hide, ←/→.
+  - `TagFilter` shared with the Library.
 
 - [ ] **CP6: Drill**
   - Build a session from a filter, with order and length options.

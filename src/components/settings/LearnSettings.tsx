@@ -1,0 +1,63 @@
+import { updateSettings } from '../../db/settings.ts'
+import { useSettings } from '../../hooks/useSettings.ts'
+import { speak } from '../../speech/tts.ts'
+import { pickVoice, useVoices, voicesFor } from '../../speech/voices.ts'
+
+/** Settings → Learn: auto-play pause length and the English voice for meanings. */
+export default function LearnSettings() {
+  const s = useSettings()
+  const allVoices = useVoices()
+  const voices = voicesFor(allVoices, 'en')
+  const best = voices[0]
+  const voice = pickVoice(allVoices, 'en', s.englishVoiceURI)
+
+  return (
+    <div className="settings-group">
+      <div className="setting">
+        <label className="setting-name" htmlFor="learn-pause">
+          Auto-play pause
+        </label>
+        <div className="row">
+          <input
+            id="learn-pause"
+            type="range"
+            min="500"
+            max="5000"
+            step="250"
+            value={s.learnPauseMs}
+            onChange={(e) => void updateSettings({ learnPauseMs: Number(e.target.value) })}
+          />
+          <span className="muted small">{(s.learnPauseMs / 1000).toFixed(2)} s</span>
+        </div>
+        <p className="hint">The gap after each line: Chinese, English meaning, Chinese again.</p>
+      </div>
+
+      <div className="setting">
+        <label className="setting-name" htmlFor="english-voice">
+          English voice
+        </label>
+        <div className="row">
+          <select
+            id="english-voice"
+            value={voice && voice !== best ? voice.voiceURI : ''}
+            onChange={(e) => void updateSettings({ englishVoiceURI: e.target.value })}
+          >
+            <option value="">Best available{best ? ` (${best.name})` : ''}</option>
+            {voices.slice(1).map((v) => (
+              <option key={v.voiceURI} value={v.voiceURI}>
+                {v.name} · {v.lang}
+                {v.localService ? '' : ' (online)'}
+              </option>
+            ))}
+          </select>
+          <button
+            onClick={() => speak('OK; to walk; to go', { voice, lang: 'en-US', rate: s.rate })}
+          >
+            🔊 Test
+          </button>
+        </div>
+        <p className="hint">Reads meanings during auto-play, at the read-aloud speed.</p>
+      </div>
+    </div>
+  )
+}

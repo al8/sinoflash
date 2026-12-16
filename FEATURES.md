@@ -51,11 +51,11 @@ Say each card. All that's scored is **how many were correct and how many skipped
 
 A separate, untracked mode for studying cards. **Nothing is recorded.**
 
-- Browse cards from the same filters as the drill (tag, text search, past results), one at a time: **previous / next**, plus **shuffle**.
-- **Hanzi first, tap to reveal**: each card opens showing only the hanzi; tap (or space) reveals the **pinyin** (for the selected variant) and **English meaning**.
-- **Pronunciation playback**: play/replay, with a slower speed option.
-- **Pronunciation tester** (press to talk): say it and get ✓/✗, plus what was heard (hanzi + pinyin). Try as often as you like. The mic level meter is shown.
-- **Auto-play** (▶ / ⏸ button, also space bar), hands-free listening practice. For each card it:
+- Browse cards from the same filters as the drill (tag, text search; past results arrive with Stats in CP7), one at a time, in the order they were added: **previous / next**, plus **shuffle**.
+- **Hanzi first, tap to reveal**: each card opens showing only the hanzi; tap (or Enter) reveals the **pinyin** (for the selected variant) and **English meaning**.
+- **Pronunciation playback**: play/replay, with a slower option (0.6× the read-aloud speed).
+- **Pronunciation tester** (press to talk): say it and get ✓/✗, plus what was heard (hanzi + pinyin); on a partly-right try the right characters on the card turn green and bold. Try as often as you like. The mic level meter is shown, and the mic is off while the word plays.
+- **Auto-play** (▶ / ⏸ button, also Space), hands-free listening practice. For each card it:
   1. reads the **Chinese**, then pauses,
   2. reveals pinyin and meaning and reads the **English meaning** (with an English voice), then pauses,
   3. reads the **Chinese again**, then pauses,
@@ -64,7 +64,8 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Previous / next still work while auto-play runs**: it jumps to that card and continues from there.
   - **At the end of the list it stops** and shows a **Loop forever** button. That restarts from the first card and keeps cycling (reshuffling each round if shuffle is on) until you stop it.
   - The pause length between steps defaults to 1.5 s, adjustable in Settings → Learn. Speed follows the read-aloud speed setting.
-  - The mic and the tester are off during auto-play. The screen is kept awake (Wake Lock) while auto-play runs.
+  - The mic and the tester are off during auto-play.
+  - **Keys**: Space starts/stops auto-play, Enter shows/hides the answer, ← / → previous/next. The screen is kept awake (Wake Lock) while auto-play runs.
 
 ## 3. Library
 
