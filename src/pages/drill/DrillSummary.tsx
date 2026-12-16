@@ -72,7 +72,7 @@ export default function DrillSummary({
           <p className="muted small">
             {(shown.reduce((sum, x) => sum + x.timeMs, 0) / 1000).toFixed(1)} s in all · {t.fast}{' '}
             fast
-            {t.manual > 0 && ` · ${t.manual} you marked correct`}
+            {t.manual > 0 && ` · ${t.manual} manually marked correct`}
             {t.partial > 0 && ` · ${t.partial} partly right`}
             {!timedSeconds &&
               shown.length < cards.length &&

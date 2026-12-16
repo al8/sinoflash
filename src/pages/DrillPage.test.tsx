@@ -206,7 +206,7 @@ describe('Drill page', () => {
       )
       const [session] = await db.sessions.toArray()
       await waitFor(async () => expect((await db.sessions.get(session.id))?.endedAt).toBeDefined())
-      expect(screen.queryByText(/you marked correct/)).not.toBeInTheDocument() // 0: hidden
+      expect(screen.queryByText(/manually marked correct/)).not.toBeInTheDocument() // 0: hidden
       expect(screen.queryByText(/partly right/)).not.toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'New drill' }))
       expect(await screen.findByRole('button', { name: /Start drill/ })).toBeInTheDocument()
@@ -218,7 +218,7 @@ describe('Drill page', () => {
       await say('再見')
       fireEvent.click(await screen.findByRole('button', { name: /Mark correct anyway/ }))
       fireEvent.click(await screen.findByRole('button', { name: /End/ }))
-      expect(await screen.findByText(/1 you marked correct/)).toBeInTheDocument()
+      expect(await screen.findByText(/1 manually marked correct/)).toBeInTheDocument()
       expect(screen.getByText('✓ Marked correct')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
       expect(await screen.findByText('1 of 3')).toBeInTheDocument()
