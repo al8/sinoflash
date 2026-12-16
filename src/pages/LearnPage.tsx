@@ -1,7 +1,7 @@
 // Learn mode: browse cards, hear them, try saying them, or let passive learning read them.
 // Nothing here is recorded.
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import CardHanzi from '../components/CardHanzi.tsx'
 import PronunciationTester from '../components/PronunciationTester.tsx'
@@ -41,7 +41,14 @@ export default function LearnPage() {
   const [shuffle, setShuffle] = useState(false)
   const [order, setOrder] = useState<Order>(() => ({ seed: newSeed() }))
   const [index, setIndex] = useState(0)
-  const [revealed, setRevealed] = useState(false)
+  // The answer (pinyin + meaning): open now, and whether it has been shown on this card.
+  const [answer, setAnswer] = useState({ open: false, seen: false })
+  const revealed = answer.open
+  const setRevealed = (v: boolean | ((open: boolean) => boolean)) =>
+    setAnswer((a) => {
+      const open = typeof v === 'function' ? v(a.open) : v
+      return { open, seen: a.seen || open }
+    })
   const [speaking, setSpeaking] = useState(false)
   const [tried, setTried] = useState<MatchResult | null>(null)
   const [auto, setAuto] = useState<Auto>('off')
@@ -80,7 +87,7 @@ export default function LearnPage() {
 
   const show = (i: number) => {
     setIndex(i)
-    setRevealed(false)
+    setAnswer({ open: false, seen: false })
     setTried(null)
   }
 
@@ -170,8 +177,11 @@ export default function LearnPage() {
     }
   }
 
-  /** Next button and swipe: first show the answer, then move on. (→ moves on at once.) */
-  const forward = () => (revealed ? go(at + 1) : setRevealed(true))
+  /** Next button and swipe: first show the answer, then move on. Once the answer has been
+   * shown on this card (by any means), or during passive learning, it's always Next.
+   * (→ moves on at once.) */
+  const nextReady = answer.seen || auto === 'playing'
+  const forward = () => (nextReady ? go(at + 1) : setRevealed(true))
 
   // Voice commands arrive from the tester's recognizer callbacks: use the latest state.
   const onCommand = (c: VoiceCommand) => {
@@ -218,7 +228,8 @@ export default function LearnPage() {
     else return
     e.preventDefault()
   }
-  useEffect(() => {
+  // Synced before paint, so a key pressed right after a render sees the new state.
+  useLayoutEffect(() => {
     keys.current = onKey
   })
   useEffect(() => {
@@ -329,7 +340,7 @@ export default function LearnPage() {
                 <p className="muted small learn-hint">Tap to show pinyin and meaning</p>
               )}
             </div>
-            {revealed ? (
+            {nextReady ? (
               <button
                 className="card-nav next"
                 onClick={forward}

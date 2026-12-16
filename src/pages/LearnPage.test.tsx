@@ -83,6 +83,25 @@ describe('Learn page', () => {
       expect(screen.getByText('3 of 3')).toBeInTheDocument()
     })
 
+    it('once the answer has been shown, Next stays Next even if it is hidden again', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.keyDown(document.body, { key: 'Enter' }) // show
+      fireEvent.keyDown(document.body, { key: 'Enter' }) // hide again
+      expect(screen.queryByText('hello')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      expect(screen.getByText('2 of 3')).toBeInTheDocument()
+    })
+
+    it('is always Next during passive learning', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.click(screen.getByRole('button', { name: 'Passive learning' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      expect(screen.getByText('2 of 3')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Stop passive learning' }))
+    })
+
     it('wraps round: previous from the first card goes to the last, and back', async () => {
       renderPage()
       await screen.findByText('你好')
