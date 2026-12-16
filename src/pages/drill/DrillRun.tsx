@@ -35,10 +35,11 @@ export default function DrillRun({
   cards: Card[]
   settings: Settings
   /** The session is over (all cards done, or End): the results so far. */
-  onEnd: (outcomes: (Outcome | null)[]) => void
+  onEnd: (outcomes: (Outcome | null)[], times: number[]) => void
 }) {
   const voices = useVoices()
   const [outcomes, setOutcomes] = useState<(Outcome | null)[]>(() => cards.map(() => null))
+  const [times, setTimes] = useState<number[]>(() => cards.map(() => 0)) // ms on each card
   const [current, setCurrent] = useState(0) // the first unfinished card
   const [view, setView] = useState(0) // the card on screen (< current while reviewing)
   const [paused, setPaused] = useState(false)
@@ -48,6 +49,8 @@ export default function DrillRun({
   const [captured, setCaptured] = useState(false) // the mic has captured for the live card
   const [bar, setBar] = useState({ key: 0, elapsedMs: 0 }) // fast bar: restarted on resume
   const [speaking, setSpeaking] = useState(false)
+  // When the first try began (clock time), for correct-fast: starting in time is enough.
+  const [spokeAt, setSpokeAt] = useState<number | null>(null)
 
   const clock = useRef(new CardClock())
   const partial = useRef(false) // a try on the live card got some characters right
@@ -74,16 +77,19 @@ export default function DrillRun({
     const timeMs = clock.current.elapsed()
     void recordResult(session.id, c.id, outcome, timeMs)
     const next = outcomes.map((o, i) => (i === current ? outcome : o))
+    const nextTimes = times.map((t, i) => (i === current ? timeMs : t))
     setOutcomes(next)
+    setTimes(nextTimes)
     clock.current.reset()
     partial.current = false
     setTries(0)
     setTried(null)
     setPractice(null)
     setCaptured(false)
+    setSpokeAt(null)
     setCurrent(current + 1)
     if (stay) setView(current)
-    else if (current + 1 >= total) onEnd(next)
+    else if (current + 1 >= total) onEnd(next, nextTimes)
     else setView(current + 1)
   }
 
@@ -92,9 +98,9 @@ export default function DrillRun({
     const firstTry = tries === 0
     setTries(tries + 1)
     if (r.correct) {
-      const elapsedMs = clock.current.elapsed()
+      const startedMs = spokeAt ?? clock.current.elapsed()
       finish(
-        correctOutcome({ firstTry, falseStart: r.falseStart, elapsedMs, thresholdMs: threshold }),
+        correctOutcome({ firstTry, falseStart: r.falseStart, startedMs, thresholdMs: threshold }),
       )
     } else {
       if (r.partial) partial.current = true
@@ -130,7 +136,7 @@ export default function DrillRun({
     stopSpeaking()
     setSpeaking(false)
     setPractice(null)
-    if (i >= current && current >= total) return onEnd(outcomes)
+    if (i >= current && current >= total) return onEnd(outcomes, times)
     const to = Math.min(i, current)
     setView(to)
     // Back to the live card: carry on (unpause, so Resume always means resume).
@@ -149,6 +155,12 @@ export default function DrillRun({
     if (!live || captured) return
     setCaptured(true)
     syncClock({ live, paused, captured: true })
+  }
+
+  /** Speech began: the first try's start time decides correct-fast. */
+  function onSpeechStart() {
+    if (!live || paused || tries > 0 || spokeAt !== null) return
+    setSpokeAt(clock.current.elapsed())
   }
 
   function onCommand(c: VoiceCommand) {
@@ -196,7 +208,7 @@ export default function DrillRun({
           <span className="ok">✓ {correct}</span> · <span className="muted">↷ {skipped}</span>
         </span>
         <span className="spacer" />
-        <button className="small" onClick={() => onEnd(outcomes)}>
+        <button className="small" onClick={() => onEnd(outcomes, times)}>
           ■ End
         </button>
       </div>
@@ -261,6 +273,8 @@ export default function DrillRun({
                 style={{
                   animationDuration: `${threshold}ms`,
                   animationDelay: `-${bar.elapsedMs}ms`,
+                  // Started speaking in time: the bar stops where it was.
+                  animationPlayState: spokeAt !== null ? 'paused' : undefined,
                 }}
               />
             )}
@@ -301,6 +315,7 @@ export default function DrillRun({
           onResult={reviewing ? setPractice : onResult}
           onCommand={live ? onCommand : undefined}
           onCapture={live ? onCapture : undefined}
+          onSpeechStart={live ? onSpeechStart : undefined}
         />
       )}
       {live && tries > 0 && !paused && (

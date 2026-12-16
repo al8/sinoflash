@@ -37,6 +37,7 @@ export default function PronunciationTester({
   onResult,
   onCommand,
   onCapture,
+  onSpeechStart,
 }: {
   /** The card to grade against; without one, just show what was heard (mic check). */
   card?: Card
@@ -53,6 +54,8 @@ export default function PronunciationTester({
   hideControls?: boolean
   /** The mic started capturing audio (each listen). */
   onCapture?: () => void
+  /** The recognizer heard speech begin (each listen). */
+  onSpeechStart?: () => void
 }) {
   const mic = useMic()
   const [active, setActive] = useState(autoStart)
@@ -65,9 +68,9 @@ export default function PronunciationTester({
   const graded = useRef(false) // anything graded since Say it was pressed
   const restart = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   // The parent's latest callbacks: a listen outlives the render it started in.
-  const parent = useRef({ onResult, onCommand, onCapture })
+  const parent = useRef({ onResult, onCommand, onCapture, onSpeechStart })
   useLayoutEffect(() => {
-    parent.current = { onResult, onCommand, onCapture }
+    parent.current = { onResult, onCommand, onCapture, onSpeechStart }
   })
   const [stalled, setStalled] = useState(false) // listening, but the mic never started
   const stall = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -104,6 +107,7 @@ export default function PronunciationTester({
       {
         // Ignore a listen that was replaced (e.g. aborted for a new mic) or abandoned.
         onInterim: (t) => rec.current === l && setInterim(t),
+        onSpeechStart: () => rec.current === l && parent.current.onSpeechStart?.(),
         onEvent: (ev) => {
           if (rec.current !== l || ev !== 'audiostart') return
           captured.current = true

@@ -90,13 +90,13 @@ Mark each checkpoint `[x]` when it is done.
   - Keys: Space pause/resume, ← back, → forward/Resume; result actions are buttons only.
   - **Setup card**: 🔍 filter (search + tags, folded on phones), order, length 10 / 20 / 50 / All, matching count, ▶ Start drill; remembers the last choices. Plus a **mic check**: 🎤 listening button, mic chip and an ungraded result line ("heard …").
   - **Layout (thumb bar)**: top row = counter · live score · ■ End; card with ‹ Back edge + fast bar; under it only the result line (small pulsing dot while listening; ✓ I said it right after a wrong try); bottom bar = ↷ Skip · ( ⏸ Pause ) · 🔊 Say. The 🎤 button + mic chip appear only on errors (no mic access, recognition error, mic not capturing within 5 s).
-  - One result per card: `correct-fast` (first try, clean — no forgiven false start — correct result within 3 s of the mic capturing), `correct`, `correct-manual` (**I said it right**, after the first try), `incorrect-partial` (**Skip** or **Say** after a try with some characters right), `skip` (**Skip** or **Say** otherwise). Wrong tries show the right characters in green bold; wrong ones unchanged.
+  - One result per card: `correct-fast` (first try, clean — no forgiven false start — started speaking within 3 s of the mic capturing, so long phrases aren't penalized), `correct`, `correct-manual` (**I said it right**, after the first try), `incorrect-partial` (**Skip** or **Say** after a try with some characters right), `skip` (**Skip** or **Say** otherwise). Wrong tries show the right characters in green bold; wrong ones unchanged.
   - Correct, I said it right, and Skip move to the next card immediately.
   - **Say**: pause drill + timer, play + Slow replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
   - **Back / Next review** (‹ › on the card's edges + swipe, as in Learn; the live card has only Back): Back pauses drill + timer and steps through earlier cards, each opening automatically in the Say view (pinyin, meaning, replay, practice; no auto-play, which happens only when Say is pressed) plus its result; Next steps forward through finished cards and becomes **Resume** when the next card is the unfinished one. The unfinished card stays hidden while reviewing.
   - **Pause**: stop mic + timer and hide the current (unanswered) card's word until resume. Paused time never counts.
   - Settings → Display (script) and Drill (fast threshold); order and length live on the setup card (remembered).
-  - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary.
+  - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary. The summary shows each card's result, pinyin, meaning and time spent.
 
 - [ ] **CP7: Stats**
   - Per-card: times shown, correct %, skip %, fast, manual and partial counts, last seen.

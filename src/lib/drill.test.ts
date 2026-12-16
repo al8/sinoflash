@@ -14,10 +14,10 @@ describe('drill', () => {
     expect(drillDeck(cards, 'random', 4, 42)).toEqual(random.slice(0, 4))
   })
 
-  it('is fast only on a clean first try within the window', () => {
-    const base = { firstTry: true, falseStart: false, elapsedMs: 2000, thresholdMs: 3000 }
+  it('is fast only on a clean first try started within the window', () => {
+    const base = { firstTry: true, falseStart: false, startedMs: 2000, thresholdMs: 3000 }
     expect(correctOutcome(base)).toBe('correct-fast')
-    expect(correctOutcome({ ...base, elapsedMs: 3001 })).toBe('correct')
+    expect(correctOutcome({ ...base, startedMs: 3001 })).toBe('correct')
     expect(correctOutcome({ ...base, firstTry: false })).toBe('correct')
     expect(correctOutcome({ ...base, falseStart: true })).toBe('correct')
   })

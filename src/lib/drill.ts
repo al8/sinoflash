@@ -15,15 +15,17 @@ export function drillDeck(
 
 /**
  * A correct answer's result: `correct-fast` only on the first try, said cleanly (no
- * forgiven false start), within the fast window; otherwise `correct`.
+ * forgiven false start), having **started** within the fast window (so a long phrase isn't
+ * penalized for taking longer to say); otherwise `correct`.
  */
 export function correctOutcome(o: {
   firstTry: boolean
   falseStart: boolean
-  elapsedMs: number
+  /** When the answer began: speech start, or the result if speech start wasn't reported. */
+  startedMs: number
   thresholdMs: number
 }): Outcome {
-  return o.firstTry && !o.falseStart && o.elapsedMs <= o.thresholdMs ? 'correct-fast' : 'correct'
+  return o.firstTry && !o.falseStart && o.startedMs <= o.thresholdMs ? 'correct-fast' : 'correct'
 }
 
 /** Skip, Say or a skip command: `incorrect-partial` if a try got some characters right. */

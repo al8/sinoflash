@@ -1229,7 +1229,7 @@ kbd {
 }
 .summary-list li {
   display: grid;
-  grid-template-columns: max-content max-content minmax(0, 1fr) auto;
+  grid-template-columns: max-content max-content minmax(0, 1fr) auto auto;
   gap: 4px 12px;
   align-items: baseline;
   padding: 8px 4px;
@@ -1241,6 +1241,10 @@ kbd {
 .summary-list .pinyin {
   color: var(--accent-text);
 }
+.summary-list .time {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 .summary-list .meaning {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1248,9 +1252,10 @@ kbd {
 }
 @media (max-width: 600px) {
   .summary-list li {
-    grid-template-columns: max-content minmax(0, 1fr) auto;
+    grid-template-columns: max-content minmax(0, 1fr) auto auto;
   }
   .summary-list .meaning {
     grid-column: 1 / -1;
+    order: 1; /* its own row, under the rest */
   }
 }

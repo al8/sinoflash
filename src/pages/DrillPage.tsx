@@ -15,7 +15,7 @@ import DrillSummary from './drill/DrillSummary.tsx'
 type Phase =
   | { kind: 'setup' }
   | { kind: 'run'; session: Session; cards: Card[] }
-  | { kind: 'done'; cards: Card[]; outcomes: (Outcome | null)[] }
+  | { kind: 'done'; cards: Card[]; outcomes: (Outcome | null)[]; times: number[] }
 
 export default function DrillPage() {
   const settings = useSettings()
@@ -55,9 +55,9 @@ export default function DrillPage() {
         session={phase.session}
         cards={phase.cards}
         settings={settings}
-        onEnd={(outcomes) => {
+        onEnd={(outcomes, times) => {
           void endSession(phase.session.id)
-          setPhase({ kind: 'done', cards: phase.cards, outcomes })
+          setPhase({ kind: 'done', cards: phase.cards, outcomes, times })
         }}
       />
     )
@@ -67,6 +67,7 @@ export default function DrillPage() {
       <DrillSummary
         cards={phase.cards}
         outcomes={phase.outcomes}
+        times={phase.times}
         settings={settings}
         onAgain={() => setPhase({ kind: 'setup' })}
       />

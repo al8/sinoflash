@@ -43,9 +43,10 @@ const renderPage = () =>
 const word = (simplified: string, traditional: string, pinyin: string, meaning: string) =>
   addCard({ simplified, traditional, pinyin, meaning, tags: [] })
 
-/** Wait for a fresh listen to be capturing (each utterance ends one), then say something. */
+/** Wait for a fresh listen to be capturing (each utterance ends one), then say something.
+ * With `startedMs`, speech starts at once and the result comes that much later. */
 const spokenTo = new Set<FakeRecognition>()
-async function say(text: string) {
+async function say(text: string, startedMs?: number) {
   await waitFor(() => {
     expect(FakeRecognition.last).not.toBeNull()
     expect(spokenTo.has(FakeRecognition.last!)).toBe(false)
@@ -53,6 +54,10 @@ async function say(text: string) {
   })
   const rec = FakeRecognition.last!
   spokenTo.add(rec)
+  if (startedMs !== undefined) {
+    act(() => void rec.dispatchEvent(new Event('speechstart')))
+    await act(() => new Promise((r) => setTimeout(r, startedMs)))
+  }
   act(() => rec.say(text))
 }
 
@@ -112,6 +117,17 @@ describe('Drill page', () => {
       expect(await screen.findByText('2 of 3')).toBeInTheDocument()
       expect(screen.getByLabelText('1 correct, 0 skipped')).toBeInTheDocument()
       await waitFor(async () => expect(await outcomes()).toEqual(['correct-fast']))
+    })
+
+    it('fast goes by when you started speaking, not when recognition finished', async () => {
+      await updateSettings({ fastThresholdMs: 150 })
+      await start()
+      await say('你好', 300) // started at once, recognized after the window: still fast
+      await screen.findByText('2 of 3')
+      await new Promise((r) => setTimeout(r, 300)) // waited past the window before speaking
+      await say('謝謝')
+      await screen.findByText('3 of 3')
+      await waitFor(async () => expect(await outcomes()).toEqual(['correct-fast', 'correct']))
     })
 
     it('after a wrong try: I said it right, or a later correct answer (not fast)', async () => {
@@ -185,6 +201,9 @@ describe('Drill page', () => {
       expect(await screen.findByText('Drill done')).toBeInTheDocument()
       expect(screen.getByText(/ended after 1 of 3/)).toBeInTheDocument()
       expect(screen.getByText('hello')).toBeInTheDocument()
+      expect(screen.getByTitle('Time on the card (pauses excluded)')).toHaveTextContent(
+        /^\d+\.\d s$/,
+      )
       const [session] = await db.sessions.toArray()
       await waitFor(async () => expect((await db.sessions.get(session.id))?.endedAt).toBeDefined())
       fireEvent.click(screen.getByRole('button', { name: 'New drill' }))
