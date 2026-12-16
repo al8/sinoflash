@@ -4,15 +4,22 @@ import { tally } from '../../db/results.ts'
 import type { Card, Outcome, Settings } from '../../db/types.ts'
 import { pinyinFor } from '../../lib/display.ts'
 import { OUTCOME_LABEL } from '../../lib/drill.ts'
+import type { Expired } from './DrillRun.tsx'
 
 export default function DrillSummary({
   cards,
   outcomes,
   times,
   timedSeconds,
+  expired,
   settings,
   onAgain,
+  onRetry,
 }: {
+  /** Timed: the card time ran out on (listed, but not scored). */
+  expired?: Expired
+  /** Same drill again (same cards / same time). */
+  onRetry: () => void
   /** Timed drill: its length (the score is how many were right in that time). */
   timedSeconds?: number
   cards: Card[]
@@ -20,6 +27,7 @@ export default function DrillSummary({
   /** ms spent on each card (paused time excluded). */
   times: number[]
   settings: Settings
+  /** Back to the setup card. */
   onAgain: () => void
 }) {
   const shown = cards
@@ -28,11 +36,25 @@ export default function DrillSummary({
       (x): x is { card: Card; i: number; outcome: Outcome; timeMs: number } => x.outcome !== null,
     )
   const t = tally(shown)
+  // The rows: answered cards, plus the expired one (timed) in its place.
+  const rows: { card: Card; i: number; outcome: Outcome | 'expired'; timeMs: number }[] = [
+    ...shown,
+    ...(expired && cards[expired.index]
+      ? [
+          {
+            card: cards[expired.index],
+            i: expired.index,
+            outcome: 'expired' as const,
+            timeMs: expired.timeMs,
+          },
+        ]
+      : []),
+  ].sort((a, b) => a.i - b.i)
 
   return (
     <section className="drill-summary">
       <h1>Drill done</h1>
-      {t.total === 0 ? (
+      {rows.length === 0 ? (
         <p className="muted">No cards were answered.</p>
       ) : (
         <>
@@ -49,13 +71,15 @@ export default function DrillSummary({
           )}
           <p className="muted small">
             {(shown.reduce((sum, x) => sum + x.timeMs, 0) / 1000).toFixed(1)} s in all · {t.fast}{' '}
-            fast · {t.manual} you said right · {t.partial} partly right
+            fast
+            {t.manual > 0 && ` · ${t.manual} you marked correct`}
+            {t.partial > 0 && ` · ${t.partial} partly right`}
             {!timedSeconds &&
               shown.length < cards.length &&
               ` · ended after ${shown.length} of ${cards.length}`}
           </p>
           <ul className="summary-list">
-            {shown.map(({ card, i, outcome, timeMs }) => (
+            {rows.map(({ card, i, outcome, timeMs }) => (
               <li key={i /* a timed drill can show a card twice */}>
                 <CardHanzi card={card} script={settings.script} className="hanzi" />
                 <span className="pinyin">{pinyinFor(card, settings.variant)}</span>
@@ -63,15 +87,20 @@ export default function DrillSummary({
                 <span className="time muted small" title="Time on the card (pauses excluded)">
                   {(timeMs / 1000).toFixed(1)} s
                 </span>
-                <span className={`small result-badge ${outcome}`}>{OUTCOME_LABEL[outcome]}</span>
+                <span className={`small result-badge ${outcome}`}>
+                  {outcome === 'expired' ? '⏱ Expired (not counted)' : OUTCOME_LABEL[outcome]}
+                </span>
               </li>
             ))}
           </ul>
         </>
       )}
-      <button className="primary" onClick={onAgain}>
-        New drill
-      </button>
+      <div className="row summary-actions">
+        <button className="primary" onClick={onRetry}>
+          ↻ Try again
+        </button>
+        <button onClick={onAgain}>New drill</button>
+      </div>
     </section>
   )
 }

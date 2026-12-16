@@ -34,7 +34,7 @@ export const giveUpOutcome = (partial: boolean): Outcome => (partial ? 'incorrec
 export const OUTCOME_LABEL: Record<Outcome, string> = {
   'correct-fast': '✓ Fast',
   correct: '✓ Correct',
-  'correct-manual': '✓ You said it right',
+  'correct-manual': '✓ Marked correct',
   'incorrect-partial': '◐ Skipped (partly right)',
   skip: '↷ Skipped',
 }

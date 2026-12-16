@@ -18,6 +18,12 @@ import { pickVoice, useVoices } from '../../speech/voices.ts'
 
 const SLOW = 0.5 // × the read-aloud speed
 
+/** Timed drill: the card that time ran out on. */
+export interface Expired {
+  index: number
+  timeMs: number
+}
+
 /** 65400 ms → "1:06" (rounded up, so it shows 0:00 only at the end). */
 const formatSeconds = (ms: number) => {
   const s = Math.ceil(ms / 1000)
@@ -48,7 +54,13 @@ export default function DrillRun({
   timedSeconds?: number
   settings: Settings
   /** The session is over (all cards done, or End): the results so far. */
-  onEnd: (cards: Card[], outcomes: (Outcome | null)[], times: number[]) => void
+  onEnd: (
+    cards: Card[],
+    outcomes: (Outcome | null)[],
+    times: number[],
+    /** Timed: the card time ran out on (not saved or scored), with its time so far. */
+    expired?: Expired,
+  ) => void
 }) {
   const voices = useVoices()
   const [cards, setCards] = useState(firstCards) // grows in a timed drill (reshuffled pool)
@@ -224,8 +236,10 @@ export default function DrillRun({
       setLeftMs(Math.max(0, limitMs - used))
       if (used >= limitMs && !timeUp.current) {
         timeUp.current = true
+        // The card in progress gets no result: shown as expired, never saved or scored.
+        const expired = live ? { index: current, timeMs: clock.current.elapsed() } : undefined
         clock.current.run(false)
-        onEnd(cards, outcomes, times) // the card in progress gets no result
+        onEnd(cards, outcomes, times, expired)
       }
     }
   })
@@ -379,7 +393,7 @@ export default function DrillRun({
       {live && tries > 0 && !paused && (
         <p className="said-right">
           <button className="link-button" onClick={() => finish('correct-manual')}>
-            ✓ I said it right
+            ✓ Mark correct anyway
           </button>
         </p>
       )}

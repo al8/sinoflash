@@ -4,24 +4,35 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { listCards } from '../db/cards.ts'
 import { endSession, startSession } from '../db/results.ts'
-import type { Card, Outcome, Session } from '../db/types.ts'
+import type { Card, CardFilter, Outcome, Session } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { drillDeck } from '../lib/drill.ts'
 import { newSeed } from '../lib/shuffle.ts'
-import DrillRun from './drill/DrillRun.tsx'
+import DrillRun, { type Expired } from './drill/DrillRun.tsx'
 import DrillSetup from './drill/DrillSetup.tsx'
 import DrillSummary from './drill/DrillSummary.tsx'
 
 type Phase =
   | { kind: 'setup' }
-  | { kind: 'run'; session: Session; cards: Card[]; pool: Card[] }
+  | { kind: 'run'; session: Session; cards: Card[]; plan: Plan }
   | {
       kind: 'done'
       cards: Card[]
       outcomes: (Outcome | null)[]
       times: number[]
-      timedSeconds?: number
+      expired?: Expired
+      plan: Plan
     }
+
+/** What a drill was started with, so Try again can run it again. */
+interface Plan {
+  /** The matching cards (a timed drill reshuffles them in again). */
+  pool: Card[]
+  /** Set drill: the cards drilled (Try again uses the same ones). */
+  set?: Card[]
+  filter: CardFilter
+  timedSeconds?: number
+}
 
 export default function DrillPage() {
   const settings = useSettings()
@@ -39,6 +50,16 @@ export default function DrillPage() {
     },
     [],
   )
+
+  /** Start a drill: a set drill uses `plan.set` (reordered if random), a timed one the pool. */
+  async function begin(plan: Plan) {
+    const timed = plan.timedSeconds !== undefined
+    const cards = timed
+      ? drillDeck(plan.pool, 'random', 0, newSeed())
+      : drillDeck(plan.set ?? plan.pool, settings.sessionOrder, 0, newSeed())
+    const session = await startSession(plan.filter, settings, plan.timedSeconds)
+    setPhase({ kind: 'run', session, cards, plan })
+  }
 
   if (total === 0)
     return (
@@ -60,18 +81,12 @@ export default function DrillPage() {
         key={phase.session.id}
         session={phase.session}
         cards={phase.cards}
-        pool={phase.pool}
-        timedSeconds={phase.session.timedSeconds}
+        pool={phase.plan.pool}
+        timedSeconds={phase.plan.timedSeconds}
         settings={settings}
-        onEnd={(cards, outcomes, times) => {
+        onEnd={(cards, outcomes, times, expired) => {
           void endSession(phase.session.id)
-          setPhase({
-            kind: 'done',
-            cards,
-            outcomes,
-            times,
-            timedSeconds: phase.session.timedSeconds,
-          })
+          setPhase({ kind: 'done', cards, outcomes, times, expired, plan: phase.plan })
         }}
       />
     )
@@ -82,9 +97,11 @@ export default function DrillPage() {
         cards={phase.cards}
         outcomes={phase.outcomes}
         times={phase.times}
-        timedSeconds={phase.timedSeconds}
+        timedSeconds={phase.plan.timedSeconds}
+        expired={phase.expired}
         settings={settings}
         onAgain={() => setPhase({ kind: 'setup' })}
+        onRetry={() => void begin(phase.plan)}
       />
     )
 
@@ -93,14 +110,12 @@ export default function DrillPage() {
       <h1>Drill</h1>
       <DrillSetup
         settings={settings}
-        onStart={async (matching, filter) => {
-          const timed = settings.drillMode === 'timed'
-          const cards = timed
-            ? drillDeck(matching, 'random', 0, newSeed()) // timed: always shuffled, all of them
-            : drillDeck(matching, settings.sessionOrder, settings.sessionLength, newSeed())
-          const seconds = timed ? settings.drillSeconds : undefined
-          const session = await startSession(filter, settings, seconds)
-          setPhase({ kind: 'run', session, cards, pool: matching })
+        onStart={(matching, filter) => {
+          if (settings.drillMode === 'timed')
+            return void begin({ pool: matching, filter, timedSeconds: settings.drillSeconds })
+          // A set drill picks its cards once; Try again repeats the same ones.
+          const set = drillDeck(matching, settings.sessionOrder, settings.sessionLength, newSeed())
+          void begin({ pool: matching, set, filter })
         }}
       />
     </section>

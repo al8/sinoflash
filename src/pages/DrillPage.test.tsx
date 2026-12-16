@@ -130,11 +130,11 @@ describe('Drill page', () => {
       await waitFor(async () => expect(await outcomes()).toEqual(['correct-fast', 'correct']))
     })
 
-    it('after a wrong try: I said it right, or a later correct answer (not fast)', async () => {
+    it('after a wrong try: Mark correct anyway, or a later correct answer (not fast)', async () => {
       await start()
-      expect(screen.queryByRole('button', { name: /I said it right/ })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Mark correct anyway/ })).not.toBeInTheDocument()
       await say('再見')
-      fireEvent.click(await screen.findByRole('button', { name: /I said it right/ }))
+      fireEvent.click(await screen.findByRole('button', { name: /Mark correct anyway/ }))
       expect(await screen.findByText('2 of 3')).toBeInTheDocument()
       await say('再見')
       await say('謝謝')
@@ -206,8 +206,24 @@ describe('Drill page', () => {
       )
       const [session] = await db.sessions.toArray()
       await waitFor(async () => expect((await db.sessions.get(session.id))?.endedAt).toBeDefined())
+      expect(screen.queryByText(/you marked correct/)).not.toBeInTheDocument() // 0: hidden
+      expect(screen.queryByText(/partly right/)).not.toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'New drill' }))
       expect(await screen.findByRole('button', { name: /Start drill/ })).toBeInTheDocument()
+    })
+
+    it('Try again runs the same cards as a new session', async () => {
+      await updateSettings({ sessionLength: 10 })
+      await start()
+      await say('再見')
+      fireEvent.click(await screen.findByRole('button', { name: /Mark correct anyway/ }))
+      fireEvent.click(await screen.findByRole('button', { name: /End/ }))
+      expect(await screen.findByText(/1 you marked correct/)).toBeInTheDocument()
+      expect(screen.getByText('✓ Marked correct')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
+      expect(await screen.findByText('1 of 3')).toBeInTheDocument()
+      expect(screen.getByText('你好')).toBeInTheDocument()
+      expect(await db.sessions.count()).toBe(2)
     })
 
     describe('timed', () => {
@@ -241,6 +257,17 @@ describe('Drill page', () => {
         expect(screen.getByText(/correct in 2 s/)).toBeInTheDocument()
         const [session] = await db.sessions.toArray()
         expect(session.timedSeconds).toBe(2)
+      }, 8000)
+
+      it('the card time runs out on is shown as expired, not saved or scored', async () => {
+        await updateSettings({ drillMode: 'timed', drillSeconds: 1 })
+        renderPage()
+        await screen.findByText(/matching cards/)
+        fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+        expect(await screen.findByText('Drill done', {}, { timeout: 3000 })).toBeInTheDocument()
+        expect(screen.getByText('⏱ Expired (not counted)')).toBeInTheDocument()
+        expect(screen.getByText(/correct in 1 s/)).toBeInTheDocument()
+        expect(await db.results.count()).toBe(0)
       }, 8000)
 
       it('pausing stops the countdown', async () => {

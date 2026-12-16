@@ -1154,6 +1154,12 @@ kbd {
 .result-badge.incorrect-partial {
   color: var(--muted);
 }
+.result-badge.expired {
+  color: var(--warn-text);
+}
+.summary-actions {
+  gap: 8px;
+}
 .said-right {
   text-align: center;
   margin: 0 0 8px;
