@@ -102,7 +102,7 @@ Mark each checkpoint `[x]` when it is done.
 - [x] **CP7: Stats** (built, awaiting review)
   - **Tabs**: Overview · Cards · Sessions. Range picker 7 / 30 / 90 days / All (default 30) for Overview and Cards.
   - **Overview**: headline (shown, correct %, fast %); Set chart (correct % over time) and Timed chart (correct per minute, per duration); weakest cards; per-tag correct % bars; study time summary. Charts drawn in plain SVG (no chart library).
-  - **Cards**: sortable per-card table (shown, correct %, fast %, skip %, marked correct, partly right, last seen); row → detail with a result timeline, 🔊, Edit.
+  - **Cards**: sortable per-card table (shown, correct %, fast %, skip %, marked correct, partly right, last seen) with hover 🔊 by each card, as in the Library; row → detail with a result timeline, 🔊, Edit.
   - **Sessions**: newest first, mode + score + time; opens its summary; delete with confirmation (removes its results).
   - **Study time tracker**: a new `study` table (schema v3) of per-day time in three buckets: **drill** (unpaused time on the drill screen), **learn** (active: visible, not playing, activity — tap, key, mouse, speech — in the last 5 s) and **passive** (passive learning playing). Today / this week per bucket + active total, per-day bars stacked by bucket, streak of active days.
   - **Result-based options**: drill order **Weakest first** (lowest correct %, then never drilled, then least recently seen); 🔍 Filter chips **Often skipped** / **Often marked correct** (≥ 30% over 2+ drills) and **Slow to start** (median start time over 2+ drills > the fast window) in Drill and Learn.

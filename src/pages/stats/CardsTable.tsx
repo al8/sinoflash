@@ -3,6 +3,7 @@ import { useState } from 'react'
 import CardHanzi from '../../components/CardHanzi.tsx'
 import type { Card, Result, Settings } from '../../db/types.ts'
 import { type CardStat, statsByCard } from '../../lib/stats.ts'
+import { useSpeakCard } from '../../speech/useSpeakCard.ts'
 import { pct, seconds, share, shortDate } from './format.ts'
 
 interface Row {
@@ -49,6 +50,7 @@ export default function CardsTable({
 }) {
   // Weakest first to begin with.
   const [sort, setSort] = useState<{ key: SortKey; asc: boolean }>({ key: 'correct', asc: true })
+  const speakCard = useSpeakCard()
   const byId = new Map(cards.map((c) => [c.id, c]))
   const rows: Row[] = [...statsByCard(results)]
     .map(([id, s]) => ({ card: byId.get(id)!, s, fastPct: share(s.fast, s.total) }))
@@ -98,16 +100,29 @@ export default function CardsTable({
           {rows.map(({ card, s, fastPct }) => (
             <tr key={card.id} onClick={() => onOpenCard(card.id)}>
               <td>
-                <button
-                  className="link-button"
-                  aria-label={`${card.simplified} details`}
-                  onClick={(e) => {
-                    e.stopPropagation()
-                    onOpenCard(card.id)
-                  }}
-                >
-                  <CardHanzi card={card} script={settings.script} className="hanzi" />
-                </button>
+                <span className="hanzi-cell">
+                  <button
+                    className="link-button"
+                    aria-label={`${card.simplified} details`}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      onOpenCard(card.id)
+                    }}
+                  >
+                    <CardHanzi card={card} script={settings.script} className="hanzi" />
+                  </button>
+                  <button
+                    className="speak"
+                    aria-label={`Hear ${card.simplified}`}
+                    title="Hear it"
+                    onClick={(e) => {
+                      e.stopPropagation() // play only; don't open the card
+                      speakCard(card)
+                    }}
+                  >
+                    🔊
+                  </button>
+                </span>
                 {card.deletedAt && <span className="muted small"> (deleted)</span>}
               </td>
               <td>{s.total}</td>

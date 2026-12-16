@@ -492,7 +492,8 @@ textarea {
 }
 /* 🔊 next to the hanzi: shown on row hover or keyboard focus; always shown on touch screens. */
 .card-row .speak,
-.summary-list .speak {
+.summary-list .speak,
+.stats-table .speak {
   border: none;
   padding: 2px 6px;
   font-size: 1rem;
@@ -503,19 +504,24 @@ textarea {
 .card-row:focus-visible .speak,
 .card-row:has(:focus-visible) .speak,
 .summary-list li:hover .speak,
-.summary-list li:has(:focus-visible) .speak {
+.summary-list li:has(:focus-visible) .speak,
+.stats-table tr:hover .speak,
+.stats-table tr:has(:focus-visible) .speak {
   opacity: 0.75;
 }
 .card-row .speak:hover,
 .card-row .speak:focus-visible,
 .summary-list .speak:hover,
-.summary-list .speak:focus-visible {
+.summary-list .speak:focus-visible,
+.stats-table .speak:hover,
+.stats-table .speak:focus-visible {
   opacity: 1;
   background: var(--subtle);
 }
 @media (hover: none) {
   .card-row .speak,
-  .summary-list .speak {
+  .summary-list .speak,
+  .stats-table .speak {
     opacity: 0.75;
   }
 }

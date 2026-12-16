@@ -1,12 +1,18 @@
 import 'fake-indexeddb/auto'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { addCard } from '../db/cards'
 import { db } from '../db/db'
 import { addStudyTime } from '../db/stats'
 import type { Outcome } from '../db/types'
+import { speak } from '../speech/tts'
 import StatsPage from './StatsPage'
+
+vi.mock('../speech/tts', async (actual) => ({
+  ...(await actual<typeof import('../speech/tts')>()),
+  speak: vi.fn(() => Promise.resolve()),
+}))
 
 const renderPage = () =>
   render(
@@ -127,6 +133,11 @@ describe('Stats page', () => {
       expect(within(rows()[0]).getByText('67%')).toBeInTheDocument() // weakest first
       fireEvent.click(screen.getByRole('button', { name: /Correct/ }))
       expect(within(rows()[0]).getByText('100%')).toBeInTheDocument()
+
+      // 🔊 plays the card without opening it.
+      fireEvent.click(screen.getByRole('button', { name: 'Hear 你好' }))
+      expect(vi.mocked(speak).mock.calls.map(([text]) => text)).toEqual(['你好'])
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
       fireEvent.click(screen.getByRole('button', { name: '你好 details' }))
       const dialog = await screen.findByRole('dialog', { name: 'Card stats' })
