@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { db } from '../../db/db'
 import { getSettings } from '../../db/settings'
+import { LanguageSettings } from './DrillSettings'
 import SpeechSettings from './SpeechSettings'
 
 beforeEach(async () => {
@@ -11,8 +12,13 @@ beforeEach(async () => {
 })
 
 describe('Settings → Speech', () => {
-  it('saves the variant and tones', async () => {
-    render(<SpeechSettings />)
+  it('saves the variant (App → Language) and tones', async () => {
+    render(
+      <>
+        <LanguageSettings />
+        <SpeechSettings />
+      </>,
+    )
     expect(screen.getByRole('radio', { name: 'Taiwan' })).toBeChecked()
     fireEvent.click(screen.getByRole('radio', { name: 'Mainland' }))
     fireEvent.click(screen.getByRole('radio', { name: 'Strict' }))

@@ -25,7 +25,7 @@ const MODEL_TEXT: Record<ModelStatus, string> = {
 
 const set = (patch: Partial<Settings>) => void updateSettings(patch)
 
-/** Settings → Speech: variant, recognition, microphone and recognition check, tones, read-aloud voices and speed. */
+/** Settings → Speech: recognition, microphone and recognition check, tones, read-aloud voices and speed. */
 export default function SpeechSettings() {
   const s = useSettings()
   const model = useOnDeviceModel(s.variant)
@@ -44,36 +44,6 @@ export default function SpeechSettings() {
 
   return (
     <div className="settings-group">
-      <div className="settings-subgroup">
-        <h3>
-          Language <span className="muted">· for recognition and read-aloud</span>
-        </h3>
-        <div className="setting">
-          <span className="setting-name" id="variant-label">
-            Mandarin
-          </span>
-          <div role="radiogroup" aria-labelledby="variant-label" className="segmented">
-            {(
-              [
-                ['zh-TW', 'Taiwan'],
-                ['zh-CN', 'Mainland'],
-              ] as const
-            ).map(([v, name]) => (
-              <label key={v}>
-                <input
-                  type="radio"
-                  name="variant"
-                  checked={s.variant === v}
-                  onChange={() => set({ variant: v })}
-                />
-                {name}
-              </label>
-            ))}
-          </div>
-          <p className="hint">Recognition language, read-aloud voice, and which pinyin is shown.</p>
-        </div>
-      </div>
-
       <div className="settings-subgroup">
         <h3>
           Recognition <span className="muted">· how it hears you</span>

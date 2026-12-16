@@ -66,29 +66,54 @@ export function DrillSettings() {
   )
 }
 
-/** Settings → App → Cards: which script(s) the cards show. */
-export function CardSettings() {
+/** Settings → App → Language: which Mandarin (variant) and which script(s) the cards show. */
+export function LanguageSettings() {
   const s = useSettings()
   return (
     <div className="settings-subgroup">
       <h3>
-        Cards <span className="muted">· what they show</span>
+        Language <span className="muted">· what you're learning</span>
       </h3>
       <div className="setting">
+        <span className="setting-name" id="variant-label">
+          Mandarin
+        </span>
+        <div role="radiogroup" aria-labelledby="variant-label" className="segmented">
+          {(
+            [
+              ['zh-TW', 'Taiwan'],
+              ['zh-CN', 'Mainland'],
+            ] as const
+          ).map(([v, name]) => (
+            <label key={v}>
+              <input
+                type="radio"
+                name="variant"
+                checked={s.variant === v}
+                onChange={() => void updateSettings({ variant: v })}
+              />
+              {name}
+            </label>
+          ))}
+        </div>
+        <p className="hint">Recognition language, read-aloud voice, and which pinyin is shown.</p>
+      </div>
+
+      <div className="setting">
         <label className="setting-name" htmlFor="script">
-          Characters
+          Script
         </label>
         <select
           id="script"
           value={s.script}
           onChange={(e) => void updateSettings({ script: e.target.value as Settings['script'] })}
         >
-          <option value="both">Both (简 / 繁)</option>
-          <option value="simplified">Simplified</option>
-          <option value="traditional">Traditional</option>
+          <option value="both">Simplified + Traditional (简 / 繁)</option>
+          <option value="simplified">Simplified only (简)</option>
+          <option value="traditional">Traditional only (繁)</option>
         </select>
         <p className="hint">
-          Which forms the cards show. Both shows each form once when they're the same.
+          Which character forms the cards show. When both forms are the same, it's shown once.
         </p>
       </div>
     </div>

@@ -1,8 +1,8 @@
 import { Link } from 'react-router'
 import {
-  CardSettings,
   DisplaySettings,
   DrillSettings,
+  LanguageSettings,
 } from '../components/settings/DrillSettings.tsx'
 import LearnSettings from '../components/settings/LearnSettings.tsx'
 import SpeechSettings from '../components/settings/SpeechSettings.tsx'
@@ -16,7 +16,7 @@ export default function SettingsPage() {
 
       <h2>App</h2>
       <div className="settings-group">
-        <CardSettings />
+        <LanguageSettings />
         <DrillSettings />
         <LearnSettings />
       </div>
