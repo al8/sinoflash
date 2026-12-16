@@ -210,4 +210,23 @@ describe('helpers', () => {
     expect(heardPinyin('我們明天見')).toBe('wǒ men míng tiān jiàn')
     expect(heardPinyin('hello')).toBe('')
   })
+
+  describe('heardPinyin', () => {
+    const lese = { simplified: '垃圾', traditional: '垃圾', pinyin: 'lā jī', pinyinTW: 'lè sè' }
+    it("reads the card's characters the card's way, in the selected variant", () => {
+      expect(heardPinyin('垃圾', lese, { tones: 'lenient', variant: 'zh-TW' })).toBe('lè sè')
+      expect(heardPinyin('垃圾', lese, { tones: 'lenient', variant: 'zh-CN' })).toBe('lā jī')
+      expect(heardPinyin('我說垃圾', lese, { tones: 'lenient', variant: 'zh-TW' })).toBe(
+        'wǒ shuō lè sè',
+      )
+    })
+    it('reads other characters from the dictionary', () => {
+      expect(heardPinyin('請不行')).toBe('qǐng bù xíng')
+      expect(heardPinyin('拉機', lese, { tones: 'lenient', variant: 'zh-TW' })).toBe('lā jī')
+    })
+    it('matchAnswer reports it', () => {
+      const r = matchAnswer(['垃圾'], lese, { tones: 'lenient', variant: 'zh-TW' })
+      expect(r.heardPinyin).toBe('lè sè')
+    })
+  })
 })

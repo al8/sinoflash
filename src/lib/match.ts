@@ -24,7 +24,8 @@ export interface MatchResult {
   index: number
   /** The matching alternative, else the recognizer's best guess ('' if none). */
   heard: string
-  /** Pinyin of `heard` (from its characters), for showing what was heard. */
+  /** Pinyin of `heard`, for showing what was heard. The recognizer only returns characters,
+   * so this is their reading; the card's own characters get the card's reading. */
   heardPinyin: string
   /** Per character of the card: was it said right? All true when correct. */
   matched: boolean[]
@@ -216,9 +217,22 @@ export function matchedChars(heard: string, card: MatchCard, opts: MatchOptions)
 }
 
 /** Pinyin for showing what was heard, e.g. "請不行" → "qǐng bù xíng". */
-export function heardPinyin(heard: string): string {
+export function heardPinyin(heard: string, card?: MatchCard, opts?: MatchOptions): string {
   const han = comparableHan(heard)
-  return han ? pinyin(han, { type: 'array' }).join(' ') : ''
+  if (!han) return ''
+  const syllables = pinyin(han, { type: 'array' })
+  // Where the card's own characters were heard, read them the way the card does in the
+  // selected variant (Taiwan 垃圾 lè sè, not the dictionary's lā jī).
+  const want = card ? comparableHan(card.simplified) : ''
+  const at = want ? han.lastIndexOf(want) : -1
+  if (card && opts && at >= 0) {
+    const [own] = acceptedReadings(card, { ...opts, tones: 'strict' })
+    const from = [...han.slice(0, at)].length
+    cardSyllables(readingOptions(want, true), want, own, true).forEach(
+      (p, k) => (syllables[from + k] = p),
+    )
+  }
+  return syllables.join(' ')
 }
 
 /** Grade the recognizer's alternatives (best first) against a card. */
@@ -239,7 +253,7 @@ export function matchAnswer(
       correct: true,
       index,
       heard,
-      heardPinyin: heardPinyin(heard),
+      heardPinyin: heardPinyin(heard, card, opts),
       matched,
       partial: false,
       falseStart: kinds[index] === 'false-start',
@@ -258,7 +272,7 @@ export function matchAnswer(
     correct: false,
     index: -1,
     heard,
-    heardPinyin: heardPinyin(heard),
+    heardPinyin: heardPinyin(heard, card, opts),
     matched,
     partial: count > 0,
     falseStart: false,
