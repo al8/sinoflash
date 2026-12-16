@@ -10,7 +10,9 @@ export default function App() {
   return (
     <div className="app">
       <header className="app-header">
-        <span className="brand">SinoFlash 字</span>
+        <span className="brand">
+          <span className="brand-name">SinoFlash </span>字
+        </span>
         <nav>
           <NavLink to="/drill">Drill</NavLink>
           <NavLink to="/learn">Learn</NavLink>

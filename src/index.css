@@ -84,6 +84,60 @@ nav a.active {
 h1 {
   margin: 0 0 4px;
 }
+/* Phones: one compact header row (logo shortened to 字) to leave room for the page. */
+@media (max-width: 600px) {
+  .app-header {
+    flex-wrap: nowrap;
+    gap: 4px;
+    padding: 6px 0;
+    margin-bottom: 8px;
+  }
+  .brand-name {
+    display: none;
+  }
+  nav {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+  }
+  nav a {
+    padding: 5px 8px;
+  }
+}
+/* Learn: the Filter button folds search and tags away on phones; wider screens show them. */
+.filter-toggle {
+  display: none;
+}
+@media (max-width: 600px) {
+  .learn-head h1 {
+    /* The active nav tab already says Learn; keep the heading for screen readers. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .learn-head {
+    min-height: 0;
+    margin-bottom: 6px;
+  }
+  .filter-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    font-size: 0.85rem;
+  }
+  .filter-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+  }
+  .learn-filters:not(.open) {
+    display: none;
+  }
+}
 h2 {
   margin-top: 28px;
   font-size: 1.1rem;

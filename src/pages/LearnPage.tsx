@@ -39,6 +39,7 @@ export default function LearnPage() {
   const voices = useVoices()
   const [text, setText] = useState('')
   const [tags, setTags] = useState<string[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
   const [shuffle, setShuffle] = useState(false)
   const [order, setOrder] = useState<Order>(() => ({ seed: newSeed() }))
   const [index, setIndex] = useState(0)
@@ -56,6 +57,7 @@ export default function LearnPage() {
   const counts = useLiveQuery(tagCounts, [])
   const total = useLiveQuery(async () => (await listCards()).length, [])
   const deck = cards ? (shuffle ? shuffledDeck(cards, order) : cards) : []
+  const filtering = text.trim() !== '' || tags.length > 0
   const at = Math.min(index, Math.max(deck.length - 1, 0))
   const card: Card | undefined = deck[at]
 
@@ -282,23 +284,36 @@ export default function LearnPage() {
   const playing = auto === 'playing'
   return (
     <section className="learn">
-      <div className="row page-head">
+      <div className="row page-head learn-head">
         <h1>Learn</h1>
-        {/* The card's place by age (1 = oldest), even when shuffled. */}
+        {/* The card's place in card-number order, even when shuffled. */}
         <span className="muted">
           {card && cards && `${cards.findIndex((c) => c.id === card.id) + 1} of ${cards.length}`}
         </span>
+        <span className="spacer" />
+        {/* Phones only: search and tags fold away to leave room for the card. */}
+        <button
+          className="filter-toggle"
+          aria-expanded={filtersOpen}
+          aria-controls="learn-filters"
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          <span aria-hidden="true">🔍</span> Filter
+          {filtering && <span className="filter-dot" aria-label="(on)" />}
+        </button>
       </div>
 
-      <input
-        type="search"
-        className="search"
-        placeholder="Search hanzi, pinyin or meaning"
-        aria-label="Search"
-        value={text}
-        onChange={(e) => setFilter(() => setText(e.target.value))}
-      />
-      <TagFilter counts={counts} selected={tags} onChange={(t) => setFilter(() => setTags(t))} />
+      <div id="learn-filters" className={`learn-filters ${filtersOpen ? 'open' : ''}`}>
+        <input
+          type="search"
+          className="search"
+          placeholder="Search hanzi, pinyin or meaning"
+          aria-label="Search"
+          value={text}
+          onChange={(e) => setFilter(() => setText(e.target.value))}
+        />
+        <TagFilter counts={counts} selected={tags} onChange={(t) => setFilter(() => setTags(t))} />
+      </div>
 
       {cards && !card ? (
         <p className="muted">No words match.</p>
