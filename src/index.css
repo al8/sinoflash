@@ -959,9 +959,9 @@ kbd {
 .status-line {
   margin: 12px 0;
 }
-@media (hover: none) {
+@media (hover: none), (max-width: 600px) {
   .keys {
-    display: none; /* no keyboard on a phone */
+    display: none; /* no keyboard on a phone (or a phone-sized window) */
   }
 }
 
