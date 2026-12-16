@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router'
+import ThemeToggle from './components/ThemeToggle.tsx'
 import DrillPage from './pages/DrillPage.tsx'
 import LearnPage from './pages/LearnPage.tsx'
 import LibraryPage from './pages/LibraryPage.tsx'
@@ -13,13 +14,16 @@ export default function App() {
         <span className="brand">
           <span className="brand-name">SinoFlash </span>字
         </span>
-        <nav>
-          <NavLink to="/drill">Drill</NavLink>
-          <NavLink to="/learn">Learn</NavLink>
-          <NavLink to="/library">Library</NavLink>
-          <NavLink to="/stats">Stats</NavLink>
-          <NavLink to="/settings">Settings</NavLink>
-        </nav>
+        <div className="header-end">
+          <nav>
+            <NavLink to="/drill">Drill</NavLink>
+            <NavLink to="/learn">Learn</NavLink>
+            <NavLink to="/library">Library</NavLink>
+            <NavLink to="/stats">Stats</NavLink>
+            <NavLink to="/settings">Settings</NavLink>
+          </nav>
+          <ThemeToggle />
+        </div>
       </header>
       <main>
         <Routes>

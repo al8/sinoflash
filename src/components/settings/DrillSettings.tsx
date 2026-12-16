@@ -1,6 +1,7 @@
 import { updateSettings } from '../../db/settings.ts'
 import type { Settings } from '../../db/types.ts'
 import { useSettings } from '../../hooks/useSettings.ts'
+import { THEMES, THEME_LABEL } from '../../lib/theme.ts'
 
 /** Settings → Display: which script(s) the cards show. */
 export function DisplaySettings() {
@@ -21,6 +22,28 @@ export function DisplaySettings() {
           <option value="traditional">Traditional</option>
         </select>
         <p className="hint">Both shows each form once when they're the same.</p>
+      </div>
+
+      <div className="setting">
+        <span className="setting-name" id="theme-label">
+          Colours
+        </span>
+        <div role="radiogroup" aria-labelledby="theme-label" className="segmented">
+          {THEMES.map((t) => (
+            <label key={t}>
+              <input
+                type="radio"
+                name="theme"
+                checked={s.theme === t}
+                onChange={() => void updateSettings({ theme: t })}
+              />
+              {THEME_LABEL[t]}
+            </label>
+          ))}
+        </div>
+        <p className="hint">
+          System follows this device's light or dark mode. Also the ◐ button in the top bar.
+        </p>
       </div>
     </div>
   )

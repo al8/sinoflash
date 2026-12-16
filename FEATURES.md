@@ -174,7 +174,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
   - Read-aloud voice (best available, or a chosen voice for the variant) and speed, with a test button.
 - **Learn**: passive-learning pause between cards (default 1 s; within a card 60% / 30% of it); English voice for meanings.
 - **Display**: script set to Simplified / Traditional / Both (default Both).
-  - **Light / dark** isn't a setting: the app always follows the browser/device setting and switches live. This covers native controls, the title bar colour, and readable contrast in both modes.
+  - **Colours: System / Light / Dark** (Settings → Display, default System). System follows the browser/device setting and switches live. The ◐ / ☀ / ☾ button at the right of the top bar cycles System → Light → Dark. The choice covers native controls, the title bar colour, and readable contrast in both modes, and applies before the first paint (a copy is kept in localStorage), so there is no flash on load.
 - **Drill**: `correct-fast` threshold (default 3 s). Session order and length are chosen on the drill's setup card, which remembers them.
 - **Data**:
   - Export / Import JSON backup, showing the date of the last backup.

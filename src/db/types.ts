@@ -89,6 +89,8 @@ export interface Result {
 
 export type Variant = 'zh-TW' | 'zh-CN'
 
+export type Theme = 'system' | 'light' | 'dark'
+
 export interface Settings {
   variant: Variant
   script: 'simplified' | 'traditional' | 'both'
@@ -109,6 +111,8 @@ export interface Settings {
   /** Drill order: random, card-number order, or weakest first (from drill history). */
   sessionOrder: 'random' | 'cards' | 'weakest'
   learnPauseMs: number
+  /** Colour theme: follow the device, or always light / dark. */
+  theme: Theme
   lastBackupAt: number | null
 }
 
@@ -128,5 +132,6 @@ export const DEFAULT_SETTINGS: Settings = {
   sessionLength: 20,
   sessionOrder: 'random',
   learnPauseMs: 1000,
+  theme: 'system',
   lastBackupAt: null,
 }
