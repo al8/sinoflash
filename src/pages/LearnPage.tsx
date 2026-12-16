@@ -152,7 +152,7 @@ export default function LearnPage() {
   useEffect(() => stopAuto, [stopAuto])
   useWakeLock(auto === 'playing')
 
-  // Keys: Space auto-play, Enter reveal, ←/→ previous/next.
+  // Keys: Space play, Enter reveal, ←/→ previous/next.
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   const onKey = (e: KeyboardEvent) => {
     const el = e.target instanceof Element ? e.target : null
@@ -161,8 +161,9 @@ export default function LearnPage() {
     const onControl = el?.closest('button, [role="button"]')
     if (e.key === 'ArrowLeft') go(at - 1)
     else if (e.key === 'ArrowRight') go(at + 1)
-    else if (e.key === ' ' && !onControl) toggleAuto()
-    else if (e.key === 'Enter' && !onControl) setRevealed((r) => !r)
+    else if (e.key === ' ' && !onControl) {
+      if (auto !== 'playing') void play()
+    } else if (e.key === 'Enter' && !onControl) setRevealed((r) => !r)
     else return
     e.preventDefault()
   }
@@ -332,8 +333,8 @@ export default function LearnPage() {
           </div>
 
           <p className="muted small keys">
-            Keys: <kbd>Space</kbd> auto-play · <kbd>Enter</kbd> show/hide · <kbd>←</kbd>{' '}
-            <kbd>→</kbd> previous/next
+            Keys: <kbd>Space</kbd> play · <kbd>Enter</kbd> show/hide · <kbd>←</kbd> <kbd>→</kbd>{' '}
+            previous/next
           </p>
         </>
       ) : null}

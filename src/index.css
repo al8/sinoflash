@@ -709,6 +709,7 @@ textarea {
 }
 .keys {
   margin-top: 24px;
+  text-align: center;
 }
 kbd {
   font: inherit;
@@ -807,7 +808,8 @@ kbd {
   z-index: 10;
   margin-top: 16px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(56px, 96px)); /* a centred group, not spread out */
+  justify-content: center;
   align-items: end;
   padding: 6px 8px calc(8px + env(safe-area-inset-bottom));
   background: var(--bg);

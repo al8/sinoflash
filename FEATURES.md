@@ -51,7 +51,7 @@ Say each card. All that's scored is **how many were correct and how many skipped
 
 A separate, untracked mode for studying cards. **Nothing is recorded.**
 
-**Layout (phone-first)**: the card; right under it the card actions (🔊 Play, 🐢 Slow, a wide 🎤 Say it with the mic chip) and the result line; and a **transport bar** with 🔀 Shuffle · ‹ Prev · a big round ▶ Auto-play · Next › · 🔁 Loop. Buttons show an icon with a short word. On a phone the bar is pinned to the bottom of the screen within thumb reach; on a wider screen it sits under the card actions. The drill follows the same pattern.
+**Layout (phone-first)**: the card; right under it the card actions (🔊 Play, 🐢 Slow, a wide 🎤 Say it with the mic chip) and the result line; and a **transport bar** with 🔀 Shuffle · ‹ Prev · a big round ▶ Auto-play · Next › · 🔁 Loop. Buttons show an icon with a short word. The bar's buttons form a centred group. On a phone the bar is pinned to the bottom of the screen within thumb reach; on a wider screen it sits under the card actions. The drill follows the same pattern.
 
 - **Mic chip** next to Say it: the current input with a live level dot. Tapping it opens the list of inputs and a level meter (the choice is saved app-wide).
 
@@ -60,7 +60,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **Pronunciation playback**: play/replay, with a slower option (0.5× the read-aloud speed).
 - **Pronunciation tester** (🎤 Say it): **starts listening as soon as a card appears** and keeps listening and grading every try until you stop it: ✓/✗, plus what was heard (hanzi + pinyin); the characters said right turn green and bold on the card (all of them when correct). When stopped, the last result stays; if nothing was heard, it says so. Listening pauses while the word plays and then carries on. The **input selector** and level meter are shown with it.
 - **Voice navigation**: while listening, saying **"next"** or **"previous"** (or 下一個 / 上一個; also "back") moves to the next or previous card, wrapping round. The recognizer is set to Mandarin, so the English words may not always be caught; the Mandarin forms are the reliable fallback. Saying **不知道** (or 不知, 我不知道, "I don't know") shows the pinyin and meaning and plays the word slowly once; listening then carries on. A card whose answer is itself one of these words is graded, not treated as a command.
-- **Auto-play** (▶ / ⏸ button, also Space), hands-free listening practice. For each card it:
+- **Auto-play** (▶ / ⏸ button), hands-free listening practice. For each card it:
   1. reads the **Chinese**, then pauses,
   2. reveals pinyin and meaning and reads the **English meaning** (with an English voice), then pauses,
   3. reads the **Chinese again**, then pauses,
@@ -70,7 +70,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **🔁 Loop** toggle next to the auto-play button (like 🔀 Shuffle): when on, auto-play starts over from the first card at the end and keeps cycling (reshuffling each round if shuffle is on) until you stop it. When off, it stops at the end. It can be switched while playing.
   - **Pauses**: the setting (default 1 s, Settings → Learn) is the gap between cards; within a card the pauses are shorter: 60% of it after the Chinese and 30% after the meaning. The voice takes another ~0.2–0.5 s to start each line. Speed follows the read-aloud speed setting.
   - The mic and the tester are off during auto-play.
-  - **Keys**: Space starts/stops auto-play, Enter shows/hides the answer, ← / → previous/next. The screen is kept awake (Wake Lock) while auto-play runs.
+  - **Keys**: Space plays the word (and shows the answer), Enter shows/hides the answer, ← / → previous/next. The screen is kept awake (Wake Lock) while auto-play runs.
 
 ## 3. Library
 

@@ -79,6 +79,14 @@ describe('Learn page', () => {
       expect(screen.getByText('1 of 3')).toBeInTheDocument()
     })
 
+    it('Space plays the word, which shows the pinyin and meaning', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.keyDown(document.body, { key: ' ' })
+      expect(await screen.findByText('nǐ hǎo')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Auto-play' })).toBeInTheDocument() // not started
+    })
+
     it('Play and Slow show the pinyin and meaning', async () => {
       renderPage()
       await screen.findByText('你好')
