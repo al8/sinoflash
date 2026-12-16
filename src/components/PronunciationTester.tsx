@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Card, Settings } from '../db/types.ts'
 import { matchAnswer, type MatchResult } from '../lib/match.ts'
-import MicPicker from '../speech/MicPicker.tsx'
+import MicChip from '../speech/MicChip.tsx'
 import { type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
 import { useMic } from '../speech/useMic.ts'
 
@@ -124,23 +124,25 @@ export default function PronunciationTester({
 
   return (
     <div className="tester">
-      <div className="row">
+      <div className="tester-controls">
         <button
-          className={`mic ${active ? 'on' : ''}`}
+          className={`mic say-it ${active ? 'on' : ''}`}
           disabled={disabled && !active}
           onClick={active ? stop : start}
         >
-          {active ? '● Listening… (tap to stop)' : '🎤 Say it'}
+          {active ? '● Listening… tap to stop' : '🎤 Say it'}
         </button>
-        {active && disabled && <span className="muted small">paused while audio plays</span>}
+        <MicChip mic={mic} />
+      </div>
+      <p className="tester-result" aria-live="polite">
+        {active && disabled && <span className="muted small">Paused while audio plays. </span>}
         {interim ? (
           <span className="interim">{interim}</span>
         ) : (
           outcome?.kind === 'graded' && <Graded result={outcome.result} />
         )}
         {!active && outcome?.kind === 'nothing' && <span className="muted">{outcome.message}</span>}
-      </div>
-      <MicPicker mic={mic} />
+      </p>
     </div>
   )
 }

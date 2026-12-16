@@ -1,8 +1,18 @@
 import { useEffect, useRef } from 'react'
 
 /** Live input-level bar for a mic stream. Updates the DOM directly to avoid re-rendering. */
-export default function MicMeter({ stream }: { stream: MediaStream | null }) {
-  const barRef = useRef<HTMLDivElement>(null)
+export default function MicMeter({
+  stream,
+  kind = 'bar',
+}: {
+  stream: MediaStream | null
+  /** 'bar': a level bar; 'dot': a small dot that brightens and grows with the level. */
+  kind?: 'bar' | 'dot'
+}) {
+  const barRef = useRef<HTMLElement | null>(null)
+  const setBar = (el: HTMLElement | null) => {
+    barRef.current = el
+  }
 
   useEffect(() => {
     const bar = barRef.current
@@ -21,21 +31,22 @@ export default function MicMeter({ stream }: { stream: MediaStream | null }) {
       // Map roughly -60 dB..0 dB onto 0..100%.
       const db = 20 * Math.log10(rms || 1e-6)
       const pct = Math.max(0, Math.min(100, ((db + 60) / 60) * 100))
-      bar.style.width = `${pct}%`
+      bar.style.setProperty('--level', String(pct / 100))
       bar.dataset.loud = pct > 55 ? 'yes' : 'no'
       frame = requestAnimationFrame(tick)
     }
     tick()
     return () => {
       cancelAnimationFrame(frame)
-      bar.style.width = '0%'
+      bar.style.setProperty('--level', '0')
       void ctx.close()
     }
   }, [stream])
 
+  if (kind === 'dot') return <span ref={setBar} className="meter-dot" aria-hidden="true" />
   return (
     <div className="meter" aria-label="Microphone level">
-      <div ref={barRef} className="meter-bar" />
+      <div ref={setBar} className="meter-bar" />
     </div>
   )
 }

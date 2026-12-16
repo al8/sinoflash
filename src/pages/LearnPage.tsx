@@ -233,65 +233,21 @@ export default function LearnPage() {
             )}
           </div>
 
-          <div className="row learn-controls">
-            <button onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous card">
-              ⏮
-            </button>
-            <button onClick={() => play()} disabled={playing} aria-label="Play">
+          <div className="card-actions">
+            <button onClick={() => play()} disabled={playing}>
               🔊 Play
             </button>
-            <button onClick={() => play(true)} disabled={playing} aria-label="Play slowly">
+            <button onClick={() => play(true)} disabled={playing}>
               🐢 Slow
-            </button>
-            <button
-              onClick={() => go(at + 1)}
-              disabled={at >= deck.length - 1}
-              aria-label="Next card"
-            >
-              ⏭
-            </button>
-            <span className="spacer" />
-            <button
-              className={`chip toggle ${shuffle ? 'on' : ''}`}
-              aria-pressed={shuffle}
-              onClick={() => {
-                stopAuto()
-                if (!shuffle) setSeed(newSeed())
-                setShuffle(!shuffle)
-                show(0)
-              }}
-            >
-              🔀 Shuffle
-            </button>
-            <button
-              className={`chip toggle ${looping ? 'on' : ''}`}
-              aria-pressed={looping}
-              title="Auto-play starts over at the end (reshuffled if shuffle is on)"
-              onClick={() => {
-                loopRef.current = !looping // a running auto-play sees it at the end
-                setLooping(!looping)
-              }}
-            >
-              🔁 Loop
-            </button>
-            <button className={playing ? '' : 'primary'} onClick={toggleAuto}>
-              {playing ? '⏸ Stop' : '▶ Auto-play'}
             </button>
           </div>
 
-          {playing && (
-            <p className="muted small">
+          {playing ? (
+            <p className="muted small status-line">
               Auto-play: Chinese, meaning, Chinese, then the next card
               {looping ? ', round and round' : ''}. The mic is off.
             </p>
-          )}
-          {auto === 'ended' && (
-            <p className="muted small" role="status">
-              Reached the end. Turn on 🔁 Loop to keep going round.
-            </p>
-          )}
-
-          {!playing && (
+          ) : (
             <PronunciationTester
               key={card.id}
               card={card}
@@ -300,6 +256,60 @@ export default function LearnPage() {
               onResult={setTried}
             />
           )}
+          {auto === 'ended' && (
+            <p className="muted small status-line" role="status">
+              Reached the end. Turn on 🔁 Loop to keep going round.
+            </p>
+          )}
+
+          {/* Pinned to the bottom of the screen, within thumb reach on a phone. */}
+          <div className="transport" role="toolbar" aria-label="Cards">
+            <button
+              className={`toggle ${shuffle ? 'on' : ''}`}
+              aria-pressed={shuffle}
+              onClick={() => {
+                stopAuto()
+                if (!shuffle) setSeed(newSeed())
+                setShuffle(!shuffle)
+                show(0)
+              }}
+            >
+              <span aria-hidden="true">🔀</span>
+              Shuffle
+            </button>
+            <button onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous card">
+              <span aria-hidden="true">‹</span>
+              Prev
+            </button>
+            <button
+              className={`main ${playing ? 'on' : ''}`}
+              onClick={toggleAuto}
+              aria-label={playing ? 'Stop auto-play' : 'Auto-play'}
+            >
+              <span aria-hidden="true">{playing ? '⏸' : '▶'}</span>
+              {playing ? 'Stop' : 'Auto-play'}
+            </button>
+            <button
+              onClick={() => go(at + 1)}
+              disabled={at >= deck.length - 1}
+              aria-label="Next card"
+            >
+              <span aria-hidden="true">›</span>
+              Next
+            </button>
+            <button
+              className={`toggle ${looping ? 'on' : ''}`}
+              aria-pressed={looping}
+              title="Auto-play starts over at the end (reshuffled if shuffle is on)"
+              onClick={() => {
+                loopRef.current = !looping // a running auto-play sees it at the end
+                setLooping(!looping)
+              }}
+            >
+              <span aria-hidden="true">🔁</span>
+              Loop
+            </button>
+          </div>
 
           <p className="muted small keys">
             Keys: <kbd>Space</kbd> auto-play · <kbd>Enter</kbd> show/hide · <kbd>←</kbd>{' '}

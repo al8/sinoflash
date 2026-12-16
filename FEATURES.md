@@ -51,6 +51,10 @@ Say each card. All that's scored is **how many were correct and how many skipped
 
 A separate, untracked mode for studying cards. **Nothing is recorded.**
 
+**Layout (phone-first)**: the card; right under it the card actions (🔊 Play, 🐢 Slow, a wide 🎤 Say it with the mic chip) and the result line; and a **transport bar** with 🔀 Shuffle · ‹ Prev · a big round ▶ Auto-play · Next › · 🔁 Loop. Buttons show an icon with a short word. On a phone the bar is pinned to the bottom of the screen within thumb reach; on a wider screen it sits under the card actions. The drill follows the same pattern.
+
+- **Mic chip** next to Say it: the current input with a live level dot. Tapping it opens the list of inputs and a level meter (the choice is saved app-wide).
+
 - Browse cards from the same filters as the drill (tag, text search; past results arrive with Stats in CP7), one at a time, in the order they were added: **previous / next**, plus **shuffle**.
 - **Hanzi first, tap to reveal**: each card opens showing only the hanzi; tap (or Enter) reveals the **pinyin** (for the selected variant) and **English meaning**.
 - **Pronunciation playback**: play/replay, with a slower option (0.5× the read-aloud speed).
