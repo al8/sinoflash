@@ -112,7 +112,9 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Strict**: tones must match the selected variant's reading.
   - Every syllable must match; punctuation and spaces are ignored.
   - **I said it right** (result `correct-manual`) is the safety net for misrecognitions, especially single syllables.
-- **TTS (Say in the drill, playback in Learn mode)**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
+- **TTS (Say in the drill, playback in Learn mode, Hear it in the Library)**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
+  - **The voice is always picked explicitly** (`src/speech/voices.ts`). Given only a language, Chrome uses the first voice it lists, which on macOS is "Eddy", one of Apple's lower-quality voices.
+  - Order: your Settings choice, then Meijia (zh-TW) / Tingting (zh-CN) / Samantha (English). Enhanced/Premium downloads rank higher; Eddy, Flo, Grandma and the rest of that set are avoided.
 
 ## 6. Results and stats
 

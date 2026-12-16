@@ -1,0 +1,60 @@
+import { useEffect, useState } from 'react'
+
+/**
+ * Picking a voice. If only `lang` is given, Chrome uses the first voice it lists for that
+ * language; on macOS that's "Eddy", one of the lower-quality Apple voices. So always pick
+ * explicitly.
+ */
+
+/** Preferred voices by language (best first). Enhanced/Premium versions rank higher still. */
+const PREFERRED: Record<string, string[]> = {
+  'zh-TW': ['Meijia'],
+  'zh-CN': ['Tingting', 'Lili', 'Lilian'],
+  'zh-HK': ['Sinji'],
+  en: ['Samantha', 'Ava', 'Allison', 'Alex', 'Daniel', 'Karen', 'Moira'],
+}
+
+/** Apple's lower-quality voice set, which exists for most languages: avoid unless nothing else. */
+const LOW_QUALITY =
+  /^(Eddy|Flo|Grandma|Grandpa|Reed|Rocko|Sandy|Shelley|Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Good News|Jester|Junior|Organ|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred|Kathy|Ralph)\b/
+
+const norm = (lang: string) => lang.replace('_', '-')
+const matchesLang = (v: SpeechSynthesisVoice, lang: string) =>
+  lang.length === 2 ? norm(v.lang).startsWith(lang + '-') || v.lang === lang : norm(v.lang) === lang
+
+function score(v: SpeechSynthesisVoice, lang: string): number {
+  const prefs = PREFERRED[lang] ?? PREFERRED[lang.slice(0, 2)] ?? []
+  const rank = prefs.findIndex((p) => v.name.startsWith(p))
+  let s = 0
+  if (rank >= 0) s += 100 - rank
+  if (/\((Premium|Enhanced)\)/.test(v.name)) s += 50
+  if (LOW_QUALITY.test(v.name)) s -= 200
+  if (v.localService) s += 5 // offline, and no network delay
+  return s
+}
+
+/** Best voice for a language, or the user's choice (voiceURI) when it's available. */
+export function pickVoice(
+  voices: SpeechSynthesisVoice[],
+  lang: string,
+  voiceURI = '',
+): SpeechSynthesisVoice | undefined {
+  const chosen = voiceURI && voices.find((v) => v.voiceURI === voiceURI)
+  if (chosen) return chosen
+  const candidates = voices.filter((v) => matchesLang(v, lang))
+  return candidates.sort((a, b) => score(b, lang) - score(a, lang))[0]
+}
+
+/** All voices (they load asynchronously; updates when they arrive or change). */
+export function useVoices(): SpeechSynthesisVoice[] {
+  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() =>
+    typeof speechSynthesis === 'undefined' ? [] : speechSynthesis.getVoices(),
+  )
+  useEffect(() => {
+    if (typeof speechSynthesis === 'undefined') return
+    const load = () => setVoices(speechSynthesis.getVoices())
+    speechSynthesis.addEventListener('voiceschanged', load)
+    return () => speechSynthesis.removeEventListener('voiceschanged', load)
+  }, [])
+  return voices
+}

@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { toPinyinSyllables, toSimplified, toTraditional } from '../lib/chinese.ts'
 import MicMeter from '../speech/MicMeter.tsx'
 import { speak as speakText } from '../speech/tts.ts'
+import { pickVoice, useVoices } from '../speech/voices.ts'
 import { useMic } from '../speech/useMic.ts'
 
 type Variant = 'zh-TW' | 'zh-CN'
@@ -72,8 +73,6 @@ function matchIndex(target: Sample, alternatives: Alt[]): number {
   )
 }
 
-const PREFERRED_VOICE: Record<Variant, string> = { 'zh-TW': 'Meijia', 'zh-CN': 'Tingting' }
-
 const RecognitionCtor =
   typeof window !== 'undefined'
     ? (window.SpeechRecognition ?? window.webkitSpeechRecognition)
@@ -90,7 +89,6 @@ export default function SpeechTestPage() {
   const [interim, setInterim] = useState('')
   const [runs, setRuns] = useState<Run[]>([])
   const [log, setLog] = useState<string[]>([])
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([])
   const [voiceURI, setVoiceURI] = useState('')
   const [ttsText, setTtsText] = useState('你好，我們明天見')
   const [rate, setRate] = useState(0.9)
@@ -174,22 +172,10 @@ export default function SpeechTestPage() {
   const addLog = (msg: string) =>
     setLog((l) => [`${new Date().toISOString().slice(11, 23)}  ${msg}`, ...l].slice(0, 60))
 
-  // TTS voices load asynchronously in most browsers.
-  useEffect(() => {
-    if (!('speechSynthesis' in window)) return
-    const load = () =>
-      setVoices(speechSynthesis.getVoices().filter((v) => v.lang.toLowerCase().startsWith('zh')))
-    load()
-    speechSynthesis.addEventListener('voiceschanged', load)
-    return () => speechSynthesis.removeEventListener('voiceschanged', load)
-  }, [])
-
-  // Default voice for the variant: preferred macOS voice, then same locale, then any zh.
-  // An explicit pick (voiceURI) wins; switching variant resets to the default.
-  const defaultVoice =
-    voices.find((v) => v.name.includes(PREFERRED_VOICE[variant])) ??
-    voices.find((v) => v.lang.replace('_', '-') === variant) ??
-    voices[0]
+  // Same voice choice as the rest of the app (src/speech/voices.ts); the picker overrides it.
+  const allVoices = useVoices()
+  const voices = allVoices.filter((v) => v.lang.toLowerCase().startsWith('zh'))
+  const defaultVoice = pickVoice(allVoices, variant)
   const selectedURI = voiceURI || defaultVoice?.voiceURI || ''
 
   useEffect(() => () => recRef.current?.abort(), [])
