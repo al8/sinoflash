@@ -12,7 +12,7 @@ Say each card. All that's scored is **how many were correct and how many skipped
 
 - **Start a session from a filter**: by tag, text search, or past results (e.g. "correct < 60%", "not seen in 7 days").
   - Session options: order (random / weakest first) and length.
-- **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, side by side; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card ends.
+- **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, shown as `简 / 繁`; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card ends.
 - **Mic is ready before the card appears**: recognition for the next card (with its word boosted) starts first, and the card is revealed only once the mic is capturing audio. There's no listening delay eating into your time.
 - **Auto-listen**: if what's heard is wrong, the app shows what it heard and listens again. If Chrome stops on silence, listening restarts automatically until the card ends. Spacebar or tap re-listens. There's no limit on tries.
 - **The mic pauses while audio plays**, so the app never hears its own voice as your answer.
@@ -20,12 +20,12 @@ Say each card. All that's scored is **how many were correct and how many skipped
 - **Mic picker** (in Settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
 - **Each card ends with exactly one result:**
 
-  | Result | When |
-  |---|---|
-  | `correct-fast` | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
-  | `correct` | Said correctly eventually: after wrong tries, or more slowly |
-  | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try |
-  | `skip` | You pressed **Skip** or **Say** |
+  | Result           | When                                                                                                                                                                                                  |
+  | ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `correct-fast`   | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
+  | `correct`        | Said correctly eventually: after wrong tries, or more slowly                                                                                                                                          |
+  | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try                                                                                            |
+  | `skip`           | You pressed **Skip** or **Say**                                                                                                                                                                       |
 
 - **Moving on is immediate**: a correct result, **I said it right** or **Skip** goes straight to the next card, which appears with the mic already listening.
 - **Say** (the only assist; the card counts as `skip`):
@@ -70,8 +70,11 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **Card fields**: simplified, traditional, pinyin (Mainland), pinyin (Taiwan, if different), English meaning, notes, tags.
 - **Card length**: single characters, words, and short phrases (up to ~8 characters).
 - **Tags** (e.g. `HSK1`, `food`, `lesson-3`). Filter by tag, text, and performance, and start a drill from the current filter.
+- **List**: each row shows the hanzi, pinyin (for the selected variant), meaning and tags, newest first. Click a row to edit it.
+  - A 🔊 **hear it** button next to the hanzi plays the word without opening the card. It appears on hover or keyboard focus, and is always shown on touch screens.
+  - A meaning too long for the row is cut off with "…"; hover shows all of it.
 - **Adding words** (the library starts empty):
-  - **Add form**: type a word in either script. Simplified, Traditional, pinyin, and meaning fill in automatically from the bundled dictionary. The meaning is the first 3 senses, without CC-CEDICT's "(bound form)" notes, so it fits on a card and is quick to read aloud. Every field stays editable. Words with several readings (e.g. 行 xíng / háng) show a picker. Words not in the dictionary fall back to automatic script conversion and pinyin, and you type the meaning.
+  - **Add form**: type a word in either script. Simplified, Traditional, pinyin, and meaning fill in automatically from the bundled dictionary. The meaning is kept short so it fits on a card and is quick to read aloud: CC-CEDICT's notes in brackets are dropped, and senses stop at about 30 characters (at least 1, at most 3). Every field stays editable. Words with several readings (e.g. 行 xíng / háng) show a picker. Words not in the dictionary fall back to automatic script conversion and pinyin, and you type the meaning.
   - **Bulk paste / CSV import**: one entry per line, either `hanzi` alone or `hanzi, meaning, tag1;tag2` (comma or tab separated). Missing fields fill in from the dictionary. A preview table lets you fix rows before saving; duplicates and unknown words are flagged. An optional field applies tags to every row.
 
 ## 4. Bundled dictionary
@@ -101,10 +104,10 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - On-device results always report confidence 1.00, so the matcher ignores confidence.
   - **CP1 test results (Mac, Chrome 159, zh-TW):**
 
-    | Setup | Words and phrases | 行 *xíng* alone |
-    |---|---|---|
-    | Cloud, no boost | all correct | 0 of 7 (returned nothing) |
-    | On-device + boost | all correct, except 行不行 once heard as 請不行 | 2 of 2 ✓ |
+    | Setup             | Words and phrases                               | 行 _xíng_ alone           |
+    | ----------------- | ----------------------------------------------- | ------------------------- |
+    | Cloud, no boost   | all correct                                     | 0 of 7 (returned nothing) |
+    | On-device + boost | all correct, except 行不行 once heard as 請不行 | 2 of 2 ✓                  |
 
     Loopback with the Mac's own voice (cloud): 行 → 醒 (wrong tone), 是 → 戲. So single syllables are unreliable without boosting.
 - **Matching**: recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin syllables** instead: the recognized text is converted with `pinyin-pro` after Simplified/Traditional normalization with `opencc-js`.
@@ -147,7 +150,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
   - recognition options,
   - samples with pinyin and ✓/✗,
   - timings and event log.
-  It doesn't appear in the main navigation.
+    It doesn't appear in the main navigation.
 - **About**: app version, and CC-CEDICT attribution and licence.
 
 ## 8. Storage (local, no hosted database)
@@ -163,7 +166,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
 
 - `npm run dev` serves the app at `http://localhost:5173`. Browsers treat `localhost` as secure, so the mic, IndexedDB, and PWA features all work without certificates.
 - Browsers: Chrome or Safari on macOS. Firefox has no speech recognition. Chrome's recognizer sends audio to Google, so it needs internet.
-- Optional phone test on the same Wi-Fi: `vite --host` with `@vitejs/plugin-basic-ssl`, because the phone needs HTTPS for mic access.
+- Optional phone test on the same Wi-Fi: `npm run dev:lan` (`vite --host` with `@vitejs/plugin-basic-ssl`), because the phone needs HTTPS for mic access.
 
 ## 10. Data model
 

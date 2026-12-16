@@ -44,7 +44,7 @@ The Library's add form and bulk import use this dictionary to fill in pinyin, th
 | `traditional`, `simplified` | Both forms, even when identical.                                                                                                                                                                                                                                                                             |
 | `pinyin`                    | Mainland reading with tone marks, one space between syllables. Converted from CC-CEDICT's numbered pinyin (`la1 ji1`) by `src/lib/pinyinNumbers.ts`.                                                                                                                                                         |
 | `pinyinTW`                  | The Taiwan reading of the **whole word** when it differs, from a standalone CC-CEDICT sense `Taiwan pr. [..]`; otherwise `""`. A Taiwan note inside one sense only (行: "behavior; conduct (Taiwan pr. [xìng])") applies to that sense alone, so it stays in the meaning text and isn't used as the reading. |
-| `meaning`                   | English senses joined with `"; "`. Pinyin in brackets inside senses is converted to tone marks too.                                                                                                                                                                                                          |
+| `meaning`                   | English senses joined with `"; "`, in full. Pinyin in brackets inside senses is converted to tone marks too. The app shortens this when it fills in a card (`shortMeaning` in `src/lib/cardDraft.ts`).                                                                                                       |
 | `hsk`                       | HSK 3.0 level: 1–6, 7 for levels 7–9, or 0 if not an HSK word.                                                                                                                                                                                                                                               |
 
 Entries are sorted by simplified form. When a word has several readings (行 xíng / háng), the HSK reading comes first, then the reading with more senses as a rough measure of frequency. The add form shows them in that order in its reading picker.
@@ -57,7 +57,7 @@ curl -L -o scripts/data/cedict.zip https://www.mdbg.net/chinese/export/cedict/ce
 unzip -o scripts/data/cedict.zip -d scripts/data
 curl -L -o scripts/data/hsk-complete.min.json \
   https://raw.githubusercontent.com/drkameleon/complete-hsk-vocabulary/main/complete.min.json
-node scripts/build-dictionary.ts
+node scripts/build-dictionary.ts   # Node 23.6+ (runs TypeScript directly)
 npm test   # src/lib/dictionary.test.ts checks known entries
 ```
 

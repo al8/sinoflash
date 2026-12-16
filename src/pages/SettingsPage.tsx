@@ -2,6 +2,7 @@ import { Link } from 'react-router'
 
 const COMING: [string, string, string][] = [
   ['Speech', 'Variant, on-device model, boost, microphone, tones, voice', 'CP4'],
+  ['Learn', 'Auto-play pause length, English voice', 'CP5'],
   ['Display', 'Simplified / Traditional / Both', 'CP6'],
   ['Drill', 'Fast threshold, default session length and order', 'CP6'],
   ['Data', 'Backup export/import, storage status', 'CP8'],

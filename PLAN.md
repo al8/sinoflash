@@ -3,6 +3,7 @@
 The features are described in [FEATURES.md](FEATURES.md). Here is the order they get built in.
 
 **Every checkpoint ends with:**
+
 1. `npm test` passing,
 2. a manual check in Chrome at `http://localhost:5173`,
 3. a git commit,
@@ -10,16 +11,22 @@ The features are described in [FEATURES.md](FEATURES.md). Here is the order they
 
 Mark each checkpoint `[x]` when it is done.
 
+## Where things stand
+
+- **Now:** CP3 (Library) is built and in review. Changes from the review so far are listed under CP3.
+- **Next:** CP4 (Speech and matching), once you approve CP3.
+- Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
+
 ## Checkpoints
 
 - [x] **CP0: Docs and repo**
-  Git repo, `.gitignore`, `FEATURES.md`, `PLAN.md`.
+      Git repo, `.gitignore`, `FEATURES.md`, `PLAN.md`.
 
 - [x] **CP1: Scaffold and speech test** — built; **go/no-go on the PWA pending your device tests**
   - Vite + React + TypeScript on a fixed port (`5173`, `strictPort`), `vite-plugin-pwa`, Vitest, oxlint (the Vite template's default linter, used instead of ESLint) + Prettier.
   - App shell with Drill / Library / Stats pages.
   - `/settings/speech-test` page (kept as a permanent diagnostics tool, opened from Settings): recognize zh-TW / zh-CN; show the transcript, the alternative guesses, and their pinyin; play TTS; event log and latency.
-  - Check results in Chrome and Safari on the Mac, and on the iPhone over the local network (`npm run dev:lan`).
+  - Check results in Chrome and Safari on the Mac, and on the iPhone over the local network (`npm run dev:lan`). _Done in Chrome only; Safari and the iPhone are still to test._
   - **Go/no-go on the PWA platform before continuing.**
   - Added during testing:
     - samples with pinyin and meanings, ✓/✗ against the target,
@@ -42,18 +49,23 @@ Mark each checkpoint `[x]` when it is done.
   - 50 tests (DB via fake-indexeddb, real dictionary lookups, pinyin conversion).
   - Changes from the plan:
     - The dictionary is the whole of CC-CEDICT minus proper nouns, not an HSK subset, because the subset missed 你好.
-    - Only whole-word Taiwan readings are used. 行's Taiwan *xìng* applies to one sense only, so it isn't used as the card's reading.
+    - Only whole-word Taiwan readings are used. 行's Taiwan _xìng_ applies to one sense only, so it isn't used as the card's reading.
 
 - [x] **CP3: Library and adding words** — built; **awaiting your review**
   - Card list with aligned columns (script and variant from settings), search (hanzi, toneless pinyin incl. Taiwan, meaning), tag filter chips with counts, empty state.
-  - Add/edit form: type either script → dictionary fills simplified, traditional, pinyin, Taiwan pinyin and meaning (first 3 senses); a picker for multiple readings (行 xíng / háng); fallback to OpenCC + pinyin-pro for phrases not in the dictionary; duplicate warning; tags with suggestions; notes; 🔊 hear it; Save & add another (Enter); delete with Undo.
+  - Add/edit form: type either script → dictionary fills simplified, traditional, pinyin, Taiwan pinyin and a short meaning; a picker for multiple readings (行 xíng / háng); fallback to OpenCC + pinyin-pro for phrases not in the dictionary; duplicate warning; tags with suggestions; notes; 🔊 hear it; Save & add another (Enter); delete with Undo.
   - Bulk import: paste lines or CSV/TSV (`hanzi, meaning, tag1;tag2`), "tags for every word", preview table with editable pinyin/meaning, reading picker, flags for already-in-library / repeated / not-in-dictionary / no meaning.
   - Dictionary chunk is cached on first use (too big to precache); JSON parsed via `JSON.parse` for speed.
+  - Changes from the review:
+    - TTS voices are picked explicitly everywhere (`src/speech/voices.ts`, `useSpeakCard`): Chrome's default for zh-TW was the low-quality "Eddy". Pulled forward from CP4.
+    - 🔊 hear-it button next to the hanzi in each list row: shown on hover or keyboard focus, always shown on touch screens; plays without opening the card.
+    - Both scripts shown as `简 / 繁` (slash instead of a dot).
+    - Shorter auto-filled meanings (`shortMeaning`): CC-CEDICT's notes in brackets are dropped, and senses stop at about 30 characters (at least 1, at most 3). Existing cards were re-shortened once. In the list, a meaning too long for the row is cut off with "…" and shown in full on hover.
 
 - [ ] **CP4: Speech and matching**
   - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence. Supports the chosen mic (`start(track)`), target-phrase boosting, and on-device mode where available (with model download + progress in settings). Reuses `useMic`, `MicMeter` and `tts.ts` from CP1.
   - Pinyin matcher: lenient/strict tones, Simplified/Traditional agnostic, accepts both Taiwan and Mainland readings in lenient mode, ignores punctuation. Thorough unit tests.
-  - Voice selection: Meijia / Tingting, or the best available voice for the variant.
+  - Voice selection: ~~Meijia / Tingting, or the best available voice for the variant~~ done in CP3 (`src/speech/voices.ts`); CP4 adds the picker to Settings.
   - Settings → Speech: variant, on-device model status/download, boost, mic picker + meter, tones, voice + speed.
 
 - [ ] **CP5: Learn mode** (untracked)
