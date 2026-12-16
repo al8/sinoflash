@@ -83,13 +83,16 @@ Mark each checkpoint `[x]` when it is done.
   - `TagFilter` shared with the Library.
 
 - [ ] **CP6: Drill**
-  - Build a session from a filter, with order and length options.
-  - Card display (Simplified / Traditional / Both). Recognition for the next card starts first; the card appears once the mic is capturing.
-  - Auto-listen with unlimited retries; restarts after silence; spacebar or tap to re-listen; mic paused while audio plays. Mic indicator, **live level meter**, mic picker in settings.
-  - One result per card: `correct-fast` (first try, clean — no forgiven false start — correct result within 3 s of the card appearing), `correct`, `correct-manual` (**I said it right**, after the first try), `incorrect-partial` (**Skip** or **Say** after a try with some characters right), `skip` (**Skip** or **Say** otherwise). Wrong tries show the right characters in green bold; wrong ones unchanged.
+  - Build a session from a filter, with order (random / card-number order; weakest first in CP7) and length options.
+  - Card display (Simplified / Traditional / Both). The card appears at once; its clock (and the correct-fast window) starts when the mic is capturing, with a draining fast-window bar.
+  - Continuous listening (reuse `PronunciationTester`), unlimited retries, mic paused while audio plays. Pulsing dot + mic chip. Wake Lock during a session.
+  - Voice commands: "next", "skip", 不知道 → Skip (unless it's the card); "previous" ignored.
+  - Keys: Space pause/resume, ← back, → forward/Resume; result actions are buttons only.
+  - **Layout: to be sketched by you before CP6 starts.**
+  - One result per card: `correct-fast` (first try, clean — no forgiven false start — correct result within 3 s of the mic capturing), `correct`, `correct-manual` (**I said it right**, after the first try), `incorrect-partial` (**Skip** or **Say** after a try with some characters right), `skip` (**Skip** or **Say** otherwise). Wrong tries show the right characters in green bold; wrong ones unchanged.
   - Correct, I said it right, and Skip move to the next card immediately.
-  - **Say**: pause drill + timer, play/replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
-  - **Back / Next review**: Back pauses drill + timer and steps through earlier cards, each opening automatically in the Say view (pinyin, meaning, replay, practice; no auto-play, which happens only when Say is pressed) plus its result; Next steps forward through finished cards and becomes **Resume** when the next card is the unfinished one. The unfinished card stays hidden while reviewing.
+  - **Say**: pause drill + timer, play + Slow replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
+  - **Back / Next review** (‹ › on the card's edges + swipe, as in Learn; the live card has only Back): Back pauses drill + timer and steps through earlier cards, each opening automatically in the Say view (pinyin, meaning, replay, practice; no auto-play, which happens only when Say is pressed) plus its result; Next steps forward through finished cards and becomes **Resume** when the next card is the unfinished one. The unfinished card stays hidden while reviewing.
   - **Pause**: stop mic + timer and hide the current (unanswered) card's word until resume. Paused time never counts.
   - Settings → Display (script) and Drill (fast threshold, default session length/order).
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary.

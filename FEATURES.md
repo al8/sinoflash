@@ -11,30 +11,35 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
 Say each card. All that's scored is **how many were correct and how many skipped, out of the total**.
 
 - **Start a session from a filter**: by tag, text search, or past results (e.g. "correct < 60%", "not seen in 7 days").
-  - Session options: order (random / weakest first) and length.
+  - Session options: order (**random**, the default, or **card-number order**; weakest first comes with Stats in CP7) and length.
 - **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, shown as `简 / 繁`; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card ends.
-- **Mic is ready before the card appears**: recognition for the next card (with its word boosted) starts first, and the card is revealed only once the mic is capturing audio. There's no listening delay eating into your time.
-- **Auto-listen**: if what's heard is wrong, the app shows what it heard and listens again. For a card of two or more characters it also shows **which characters were right**: they turn green and bold, while wrong ones stay unchanged (same tone rules), so you can fix just the part that was wrong. If Chrome stops on silence, listening restarts automatically until the card ends. Spacebar or tap re-listens. There's no limit on tries.
+- **The card appears at once; the clock waits for the mic**: Chrome must fully stop one recognizer before the next can start (about 0.3–1.5 s), so a new card shows straight away with a small "getting the mic ready" dot, and the card's time (and the `correct-fast` window) starts only once the mic is capturing. No blank gap between cards, and no listening delay eating into your time.
+- **Fast-window bar**: a thin bar under the card drains over the `correct-fast` window (3 s) once the mic is capturing, then disappears.
+- **Auto-listen**: if what's heard is wrong, the app shows what it heard and listens again. For a card of two or more characters it also shows **which characters were right**: they turn green and bold, while wrong ones stay unchanged (same tone rules), so you can fix just the part that was wrong. Listening is continuous: it keeps listening and grading every try until the card ends (restarting after silence, as in Learn), so there's no re-listen button. If Chrome shows what it heard but ends without a final answer, that text is graded. There's no limit on tries.
 - **The mic pauses while audio plays**, so the app never hears its own voice as your answer.
-- **Mic indicator and live level meter** are always visible, so you can see the mic is picking you up.
-- **Mic picker** (in Settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
+- **Mic indicator and live level meter** are always visible, so you can see the mic is picking you up: the pulsing listening dot and the **mic chip** (current input, level dot, input list), as in Learn.
+- **Mic picker** (mic chip, and in Settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
+- **Voice commands**: saying **"next"**, **"skip"** or **不知道** (also 不知, 我不知道) counts as **Skip** (or `incorrect-partial` after a partly right try), unless that word is the card itself. "previous" is ignored in the drill; reviewing is by hand only.
+- **Keys**: **Space** pauses / resumes, **←** goes back to review earlier cards, **→** steps forward in review (and Resumes from the last one). Skip, Say and I said it right are buttons only, so a stray key never records a result.
+- The screen is kept awake during a session.
 - **Each card ends with exactly one result:**
 
-  | Result              | When                                                                                                                                                                                                                                        |
-  | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `correct-fast`      | Said correctly and cleanly (no forgiven false start) on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
-  | `correct`           | Said correctly eventually: after wrong tries, more slowly, or after a false start                                                                                                                                                           |
-  | `correct-manual`    | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try                                                                                                                                  |
-  | `incorrect-partial` | You pressed **Skip** or **Say** after a try that got **some characters right** (but never the whole card). Counts as skipped                                                                                                                |
-  | `skip`              | You pressed **Skip** or **Say**, and no try got any character right                                                                                                                                                                         |
+  | Result              | When                                                                                                                                                                                                                                       |
+  | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+  | `correct-fast`      | Said correctly and cleanly (no forgiven false start) on the **first try**, with the correct result arriving within **3 seconds** of the mic capturing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
+  | `correct`           | Said correctly eventually: after wrong tries, more slowly, or after a false start                                                                                                                                                          |
+  | `correct-manual`    | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try                                                                                                                                 |
+  | `incorrect-partial` | You pressed **Skip** or **Say** after a try that got **some characters right** (but never the whole card). Counts as skipped                                                                                                               |
+  | `skip`              | You pressed **Skip** or **Say**, and no try got any character right                                                                                                                                                                        |
 
-- **Moving on is immediate**: a correct result, **I said it right** or **Skip** goes straight to the next card, which appears with the mic already listening.
+- **Moving on is immediate**: a correct result, **I said it right** or **Skip** goes straight to the next card (no confirmation pause, unlike Learn's auto-advance). Its pinyin and meaning can be seen later by reviewing with Back.
 - **Say** (the only assist; the card counts as `skip`, or `incorrect-partial` if an earlier try was partly right):
   - **pauses the drill and its timer**,
-  - plays the word (with replay) and reveals pinyin and meaning,
+  - plays the word and reveals pinyin and meaning, with 🔊 Play and 🐢 Slow (0.5×) to replay, as in Learn,
   - lets you **practice repeating it** with feedback (✓/✗ and what was heard), unscored, as often as you like,
   - **Resume** goes to the next card. You can also step **Back** through earlier cards from here.
-- **Reviewing earlier cards — Back (⏮) / Next (⏭)**:
+- **Reviewing earlier cards — ‹ Back / Next ›** on the card's edges, as in Learn (or swipe right for Back):
+  - On the live, unanswered card there is **only Back**: no Next on the edge, and swiping left does nothing. Skipping is only ever the Skip button (or a voice command), so a stray swipe never records a result.
   - **Back** pauses the drill and its timer and shows the previous card. Keep pressing Back to go further back through the session.
   - **Finished cards automatically open in the Say view**: pinyin, meaning, a replay button, and practice with feedback are all shown. Nothing plays automatically; audio only plays on its own when you press **Say**. The card's result is shown too.
   - **Next** steps forward through cards you've already finished.
