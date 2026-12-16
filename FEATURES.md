@@ -1,0 +1,100 @@
+# SinoFlash — V1 Features
+
+SinoFlash is a speaking-practice flashcard app for Mandarin. It shows a character or phrase, listens to you say it, and checks your answer. It keeps a tagged library of your words and a full history of how well you did on each one.
+
+V1 is a **Progressive Web App (PWA)**: a website that can also be installed like an app. It runs locally on a MacBook at `localhost`, with no cloud hosting and no hosted database.
+
+---
+
+## 1. Drill
+
+- **Start a session from a filter**: by tag, text search, or performance (e.g. "accuracy < 60%", "not seen in 7 days").
+  - Session options: order (random / weakest first) and length.
+- **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, side by side; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card is answered.
+- **Auto-listen**: the mic starts when each card appears and stops after a pause. Spacebar or tap re-listens. A mic on/off indicator is always visible.
+- **Outcomes**:
+  - **Correct** → flip (show pinyin + meaning), then advance to the next card.
+  - **Miss** → show what was heard (hanzi + pinyin), then retry (up to N tries, configurable).
+  - **I said it right** → manually overrides the recognizer. Counts as correct and is saved as `override`, so stats can tell overrides apart from correct answers. Cards that get overridden often point to recognizer weak spots.
+  - **Skip** → saved as `skip`, then next card.
+  - **Say** → plays the phrase aloud (TTS) and saves `assisted`; you then repeat it.
+- **Scoring**: a correct answer on a retry counts as correct in the session score. Stats also track **first-try accuracy** separately.
+- **Live score**: correct / attempted / skipped, plus current streak. End-of-session summary.
+
+## 2. Library
+
+- **Card fields**: simplified, traditional, pinyin (Mainland), pinyin (Taiwan, if different), English meaning, notes, tags.
+- **Card length**: single characters, words, and short phrases (up to ~8 characters).
+- **Tags** (e.g. `HSK1`, `food`, `lesson-3`). Filter by tag, text, and performance, and start a drill from the current filter.
+- **Adding words** (the library starts empty):
+  - **Add form**: type a word in either script. Simplified, Traditional, pinyin, and meaning fill in automatically from the bundled dictionary. Every field stays editable. Words with several readings (e.g. 行 xíng / háng) show a picker. Words not in the dictionary fall back to automatic script conversion and pinyin, and you type the meaning.
+  - **Bulk paste / CSV import**: one entry per line, either `hanzi` alone or `hanzi, meaning, tag1;tag2` (comma or tab separated). Missing fields fill in from the dictionary. A preview table lets you fix rows before saving; duplicates and unknown words are flagged. An optional field applies tags to every row.
+
+## 3. Bundled dictionary
+
+- `src/data/dictionary.json` is a subset of **CC-CEDICT**, committed to the repo and bundled with the app, so nothing downloads at runtime. It covers common words, all HSK 3.0 vocabulary, and individual characters: roughly 15–20k entries, about 1–2 MB.
+- `src/data/README.md` documents:
+  - where the data comes from and which version/date,
+  - the licence (**CC BY-SA 4.0**, with attribution also shown in the app's About screen),
+  - which entries were kept and why,
+  - the field format,
+  - how to regenerate the file.
+- `scripts/build-dictionary.ts` regenerates the JSON from a downloaded `cedict_ts.u8`. It also extracts Taiwan pronunciations ("Taiwan pr. […]") into a separate `pinyinTW` field.
+
+## 4. Speech
+
+- **Mandarin variant setting**: **Taiwan (zh-TW, default)** or Mainland (zh-CN). It controls:
+  - the speech recognizer's language,
+  - the TTS voice (Meijia for zh-TW, Tingting for zh-CN, both built into macOS),
+  - the expected reading.
+- **Recognition**: the browser's Web Speech API (Chrome or Safari), behind a `SpeechRecognizer` interface so another engine can replace it later.
+- **Matching**: recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin syllables** instead: the recognized text is converted with `pinyin-pro` after Simplified/Traditional normalization with `opencc-js`.
+  - **Lenient** (default): tones are ignored, and either the Taiwan or the Mainland reading is accepted.
+  - **Strict**: tones must match the selected variant's reading.
+  - Every syllable must match; punctuation and spaces are ignored.
+  - **I said it right** is the safety net for misrecognitions, especially single syllables.
+- **TTS ("Say")**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
+
+## 5. Performance tracking
+
+- **Every try is saved** as an attempt. Each one records:
+  - result (`correct | override | incorrect | skip | assisted`) and try number,
+  - what was heard and the recognizer's alternative guesses, plus the heard pinyin,
+  - response time (latency),
+  - the settings in effect (variant, tone strictness, script shown),
+  - app version and timestamp.
+- **Per card**: attempts, accuracy, first-try accuracy, overrides, skips, "say" uses, last seen, average response time.
+- **Per session**: date, filter, score, duration.
+- **Stats views**: accuracy over time, weakest cards, per-tag accuracy.
+- All metrics are calculated from raw attempts, so scoring rules can change later and old history gets recalculated.
+
+## 6. Storage (local, no hosted database)
+
+- **IndexedDB via Dexie.js**: a real indexed database inside the browser, suitable as the full database for a single user. `localStorage` is not used: it holds only ~5 MB of strings and blocks the page while it reads and writes.
+- Built so a hosted database can be added later: UUID IDs, plus `updatedAt` and a soft-delete marker `deletedAt` on records. The database schema is versioned from day one.
+- Caveats and mitigations:
+  - Data is tied to one browser and one exact address (protocol + host + port), so Chrome ≠ Safari ≠ the phone. The dev server uses a **fixed port** (`5173`, `strictPort`) so the address never changes.
+  - Browsers can delete stored data (Safari most aggressively). The app asks for persistent storage (`navigator.storage.persist()`), and installing it as a PWA also helps.
+  - **Export / Import JSON backup** of the whole library and history, with a reminder when the last backup is getting old.
+
+## 7. Running locally
+
+- `npm run dev` serves the app at `http://localhost:5173`. Browsers treat `localhost` as secure, so the mic, IndexedDB, and PWA features all work without certificates.
+- Browsers: Chrome or Safari on macOS. Firefox has no speech recognition. Chrome's recognizer sends audio to Google, so it needs internet.
+- Optional phone test on the same Wi-Fi: `vite --host` with `@vitejs/plugin-basic-ssl`, because the phone needs HTTPS for mic access.
+
+## 8. Data model
+
+```ts
+Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[],
+          createdAt, updatedAt, deletedAt? }
+Session { id, startedAt, endedAt, filter, settings, score }
+Attempt { id, cardId, sessionId, tryIndex, result, heardText, alternatives[],
+          heardPinyin, latencyMs, settingsSnapshot, appVersion, at }
+```
+
+---
+
+## Later (not V1)
+
+Spaced-repetition scheduling (FSRS), tone scoring with Azure Pronunciation Assessment, cloud hosting and sync, Anki import, stroke-order animation, reverse modes (English → speak Chinese).

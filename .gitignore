@@ -1,0 +1,13 @@
+node_modules/
+dist/
+dev-dist/
+coverage/
+.DS_Store
+*.local
+.env*
+certs/
+*.pem
+# raw CC-CEDICT download (regenerated output in src/data is committed)
+scripts/data/cedict_ts.u8
+scripts/data/*.zip
+scripts/data/*.gz

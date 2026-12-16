@@ -1,0 +1,54 @@
+# SinoFlash — V1 Build Plan
+
+The features are described in [FEATURES.md](FEATURES.md). Here is the order they get built in.
+
+**Every checkpoint ends with:**
+1. `npm test` passing,
+2. a manual check in Chrome at `http://localhost:5173`,
+3. a git commit,
+4. a short report, then a wait for the go-ahead before the next checkpoint.
+
+Mark each checkpoint `[x]` when it is done.
+
+## Checkpoints
+
+- [x] **CP0: Docs and repo**
+  Git repo, `.gitignore`, `FEATURES.md`, `PLAN.md`.
+
+- [ ] **CP1: Scaffold and speech test**
+  - Vite + React + TypeScript on a fixed port (`5173`, `strictPort`), `vite-plugin-pwa`, Vitest, ESLint/Prettier.
+  - App shell with Drill / Library / Stats pages.
+  - Throwaway `/speech-test` page: recognize zh-TW / zh-CN; show the transcript, the alternative guesses, and their pinyin; play TTS.
+  - Check results in Chrome and Safari on the Mac, and on the iPhone over the local network.
+  - **Go/no-go on the PWA platform before continuing.**
+
+- [ ] **CP2: Data layer and dictionary**
+  - Dexie schema (versioned) for Card / Session / Attempt, with UUIDs, `updatedAt`, `deletedAt`; `navigator.storage.persist()`.
+  - `scripts/build-dictionary.ts` → committed `src/data/dictionary.json` + `src/data/README.md` (source, licence, which entries are included, format, how to regenerate), including Taiwan readings (`pinyinTW`).
+  - Dictionary lookup module.
+  - Tests: CRUD, stats calculated from attempts, dictionary lookup.
+
+- [ ] **CP3: Library and adding words**
+  - Card list, search, tag filter.
+  - Add/edit form with dictionary auto-fill, a picker for multiple readings, and fallback to opencc-js + pinyin-pro.
+  - Bulk paste / CSV import with a preview table, duplicate and unknown-word flags, and an "apply tags to all" field.
+
+- [ ] **CP4: Speech and matching**
+  - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence.
+  - Pinyin matcher: lenient/strict tones, Simplified/Traditional agnostic, accepts both Taiwan and Mainland readings in lenient mode, ignores punctuation. Thorough unit tests.
+  - TTS wrapper that picks Meijia / Tingting (or the best available voice for the variant).
+
+- [ ] **CP5: Drill**
+  - Build a session from a filter, with order and length options.
+  - Card display (Simplified / Traditional / Both); auto-listen, with spacebar or tap to re-listen and a mic indicator.
+  - Correct → flip and advance; Miss → show what was heard and retry. Buttons: **I said it right**, **Skip**, **Say**.
+  - Live score and streak, end-of-session summary. Every try is saved with full detail.
+
+- [ ] **CP6: Stats**
+  - Per-card metrics (accuracy, first-try accuracy, overrides, skips, says, last seen, response time).
+  - Per-session history, accuracy-over-time chart, weakest cards, per-tag accuracy.
+  - Performance filters feed the Drill session builder.
+
+- [ ] **CP7: Backup and PWA**
+  - JSON export/import of the full library and history; reminder when the last backup is getting old.
+  - Installable app manifest and service worker; the app shell works offline.
