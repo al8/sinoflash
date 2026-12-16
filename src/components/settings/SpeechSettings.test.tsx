@@ -12,7 +12,7 @@ beforeEach(async () => {
 })
 
 describe('Settings → Speech', () => {
-  it('saves the variant (App → Language) and tones', async () => {
+  it('saves the variant (App → Cards) and tones', async () => {
     render(
       <>
         <LanguageSettings />
