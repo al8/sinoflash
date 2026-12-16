@@ -720,21 +720,15 @@ textarea {
   line-height: 0.9;
   color: var(--fg);
 }
-/* Auto-advance countdown: Next brightens to the accent colour, then moves on. */
+/* Auto-advance countdown: the Next button fills with the accent colour from the bottom
+   up, starting clear, then moves on. */
 .card-nav.next.advancing {
+  background: linear-gradient(var(--accent), var(--accent)) no-repeat bottom / 100% 0%;
   animation: advance-fill 3s linear forwards;
 }
-.card-nav.next.advancing > span {
-  color: inherit;
-}
 @keyframes advance-fill {
-  from {
-    background: transparent;
-    color: var(--muted);
-  }
   to {
-    background: var(--accent);
-    color: var(--on-accent);
+    background-size: 100% 100%;
   }
 }
 .card-nav.show > span {

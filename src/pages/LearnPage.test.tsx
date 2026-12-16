@@ -218,7 +218,6 @@ describe('Learn page', () => {
     it('after a correct answer, counts down on Next, then moves on', async () => {
       renderPage()
       await screen.findByText('你好')
-      fireEvent.click(screen.getByRole('button', { name: /Auto-advance/ }))
       await sayRight()
       expect(screen.getByRole('button', { name: 'Next card' })).toHaveClass('advancing')
       expect(screen.getByText('1 of 2')).toBeInTheDocument()
@@ -228,7 +227,6 @@ describe('Learn page', () => {
     it('any button or key cancels the countdown', async () => {
       renderPage()
       await screen.findByText('你好')
-      fireEvent.click(screen.getByRole('button', { name: /Auto-advance/ }))
       await sayRight()
       const next = screen.getByRole('button', { name: 'Next card' })
       expect(next).toHaveClass('advancing')
@@ -236,9 +234,12 @@ describe('Learn page', () => {
       expect(next).not.toHaveClass('advancing')
     })
 
-    it('is off by default', async () => {
+    it('is on by default, and can be turned off', async () => {
       renderPage()
       await screen.findByText('你好')
+      const toggle = screen.getByRole('button', { name: /Auto-advance/ })
+      expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      fireEvent.click(toggle)
       await sayRight()
       expect(screen.getByRole('button', { name: 'Next card' })).not.toHaveClass('advancing')
     })

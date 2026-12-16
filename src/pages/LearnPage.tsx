@@ -48,7 +48,7 @@ export default function LearnPage() {
   const [tried, setTried] = useState<MatchResult | null>(null)
   const [auto, setAuto] = useState<Auto>('off')
   const [looping, setLooping] = useState(false)
-  const [autoAdvance, setAutoAdvance] = useState(false)
+  const [autoAdvance, setAutoAdvance] = useState(true)
   const [advancing, setAdvancing] = useState<string | null>(null) // card counting down
 
   // In card-number order (1 = oldest, unless renumbered in the Library).
