@@ -57,18 +57,37 @@ describe('Learn page', () => {
     it('moves with the buttons and arrow keys, hiding the answer again', async () => {
       renderPage()
       await screen.findByText('你好')
-      expect(screen.getByRole('button', { name: 'Previous card' })).toBeDisabled()
       fireEvent.click(screen.getByRole('button', { name: 'Show pinyin and meaning' }))
       fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
       expect(screen.getByText('謝謝')).toBeInTheDocument()
       expect(screen.queryByText('thank you')).not.toBeInTheDocument()
       fireEvent.keyDown(document.body, { key: 'ArrowRight' })
       expect(screen.getByText('3 of 3')).toBeInTheDocument()
-      expect(screen.getByRole('button', { name: 'Next card' })).toBeDisabled()
       fireEvent.keyDown(document.body, { key: 'ArrowLeft' })
       expect(screen.getByText('2 of 3')).toBeInTheDocument()
       fireEvent.keyDown(document.body, { key: 'Enter' })
       expect(screen.getByText('thank you')).toBeInTheDocument()
+    })
+
+    it('wraps round: previous from the first card goes to the last, and back', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.click(screen.getByRole('button', { name: 'Previous card' }))
+      expect(screen.getByText('3 of 3')).toBeInTheDocument()
+      expect(screen.getByText('垃圾')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      expect(screen.getByText('1 of 3')).toBeInTheDocument()
+    })
+
+    it('Play and Slow show the pinyin and meaning', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.click(screen.getByRole('button', { name: /Play$/ }))
+      expect(await screen.findByText('nǐ hǎo')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      expect(screen.queryByText('xiè xie')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: /Slow/ }))
+      expect(await screen.findByText('xiè xie')).toBeInTheDocument()
     })
 
     it('filters by tag', async () => {

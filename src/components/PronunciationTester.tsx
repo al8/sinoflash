@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Card, Settings } from '../db/types.ts'
 import { matchAnswer, type MatchResult } from '../lib/match.ts'
+import { type VoiceCommand, voiceCommand } from '../lib/voiceCommands.ts'
 import MicChip from '../speech/MicChip.tsx'
 import { type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
 import { useMic } from '../speech/useMic.ts'
@@ -11,28 +12,36 @@ type Outcome = { kind: 'graded'; result: MatchResult } | { kind: 'nothing'; mess
  * Press to talk: listens and grades every attempt at the card's word until stopped,
  * showing whether it was recognized, what was heard, and which characters were right.
  * When stopped, the last result stays. Unscored. While `disabled` (audio playing) it
- * pauses and resumes afterwards. The parent keys it by card, so a new card starts fresh;
- * unmounting turns the mic off.
+ * pauses and resumes afterwards. With `autoStart` it starts listening on its own; with
+ * `onCommand`, saying "next" / "previous" is passed up instead of graded. The parent keys
+ * it by card, so a new card starts fresh; unmounting turns the mic off.
  */
 export default function PronunciationTester({
   card,
   settings,
   disabled = false,
+  autoStart = false,
   onResult,
+  onCommand,
 }: {
   card: Card
   settings: Settings
   /** e.g. while audio plays: pauses listening and disables the button. */
   disabled?: boolean
+  /** Start listening as soon as it appears. */
+  autoStart?: boolean
   /** The latest graded try (null when cleared), for highlighting the card's characters. */
   onResult?: (result: MatchResult | null) => void
+  /** "next" / "previous" was said (and wasn't the answer itself). */
+  onCommand?: (command: VoiceCommand) => void
 }) {
   const mic = useMic()
-  const [active, setActive] = useState(false)
+  const [active, setActive] = useState(autoStart)
   const [interim, setInterim] = useState('')
   const [outcome, setOutcome] = useState<Outcome>(null)
   const rec = useRef<Listening | null>(null)
-  const activeRef = useRef(false)
+  const activeRef = useRef(autoStart)
+  const alive = useRef(false) // mounted (StrictMode mounts, unmounts and mounts again)
   const disabledRef = useRef(disabled)
   const graded = useRef(false) // anything graded since Say it was pressed
   const restart = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
@@ -48,6 +57,7 @@ export default function PronunciationTester({
   }
 
   function listenOnce() {
+    if (!recognizer.supported) return
     const word = settings.variant === 'zh-TW' ? card.traditional : card.simplified
     rec.current = recognizer.listen(
       {
@@ -59,17 +69,17 @@ export default function PronunciationTester({
       {
         onInterim: setInterim,
         onResult: (o) => {
-          const result = matchAnswer(
-            o.alternatives.map((a) => a.transcript),
-            card,
-            settings,
-          )
+          const heard = o.alternatives.map((a) => a.transcript)
+          const result = matchAnswer(heard, card, settings)
+          const command = !result.correct && onCommand ? voiceCommand(heard) : null
+          if (command) return onCommand?.(command)
           graded.current = true
           setOutcome({ kind: 'graded', result })
           onResult?.(result)
         },
         onEnd: (o) => {
           rec.current = null
+          if (!alive.current) return
           setInterim('')
           if (!activeRef.current) return finish()
           if (o.reason === 'error') return finish(`Recognition error: ${o.error}`)
@@ -98,7 +108,18 @@ export default function PronunciationTester({
     else finish()
   }
 
-  // Pause while audio plays; carry on afterwards.
+  useEffect(() => {
+    alive.current = true
+    return () => {
+      alive.current = false
+      clearTimeout(restart.current)
+      rec.current?.abort()
+      rec.current = null
+    }
+  }, [])
+
+  // Pause while audio plays; carry on afterwards. Also starts listening on mount when active
+  // (autoStart).
   useEffect(() => {
     disabledRef.current = disabled
     if (!activeRef.current) return
@@ -109,15 +130,6 @@ export default function PronunciationTester({
     // listenOnce reads the latest props; only `disabled` should trigger this.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [disabled])
-
-  useEffect(
-    () => () => {
-      activeRef.current = false
-      clearTimeout(restart.current)
-      rec.current?.abort()
-    },
-    [],
-  )
 
   if (!recognizer.supported)
     return <p className="muted small">Speech recognition isn't available in this browser.</p>

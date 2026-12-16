@@ -110,8 +110,10 @@ export default function LearnPage() {
     })
   }
 
-  const go = (i: number) => {
-    if (i < 0 || i >= deck.length) return
+  /** Show card i; past either end it wraps round (last ↔ first). */
+  const go = (to: number) => {
+    if (deck.length === 0) return
+    const i = ((to % deck.length) + deck.length) % deck.length
     if (auto === 'playing') startAuto(i)
     else {
       if (auto === 'ended') setAuto('off')
@@ -120,8 +122,15 @@ export default function LearnPage() {
     }
   }
 
+  // Voice commands arrive from the tester's recognizer callbacks: use the latest state.
+  const goRef = useRef((step: number) => go(at + step))
+  useEffect(() => {
+    goRef.current = (step: number) => go(at + step)
+  })
+
   async function play(slow = false) {
     if (!card) return
+    setRevealed(true)
     setSpeaking(true)
     await speak(zhText(card), {
       voice: zhVoice,
@@ -253,7 +262,12 @@ export default function LearnPage() {
               card={card}
               settings={settings}
               disabled={speaking}
-              onResult={setTried}
+              autoStart
+              onResult={(r) => {
+                setTried(r)
+                if (r?.correct) setRevealed(true)
+              }}
+              onCommand={(c) => goRef.current(c === 'next' ? 1 : -1)}
             />
           )}
           {auto === 'ended' && (
@@ -277,7 +291,11 @@ export default function LearnPage() {
               <span aria-hidden="true">🔀</span>
               Shuffle
             </button>
-            <button onClick={() => go(at - 1)} disabled={at === 0} aria-label="Previous card">
+            <button
+              onClick={() => go(at - 1)}
+              disabled={deck.length < 2}
+              aria-label="Previous card"
+            >
               <span aria-hidden="true">‹</span>
               Prev
             </button>
@@ -289,11 +307,7 @@ export default function LearnPage() {
               <span aria-hidden="true">{playing ? '⏸' : '▶'}</span>
               {playing ? 'Stop' : 'Auto-play'}
             </button>
-            <button
-              onClick={() => go(at + 1)}
-              disabled={at >= deck.length - 1}
-              aria-label="Next card"
-            >
+            <button onClick={() => go(at + 1)} disabled={deck.length < 2} aria-label="Next card">
               <span aria-hidden="true">›</span>
               Next
             </button>

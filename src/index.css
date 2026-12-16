@@ -724,6 +724,7 @@ kbd {
   display: flex;
   gap: 8px;
   align-items: center;
+  justify-content: center;
 }
 .card-actions button {
   flex: 1 1 0;
@@ -742,6 +743,10 @@ kbd {
 .tester-result {
   min-height: 1.5em;
   margin: 8px 0;
+  text-align: center;
+}
+.learn .status-line {
+  text-align: center;
 }
 .status-line {
   margin: 12px 0;
