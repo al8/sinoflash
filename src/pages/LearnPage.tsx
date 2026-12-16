@@ -286,6 +286,14 @@ export default function LearnPage() {
           {/* Pinned to the bottom of the screen, within thumb reach on a phone. */}
           <div className="transport" role="toolbar" aria-label="Cards">
             <button
+              onClick={() => go(at - 1)}
+              disabled={deck.length < 2}
+              aria-label="Previous card"
+            >
+              <span aria-hidden="true">‹</span>
+              Prev
+            </button>
+            <button
               className={`toggle ${shuffle ? 'on' : ''}`}
               aria-pressed={shuffle}
               onClick={() => {
@@ -299,24 +307,12 @@ export default function LearnPage() {
               Shuffle
             </button>
             <button
-              onClick={() => go(at - 1)}
-              disabled={deck.length < 2}
-              aria-label="Previous card"
-            >
-              <span aria-hidden="true">‹</span>
-              Prev
-            </button>
-            <button
               className={`main ${playing ? 'on' : ''}`}
               onClick={toggleAuto}
               aria-label={playing ? 'Stop auto-play' : 'Auto-play'}
             >
               <span aria-hidden="true">{playing ? '⏸' : '▶'}</span>
               {playing ? 'Stop' : 'Auto-play'}
-            </button>
-            <button onClick={() => go(at + 1)} disabled={deck.length < 2} aria-label="Next card">
-              <span aria-hidden="true">›</span>
-              Next
             </button>
             <button
               className={`toggle ${looping ? 'on' : ''}`}
@@ -329,6 +325,10 @@ export default function LearnPage() {
             >
               <span aria-hidden="true">🔁</span>
               Loop
+            </button>
+            <button onClick={() => go(at + 1)} disabled={deck.length < 2} aria-label="Next card">
+              <span aria-hidden="true">›</span>
+              Next
             </button>
           </div>
 
