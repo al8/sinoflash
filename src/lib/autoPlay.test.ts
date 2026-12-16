@@ -12,7 +12,7 @@ function run(overrides: Partial<AutoPlayOptions> & { stopAfter?: number } = {}) 
   const done = autoPlay({
     start: 0,
     count: () => 2,
-    pauseMs: 1500,
+    pauseMs: 1000,
     loop: () => false,
     signal: ctrl.signal,
     say: async (i, lang) => step(`${lang}${i}`),
@@ -26,18 +26,18 @@ function run(overrides: Partial<AutoPlayOptions> & { stopAfter?: number } = {}) 
 }
 
 describe('autoPlay', () => {
-  it('plays Chinese, English, Chinese with pauses for each card, then finishes', async () => {
+  it('plays Chinese, English, Chinese with shorter pauses within a card, then finishes', async () => {
     const { log, done } = run()
     expect(await done).toBe('finished')
     const card = (i: number) => [
       `card${i}`,
       `zh${i}`,
-      'wait1500',
+      'wait600', // 60% after the Chinese
       `reveal${i}`,
       `en${i}`,
-      'wait1500',
+      'wait300', // 30% after the meaning
       `zh${i}`,
-      'wait1500',
+      'wait1000', // the full pause between cards
     ]
     expect(log).toEqual([...card(0), ...card(1)])
   })
@@ -52,7 +52,7 @@ describe('autoPlay', () => {
   it('stops as soon as it is aborted', async () => {
     const { log, done } = run({ stopAfter: 3 })
     expect(await done).toBe('stopped')
-    expect(log).toEqual(['card0', 'zh0', 'wait1500'])
+    expect(log).toEqual(['card0', 'zh0', 'wait600'])
   })
 
   it('loops forever, starting a new round each time', async () => {

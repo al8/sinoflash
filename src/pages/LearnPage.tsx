@@ -228,7 +228,7 @@ export default function LearnPage() {
             <CardHanzi
               card={card}
               script={settings.script}
-              matched={tried && !tried.correct ? tried.matched : undefined}
+              matched={tried?.matched}
               className="hanzi learn-hanzi"
             />
             {revealed ? (

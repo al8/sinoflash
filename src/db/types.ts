@@ -91,6 +91,6 @@ export const DEFAULT_SETTINGS: Settings = {
   fastThresholdMs: 3000,
   sessionLength: 20,
   sessionOrder: 'random',
-  learnPauseMs: 1500,
+  learnPauseMs: 1000,
   lastBackupAt: null,
 }

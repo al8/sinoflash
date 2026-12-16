@@ -29,7 +29,10 @@ export default function LearnSettings() {
           />
           <span className="muted small">{(s.learnPauseMs / 1000).toFixed(2)} s</span>
         </div>
-        <p className="hint">The gap after each line: Chinese, English meaning, Chinese again.</p>
+        <p className="hint">
+          The gap between cards. Within a card it's shorter: 60% after the Chinese, 30% after the
+          meaning.
+        </p>
       </div>
 
       <div className="setting">

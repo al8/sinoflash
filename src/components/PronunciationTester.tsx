@@ -186,7 +186,12 @@ function Graded({ result }: { result: MatchResult }) {
     return (
       <span className="ok" role="status">
         ✓ Correct
-        {result.heard && <span className="muted"> (heard {result.heard})</span>}
+        {result.heard && (
+          <span className="muted">
+            {' '}
+            (heard <span lang="zh">{result.heard}</span> {result.heardPinyin})
+          </span>
+        )}
       </span>
     )
   return (

@@ -68,7 +68,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Stop/start at any point.** Stopping halts the audio immediately. Starting again replays the current card from step 1.
   - **Previous / next still work while auto-play runs**: it jumps to that card and continues from there.
   - **🔁 Loop** toggle next to the auto-play button (like 🔀 Shuffle): when on, auto-play starts over from the first card at the end and keeps cycling (reshuffling each round if shuffle is on) until you stop it. When off, it stops at the end. It can be switched while playing.
-  - The pause length between steps defaults to 1.5 s, adjustable in Settings → Learn. Speed follows the read-aloud speed setting.
+  - **Pauses**: the setting (default 1 s, Settings → Learn) is the gap between cards; within a card the pauses are shorter: 60% of it after the Chinese and 30% after the meaning. The voice takes another ~0.2–0.5 s to start each line. Speed follows the read-aloud speed setting.
   - The mic and the tester are off during auto-play.
   - **Keys**: Space starts/stops auto-play, Enter shows/hides the answer, ← / → previous/next. The screen is kept awake (Wake Lock) while auto-play runs.
 
@@ -148,7 +148,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
   - **Microphone**: input picker with the live level meter. The choice is saved and used everywhere; if that mic is unplugged, another one is used.
   - Tones: lenient (default) / strict.
   - Read-aloud voice (best available, or a chosen voice for the variant) and speed, with a test button.
-- **Learn**: auto-play pause length (default 1.5 s); English voice for meanings.
+- **Learn**: auto-play pause between cards (default 1 s; within a card 60% / 30% of it); English voice for meanings.
 - **Display**: script set to Simplified / Traditional / Both (default Both).
   - **Light / dark** isn't a setting: the app always follows the browser/device setting and switches live. This covers native controls, the title bar colour, and readable contrast in both modes.
 - **Drill**: `correct-fast` threshold (default 3 s); default session length and order.

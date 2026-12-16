@@ -1,5 +1,6 @@
-// Learn mode auto-play: for each card, Chinese → pause → (reveal) English → pause →
-// Chinese → pause → next card. Stops when aborted; at the end it finishes, or with
+// Learn mode auto-play: for each card, Chinese → short pause → (reveal) English → shorter
+// pause → Chinese → pause → next card. The pause setting is the gap between cards; the
+// pauses within a card are fractions of it (PAUSE_SHARE). Stops when aborted; at the end it finishes, or with
 // `loop` starts over from the first card.
 
 export interface AutoPlayOptions {
@@ -7,6 +8,7 @@ export interface AutoPlayOptions {
   start: number
   /** Number of cards; read again at the end of each round. */
   count: () => number
+  /** The pause between cards; pauses within a card are shorter (PAUSE_SHARE). */
   pauseMs: number
   /** Keep cycling instead of stopping at the end. Read at the end of each round. */
   loop: () => boolean
@@ -24,6 +26,9 @@ export interface AutoPlayOptions {
 }
 
 export type AutoPlayEnd = 'finished' | 'stopped'
+
+/** Each pause as a share of the setting: after the Chinese, after the meaning, between cards. */
+export const PAUSE_SHARE = { afterChinese: 0.6, afterMeaning: 0.3, betweenCards: 1 } as const
 
 export const abortableWait = (ms: number, signal: AbortSignal) =>
   new Promise<void>((resolve) => {
@@ -47,9 +52,17 @@ export async function autoPlay(o: AutoPlayOptions): Promise<AutoPlayEnd> {
       i = 0
     }
     o.onCard(i)
-    for (const step of ['zh', 'pause', 'en', 'pause', 'zh', 'pause'] as const) {
+    const steps = [
+      'zh',
+      PAUSE_SHARE.afterChinese,
+      'en',
+      PAUSE_SHARE.afterMeaning,
+      'zh',
+      PAUSE_SHARE.betweenCards,
+    ] as const
+    for (const step of steps) {
       if (stopped()) return 'stopped'
-      if (step === 'pause') await wait(o.pauseMs, o.signal)
+      if (typeof step === 'number') await wait(Math.round(o.pauseMs * step), o.signal)
       else {
         if (step === 'en') o.onReveal(i)
         await o.say(i, step)
