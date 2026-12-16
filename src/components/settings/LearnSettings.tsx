@@ -3,7 +3,7 @@ import { useSettings } from '../../hooks/useSettings.ts'
 import { speak } from '../../speech/tts.ts'
 import { pickVoice, useVoices, voicesFor } from '../../speech/voices.ts'
 
-/** Settings → Learn: passive-learning pause length and the English voice for meanings. */
+/** Settings → App → Learn: passive-learning pause length and the English voice for meanings. */
 export default function LearnSettings() {
   const s = useSettings()
   const allVoices = useVoices()
@@ -12,7 +12,10 @@ export default function LearnSettings() {
   const voice = pickVoice(allVoices, 'en', s.englishVoiceURI)
 
   return (
-    <div className="settings-group">
+    <div className="settings-subgroup">
+      <h3>
+        Learn <span className="muted">· browsing and passive listening</span>
+      </h3>
       <div className="setting">
         <label className="setting-name" htmlFor="learn-pause">
           Passive learning pause
