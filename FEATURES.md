@@ -69,8 +69,8 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Previous / next still work while auto-play runs**: it jumps to that card and continues from there.
   - **🔁 Loop** toggle next to the auto-play button (like 🔀 Shuffle): when on, auto-play starts over from the first card at the end and keeps cycling (reshuffling each round if shuffle is on) until you stop it. When off, it stops at the end. It can be switched while playing.
   - **Pauses**: the setting (default 1 s, Settings → Learn) is the gap between cards; within a card the pauses are shorter: 60% of it after the Chinese and 30% after the meaning. The voice takes another ~0.2–0.5 s to start each line. Speed follows the read-aloud speed setting.
-  - The mic and the tester are off during auto-play.
-  - **Keys**: Space plays the word (and shows the answer), Enter shows/hides the answer, ← / → previous/next. The screen is kept awake (Wake Lock) while auto-play runs.
+  - The mic and the tester are off during auto-play. The screen is kept awake (Wake Lock) while it runs.
+- **Keys**: Space plays the word (and shows the answer), Enter shows/hides the answer, ← / → previous/next.
 
 ## 3. Library
 
