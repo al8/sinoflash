@@ -3,7 +3,7 @@ import { useSettings } from '../../hooks/useSettings.ts'
 import { speak } from '../../speech/tts.ts'
 import { pickVoice, useVoices, voicesFor } from '../../speech/voices.ts'
 
-/** Settings → Learn: auto-play pause length and the English voice for meanings. */
+/** Settings → Learn: passive-learning pause length and the English voice for meanings. */
 export default function LearnSettings() {
   const s = useSettings()
   const allVoices = useVoices()
@@ -59,7 +59,7 @@ export default function LearnSettings() {
             🔊 Test
           </button>
         </div>
-        <p className="hint">Reads meanings during auto-play, at the read-aloud speed.</p>
+        <p className="hint">Reads meanings during passive learning, at the read-aloud speed.</p>
       </div>
     </div>
   )

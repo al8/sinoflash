@@ -75,8 +75,10 @@ export interface Settings {
   englishVoiceURI: string
   rate: number
   fastThresholdMs: number
+  /** Drill length: cards per session, 0 = all matching. */
   sessionLength: number
-  sessionOrder: 'random' | 'weakest'
+  /** Drill order: random, or card-number order (weakest first comes with Stats). */
+  sessionOrder: 'random' | 'cards'
   learnPauseMs: number
   lastBackupAt: number | null
 }

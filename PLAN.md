@@ -13,8 +13,8 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP5 (Learn mode) is built and refined; awaiting your formal approval.
-- **Next:** CP6 (Drill): design reviewed against Learn and decided (layout B, thumb bar; setup card). Starts on your go-ahead.
+- **Now:** CP6 (Drill) is built and awaiting your review.
+- **Next:** CP7 (Stats), once you approve CP6.
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
 ## Checkpoints
@@ -73,7 +73,7 @@ Mark each checkpoint `[x]` when it is done.
   - Voice selection was done in CP3. A saved voice now only applies to its own variant.
   - 91 tests (matcher, recognizer with a fake browser recognizer, settings).
 
-- [x] **CP5: Learn mode** (untracked) — built; **awaiting your review**
+- [x] **CP5: Learn mode** (untracked) — approved
   - Browse cards from a filter (search + tags; result-based filters come with CP7), in card-number order; previous / next (Next button and swipe reveal the answer first, as 👁 Show; → goes straight on); ⏭ Auto-advance toggle (3 s after a correct answer, on by default, shown as Next filling up with red; any button or key cancels); 🔀 Shuffle toggle by Slow (S key; seeded, starting from the current card; off returns to the order added on the same card); hanzi first, tap or Enter to reveal pinyin, meaning and notes.
   - Play and 🐢 Slow (0.5× the read-aloud speed); `PronunciationTester` (keeps listening and grading until stopped, last result stays; ✓/✗, what was heard, right characters green and bold on the card via `CardHanzi`, input selector + level meter; pauses while audio plays, then carries on). Both components are ready for the drill's Say view.
   - **Passive learning** (renamed from auto-play; `src/lib/autoPlay.ts`): Chinese → pause → reveal + English meaning → pause → Chinese → pause → next card. ▶/⏸; previous/next jump while playing and continue from there. Follows Shuffle mid-run (continues after the current card's new place). 🔁 **Loop** toggle next to it: starts over at the end (reshuffles each round when Shuffle is on); off, it stops at the end. Wake Lock while playing; tester and mic off. `speak()` now resolves when speech ends (with a watchdog for Chrome's missing `end`).
@@ -82,7 +82,7 @@ Mark each checkpoint `[x]` when it is done.
   - After review: listening starts with each card; a correct answer, Play or Slow reveal the card; "next" / "previous" (or 下一個 / 上一個) navigate by voice (`src/lib/voiceCommands.ts`), and 不知道 reveals the card and plays it slowly once; prev/next wrap round; card actions centred.
   - `TagFilter` shared with the Library.
 
-- [ ] **CP6: Drill**
+- [x] **CP6: Drill** — built; **awaiting your review**
   - Build a session from a filter, with order (random / card-number order; weakest first in CP7) and length options.
   - Card display (Simplified / Traditional / Both). The card appears at once; its clock (and the correct-fast window) starts when the mic is capturing, with a draining fast-window bar.
   - Continuous listening (reuse `PronunciationTester`, with its button and mic chip hideable), unlimited retries, mic paused while audio plays. Wake Lock during a session.
@@ -95,7 +95,7 @@ Mark each checkpoint `[x]` when it is done.
   - **Say**: pause drill + timer, play + Slow replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
   - **Back / Next review** (‹ › on the card's edges + swipe, as in Learn; the live card has only Back): Back pauses drill + timer and steps through earlier cards, each opening automatically in the Say view (pinyin, meaning, replay, practice; no auto-play, which happens only when Say is pressed) plus its result; Next steps forward through finished cards and becomes **Resume** when the next card is the unfinished one. The unfinished card stays hidden while reviewing.
   - **Pause**: stop mic + timer and hide the current (unanswered) card's word until resume. Paused time never counts.
-  - Settings → Display (script) and Drill (fast threshold, default session length/order).
+  - Settings → Display (script) and Drill (fast threshold); order and length live on the setup card (remembered).
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary.
 
 - [ ] **CP7: Stats**

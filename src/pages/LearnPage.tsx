@@ -185,7 +185,7 @@ export default function LearnPage() {
   const onCommand = (c: VoiceCommand) => {
     if (c === 'dont-know')
       void play(true) // reveals the answer and says it slowly, once
-    else go(at + (c === 'next' ? 1 : -1))
+    else go(at + (c === 'previous' ? -1 : 1)) // next or skip
   }
   // Auto-advance: after a correct answer, go to the next card in 3 s (the Next button
   // brightens as it counts down). Pressing any button or key cancels it.

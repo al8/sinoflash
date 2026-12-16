@@ -1,0 +1,194 @@
+import 'fake-indexeddb/auto'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { addCard } from '../db/cards'
+import { db } from '../db/db'
+import { updateSettings } from '../db/settings'
+import { resetRecognizerQueue } from '../speech/recognizer'
+import DrillPage from './DrillPage'
+
+/** Just enough of Chrome's SpeechRecognition: captures audio, then hears what we say. */
+class FakeRecognition extends EventTarget {
+  static last: FakeRecognition | null = null
+  lang = ''
+  continuous = false
+  interimResults = false
+  maxAlternatives = 1
+  start() {
+    FakeRecognition.last = this
+    setTimeout(() => this.dispatchEvent(new Event('audiostart')), 0)
+  }
+  stop() {
+    this.dispatchEvent(new Event('end'))
+  }
+  abort() {
+    this.dispatchEvent(Object.assign(new Event('error'), { error: 'aborted' }))
+    this.dispatchEvent(new Event('end'))
+  }
+  say(text: string) {
+    const result = Object.assign([{ transcript: text, confidence: 0.9 }], { isFinal: true })
+    this.dispatchEvent(Object.assign(new Event('result'), { results: [result] }))
+    this.dispatchEvent(new Event('end')) // one utterance per listen, as in Chrome
+  }
+}
+
+const renderPage = () =>
+  render(
+    <MemoryRouter>
+      <DrillPage />
+    </MemoryRouter>,
+  )
+
+const word = (simplified: string, traditional: string, pinyin: string, meaning: string) =>
+  addCard({ simplified, traditional, pinyin, meaning, tags: [] })
+
+/** Wait for a fresh listen to be capturing (each utterance ends one), then say something. */
+const spokenTo = new Set<FakeRecognition>()
+async function say(text: string) {
+  await waitFor(() => {
+    expect(FakeRecognition.last).not.toBeNull()
+    expect(spokenTo.has(FakeRecognition.last!)).toBe(false)
+    expect(screen.queryByText(/Getting the mic ready/)).not.toBeInTheDocument()
+  })
+  const rec = FakeRecognition.last!
+  spokenTo.add(rec)
+  act(() => rec.say(text))
+}
+
+const outcomes = async () => (await db.results.orderBy('at').toArray()).map((r) => r.outcome)
+
+beforeEach(async () => {
+  await db.delete()
+  await db.open()
+  resetRecognizerQueue()
+  FakeRecognition.last = null
+  vi.stubGlobal('SpeechRecognition', FakeRecognition)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Drill page', () => {
+  it('points to the Library when there are no words', async () => {
+    renderPage()
+    expect(await screen.findByText('No words yet.')).toBeInTheDocument()
+  })
+
+  describe('with words', () => {
+    beforeEach(async () => {
+      await updateSettings({ sessionOrder: 'cards', script: 'traditional', variant: 'zh-TW' })
+      await word('你好', '你好', 'nǐ hǎo', 'hello')
+      await word('谢谢', '謝謝', 'xiè xie', 'thank you')
+      await word('垃圾', '垃圾', 'lā jī', 'garbage')
+    })
+
+    const start = async () => {
+      renderPage()
+      await screen.findByText(/matching cards/) // cards loaded: Start is enabled
+      fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+      await screen.findByText('1 of 3')
+    }
+
+    it('sets up: order and length are remembered, the count follows the filter', async () => {
+      renderPage()
+      expect(await screen.findByText('3 of 3 matching cards')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '10' }))
+      await waitFor(async () => expect((await db.settings.get('sessionLength'))?.value).toBe(10))
+      expect(screen.getByRole('button', { name: 'Card number' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      )
+      fireEvent.click(screen.getByRole('button', { name: /All cards/ }))
+      fireEvent.change(screen.getByRole('searchbox', { name: 'Search' }), {
+        target: { value: 'thank' },
+      })
+      expect(await screen.findByText('1 of 1 matching card')).toBeInTheDocument()
+    })
+
+    it('a correct first answer is fast and moves straight on; the score counts it', async () => {
+      await start()
+      expect(screen.getByText('你好')).toBeInTheDocument()
+      expect(screen.queryByText('nǐ hǎo')).not.toBeInTheDocument() // hidden until it ends
+      await say('你好')
+      expect(await screen.findByText('2 of 3')).toBeInTheDocument()
+      expect(screen.getByLabelText('1 correct, 0 skipped')).toBeInTheDocument()
+      await waitFor(async () => expect(await outcomes()).toEqual(['correct-fast']))
+    })
+
+    it('after a wrong try: I said it right, or a later correct answer (not fast)', async () => {
+      await start()
+      expect(screen.queryByRole('button', { name: /I said it right/ })).not.toBeInTheDocument()
+      await say('再見')
+      fireEvent.click(await screen.findByRole('button', { name: /I said it right/ }))
+      expect(await screen.findByText('2 of 3')).toBeInTheDocument()
+      await say('再見')
+      await say('謝謝')
+      expect(await screen.findByText('3 of 3')).toBeInTheDocument()
+      await waitFor(async () => expect(await outcomes()).toEqual(['correct-manual', 'correct']))
+    })
+
+    it('Skip is partial after a partly right try; voice "skip" and 不知道 skip too', async () => {
+      await start()
+      await say('你們') // 你 right
+      fireEvent.click(screen.getByRole('button', { name: /Skip/ }))
+      expect(await screen.findByText('2 of 3')).toBeInTheDocument()
+      await say('skip')
+      expect(await screen.findByText('3 of 3')).toBeInTheDocument()
+      await say('不知道')
+      expect(await screen.findByText('Drill done')).toBeInTheDocument()
+      await waitFor(async () =>
+        expect(await outcomes()).toEqual(['incorrect-partial', 'skip', 'skip']),
+      )
+    })
+
+    it('Say counts as skipped, shows the answer to practise, and Resume goes on', async () => {
+      await start()
+      fireEvent.click(screen.getByRole('button', { name: /Say/ }))
+      expect(await screen.findByText('nǐ hǎo')).toBeInTheDocument()
+      expect(screen.getByText('↷ Skipped')).toBeInTheDocument()
+      expect(screen.getByText('Reviewing 1 of 3')).toBeInTheDocument()
+      fireEvent.click(screen.getAllByRole('button', { name: 'Resume' })[0])
+      expect(await screen.findByText('2 of 3')).toBeInTheDocument()
+      expect(screen.queryByText('xiè xie')).not.toBeInTheDocument()
+      await waitFor(async () => expect(await outcomes()).toEqual(['skip']))
+    })
+
+    it('Back reviews a finished card; → and Space come back to the live one', async () => {
+      await start()
+      await say('你好')
+      await screen.findByText('2 of 3')
+      fireEvent.keyDown(window, { key: 'ArrowLeft' })
+      expect(screen.getByText('Reviewing 1 of 3')).toBeInTheDocument()
+      expect(screen.getByText('nǐ hǎo')).toBeInTheDocument()
+      expect(screen.getByText('✓ Fast')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: /Skip/ })).toBeDisabled()
+      fireEvent.keyDown(window, { key: 'ArrowRight' })
+      expect(screen.getByText('2 of 3')).toBeInTheDocument()
+      fireEvent.keyDown(window, { key: 'ArrowLeft' })
+      fireEvent.keyDown(window, { key: ' ' })
+      expect(screen.getByText('2 of 3')).toBeInTheDocument()
+    })
+
+    it('Space pauses (hiding the word) and resumes', async () => {
+      await start()
+      fireEvent.keyDown(window, { key: ' ' })
+      expect(screen.getByText('Paused')).toBeInTheDocument()
+      expect(screen.queryByText('你好')).not.toBeInTheDocument()
+      fireEvent.keyDown(window, { key: ' ' })
+      expect(screen.getByText('你好')).toBeInTheDocument()
+    })
+
+    it('End shows the summary with what was answered; results stay saved', async () => {
+      await start()
+      await say('你好')
+      await screen.findByText('2 of 3')
+      fireEvent.click(screen.getByRole('button', { name: /End/ }))
+      expect(await screen.findByText('Drill done')).toBeInTheDocument()
+      expect(screen.getByText(/ended after 1 of 3/)).toBeInTheDocument()
+      expect(screen.getByText('hello')).toBeInTheDocument()
+      const [session] = await db.sessions.toArray()
+      await waitFor(async () => expect((await db.sessions.get(session.id))?.endedAt).toBeDefined())
+      fireEvent.click(screen.getByRole('button', { name: 'New drill' }))
+      expect(await screen.findByRole('button', { name: /Start drill/ })).toBeInTheDocument()
+    })
+  })
+})

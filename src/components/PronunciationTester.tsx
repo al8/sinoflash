@@ -1,12 +1,19 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { Card, Settings } from '../db/types.ts'
-import { matchAnswer, type MatchResult } from '../lib/match.ts'
+import { heardPinyin, matchAnswer, type MatchResult } from '../lib/match.ts'
 import { type VoiceCommand, voiceCommand } from '../lib/voiceCommands.ts'
 import MicChip from '../speech/MicChip.tsx'
 import { type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
 import { useMic } from '../speech/useMic.ts'
 
-type Outcome = { kind: 'graded'; result: MatchResult } | { kind: 'nothing'; message: string } | null
+type Outcome =
+  | { kind: 'graded'; result: MatchResult }
+  | { kind: 'heard'; text: string; pinyin: string } // mic check: no card to grade against
+  | { kind: 'nothing'; message: string }
+  | null
+
+/** Show the button and mic chip anyway if the mic hasn't started capturing by then. */
+const STALL_MS = 5000
 
 /**
  * Press to talk: listens and grades every attempt at the card's word until stopped,
@@ -15,16 +22,24 @@ type Outcome = { kind: 'graded'; result: MatchResult } | { kind: 'nothing'; mess
  * pauses and resumes afterwards. With `autoStart` it starts listening on its own; with
  * `onCommand`, saying "next" / "previous" is passed up instead of graded. The parent keys
  * it by card, so a new card starts fresh; unmounting turns the mic off.
+ *
+ * Without a `card` it's a mic check: it shows what was heard, ungraded. With
+ * `hideControls` only the result line shows (with a small listening dot); the button and
+ * mic chip come back when something's wrong (stopped, a mic or recognition error, or the
+ * mic not capturing within 5 s).
  */
 export default function PronunciationTester({
   card,
   settings,
   disabled = false,
   autoStart = false,
+  hideControls = false,
   onResult,
   onCommand,
+  onCapture,
 }: {
-  card: Card
+  /** The card to grade against; without one, just show what was heard (mic check). */
+  card?: Card
   settings: Settings
   /** e.g. while audio plays: pauses listening and disables the button. */
   disabled?: boolean
@@ -34,6 +49,10 @@ export default function PronunciationTester({
   onResult?: (result: MatchResult | null) => void
   /** "next" / "previous" was said (and wasn't the answer itself). */
   onCommand?: (command: VoiceCommand) => void
+  /** Only the result line, unless something's wrong. */
+  hideControls?: boolean
+  /** The mic started capturing audio (each listen). */
+  onCapture?: () => void
 }) {
   const mic = useMic()
   const [active, setActive] = useState(autoStart)
@@ -46,14 +65,18 @@ export default function PronunciationTester({
   const graded = useRef(false) // anything graded since Say it was pressed
   const restart = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
   // The parent's latest callbacks: a listen outlives the render it started in.
-  const parent = useRef({ onResult, onCommand })
+  const parent = useRef({ onResult, onCommand, onCapture })
   useLayoutEffect(() => {
-    parent.current = { onResult, onCommand }
+    parent.current = { onResult, onCommand, onCapture }
   })
+  const [stalled, setStalled] = useState(false) // listening, but the mic never started
+  const stall = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const captured = useRef(false) // the mic has captured audio since this mounted
 
   const finish = (message?: string) => {
     activeRef.current = false
     clearTimeout(restart.current)
+    clearTimeout(stall.current)
     setActive(false)
     setInterim('')
     if (message) setOutcome({ kind: 'nothing', message })
@@ -65,22 +88,38 @@ export default function PronunciationTester({
 
   function listenOnce() {
     if (!recognizer.supported) return
-    const word = settings.variant === 'zh-TW' ? card.traditional : card.simplified
+    const word = card ? (settings.variant === 'zh-TW' ? card.traditional : card.simplified) : ''
     usedStream.current = mic.stream
+    if (!captured.current) {
+      clearTimeout(stall.current)
+      stall.current = setTimeout(() => setStalled(true), STALL_MS)
+    }
     const l: Listening = recognizer.listen(
       {
         lang: settings.variant,
         onDevice: settings.onDevice,
-        boost: settings.boost ? [word] : [],
+        boost: settings.boost && word ? [word] : [],
         track: mic.stream?.getAudioTracks()[0],
       },
       {
         // Ignore a listen that was replaced (e.g. aborted for a new mic) or abandoned.
         onInterim: (t) => rec.current === l && setInterim(t),
+        onEvent: (ev) => {
+          if (rec.current !== l || ev !== 'audiostart') return
+          captured.current = true
+          clearTimeout(stall.current)
+          setStalled(false)
+          parent.current.onCapture?.()
+        },
         onResult: (o) => {
           if (rec.current !== l) return
           setInterim('') // show the grade now, not when the recognizer finally ends
           const heard = o.alternatives.map((a) => a.transcript)
+          if (!card) {
+            const text = heard[0] ?? ''
+            graded.current = true
+            return setOutcome({ kind: 'heard', text, pinyin: heardPinyin(text) })
+          }
           const result = matchAnswer(heard, card, settings)
           const { onResult, onCommand } = parent.current
           const command = !result.correct && onCommand ? voiceCommand(heard) : null
@@ -134,6 +173,7 @@ export default function PronunciationTester({
     return () => {
       alive.current = false
       clearTimeout(restart.current)
+      clearTimeout(stall.current)
       const old = rec.current
       rec.current = null
       old?.abort()
@@ -163,32 +203,53 @@ export default function PronunciationTester({
   if (!recognizer.supported)
     return <p className="muted small">Speech recognition isn't available in this browser.</p>
 
+  const showControls = !hideControls || !active || !!mic.error || stalled
   return (
     <div className="tester">
-      <div className="tester-controls">
-        <button
-          className={`mic say-it ${active ? 'on' : ''}`}
-          disabled={disabled && !active}
-          onClick={active ? stop : start}
-        >
-          {active ? (
-            <>
-              {/* Pulses while the mic is live; steady while paused for audio. */}
-              <span className={`rec-dot ${disabled ? '' : 'live'}`} aria-hidden="true" />
-              Listening… tap to stop
-            </>
-          ) : (
-            '🎤 Say it'
-          )}
-        </button>
-        <MicChip mic={mic} />
-      </div>
+      {showControls && (
+        <div className="tester-controls">
+          <button
+            className={`mic say-it ${active ? 'on' : ''}`}
+            disabled={disabled && !active}
+            onClick={active ? stop : start}
+          >
+            {active ? (
+              <>
+                {/* Pulses while the mic is live; steady while paused for audio. */}
+                <span className={`rec-dot ${disabled ? '' : 'live'}`} aria-hidden="true" />
+                Listening… tap to stop
+              </>
+            ) : card ? (
+              '🎤 Say it'
+            ) : (
+              '🎤 Test the mic'
+            )}
+          </button>
+          <MicChip mic={mic} />
+        </div>
+      )}
+      {stalled && active && (
+        <p className="small err">
+          The mic hasn't started. Check the input, or tap to stop and start again.
+        </p>
+      )}
       <p className="tester-result" aria-live="polite">
+        {!showControls && !disabled && (
+          <span className="rec-dot live small-dot" role="img" aria-label="Listening" />
+        )}
         {active && disabled && <span className="muted small">Paused while audio plays. </span>}
         {interim ? (
           <span className="interim">{interim}</span>
         ) : (
-          outcome?.kind === 'graded' && <Graded result={outcome.result} />
+          <>
+            {outcome?.kind === 'graded' && <Graded result={outcome.result} />}
+            {outcome?.kind === 'heard' && (
+              <span>
+                Heard <span lang="zh">{outcome.text || '…'}</span>{' '}
+                <span className="muted">{outcome.pinyin}</span>
+              </span>
+            )}
+          </>
         )}
         {!active && outcome?.kind === 'nothing' && <span className="muted">{outcome.message}</span>}
       </p>

@@ -1,0 +1,115 @@
+// The drill's setup card: what to drill (filter), order, length, a mic check, Start.
+import { useLiveQuery } from 'dexie-react-hooks'
+import { useState } from 'react'
+import PronunciationTester from '../../components/PronunciationTester.tsx'
+import TagFilter from '../../components/TagFilter.tsx'
+import { listCards, tagCounts } from '../../db/cards.ts'
+import { updateSettings } from '../../db/settings.ts'
+import type { Card, CardFilter, Settings } from '../../db/types.ts'
+
+const LENGTHS = [10, 20, 50, 0] // 0 = all
+
+export default function DrillSetup({
+  settings,
+  onStart,
+}: {
+  settings: Settings
+  onStart: (cards: Card[], filter: CardFilter) => void
+}) {
+  const [text, setText] = useState('')
+  const [tags, setTags] = useState<string[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
+  const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
+  const counts = useLiveQuery(tagCounts, [])
+  const filtering = text.trim() !== '' || tags.length > 0
+
+  const length = settings.sessionLength
+  const matching = cards?.length ?? 0
+  const drilling = length > 0 ? Math.min(length, matching) : matching
+
+  return (
+    <div className="drill-setup">
+      <div className="setup-row">
+        <span className="setup-label">Cards</span>
+        <button
+          className="filter-toggle always"
+          aria-expanded={filtersOpen}
+          aria-controls="drill-filters"
+          onClick={() => setFiltersOpen(!filtersOpen)}
+        >
+          <span aria-hidden="true">🔍</span>{' '}
+          {filtering
+            ? [text.trim() && `“${text.trim()}”`, ...tags].filter(Boolean).join(' · ')
+            : 'All cards'}
+          {filtering && <span className="filter-dot" aria-label="(filtered)" />}
+        </button>
+      </div>
+      <div id="drill-filters" className={`learn-filters ${filtersOpen ? 'open' : 'closed'}`}>
+        <input
+          type="search"
+          className="search"
+          placeholder="Search hanzi, pinyin or meaning"
+          aria-label="Search"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <TagFilter counts={counts} selected={tags} onChange={setTags} />
+      </div>
+
+      <div className="setup-row" role="group" aria-label="Order">
+        <span className="setup-label">Order</span>
+        {(
+          [
+            ['random', 'Random'],
+            ['cards', 'Card number'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            className={`chip toggle ${settings.sessionOrder === value ? 'on' : ''}`}
+            aria-pressed={settings.sessionOrder === value}
+            onClick={() => void updateSettings({ sessionOrder: value })}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      <div className="setup-row" role="group" aria-label="Length">
+        <span className="setup-label">Length</span>
+        {LENGTHS.map((n) => (
+          <button
+            key={n}
+            className={`chip toggle ${length === n ? 'on' : ''}`}
+            aria-pressed={length === n}
+            onClick={() => void updateSettings({ sessionLength: n })}
+          >
+            {n || 'All'}
+          </button>
+        ))}
+      </div>
+
+      <p className="muted small">
+        {cards === undefined
+          ? ''
+          : matching === 0
+            ? 'No words match.'
+            : `${drilling} of ${matching} matching ${matching === 1 ? 'card' : 'cards'}`}
+      </p>
+
+      <div className="mic-check">
+        <span className="setup-label">Mic check</span>
+        <p className="muted small">Say anything to check the mic is hearing you.</p>
+        <PronunciationTester settings={settings} />
+      </div>
+
+      <button
+        className="primary start"
+        disabled={!cards || matching === 0}
+        onClick={() => cards && onStart(cards, { text: text.trim() || undefined, tags })}
+      >
+        ▶ Start drill
+      </button>
+    </div>
+  )
+}

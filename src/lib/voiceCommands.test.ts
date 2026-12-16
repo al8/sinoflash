@@ -4,6 +4,8 @@ import { voiceCommand } from './voiceCommands'
 describe('voiceCommand', () => {
   it('understands English and Mandarin, in either script, ignoring case and punctuation', () => {
     expect(voiceCommand(['Next.'])).toBe('next')
+    expect(voiceCommand(['Skip'])).toBe('skip')
+    expect(voiceCommand(['跳過'])).toBe('skip')
     expect(voiceCommand(['next card'])).toBe('next')
     expect(voiceCommand(['下一個'])).toBe('next')
     expect(voiceCommand(['下一张'])).toBe('next')

@@ -161,7 +161,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
 - **Learn**: passive-learning pause between cards (default 1 s; within a card 60% / 30% of it); English voice for meanings.
 - **Display**: script set to Simplified / Traditional / Both (default Both).
   - **Light / dark** isn't a setting: the app always follows the browser/device setting and switches live. This covers native controls, the title bar colour, and readable contrast in both modes.
-- **Drill**: `correct-fast` threshold (default 3 s); default session length and order.
+- **Drill**: `correct-fast` threshold (default 3 s). Session order and length are chosen on the drill's setup card, which remembers them.
 - **Data**:
   - Export / Import JSON backup, showing the date of the last backup.
   - Storage status: whether persistent storage was granted, and how much space is used.

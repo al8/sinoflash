@@ -1,0 +1,57 @@
+import { updateSettings } from '../../db/settings.ts'
+import type { Settings } from '../../db/types.ts'
+import { useSettings } from '../../hooks/useSettings.ts'
+
+/** Settings → Display: which script(s) the cards show. */
+export function DisplaySettings() {
+  const s = useSettings()
+  return (
+    <div className="settings-group">
+      <div className="setting">
+        <label className="setting-name" htmlFor="script">
+          Characters
+        </label>
+        <select
+          id="script"
+          value={s.script}
+          onChange={(e) => void updateSettings({ script: e.target.value as Settings['script'] })}
+        >
+          <option value="both">Both (简 / 繁)</option>
+          <option value="simplified">Simplified</option>
+          <option value="traditional">Traditional</option>
+        </select>
+        <p className="hint">Both shows each form once when they're the same.</p>
+      </div>
+    </div>
+  )
+}
+
+/** Settings → Drill: the fast-answer window. (Order and length are on the drill's setup.) */
+export function DrillSettings() {
+  const s = useSettings()
+  return (
+    <div className="settings-group">
+      <div className="setting">
+        <label className="setting-name" htmlFor="fast-threshold">
+          Fast answer within
+        </label>
+        <div className="row">
+          <input
+            id="fast-threshold"
+            type="range"
+            min="1500"
+            max="8000"
+            step="250"
+            value={s.fastThresholdMs}
+            onChange={(e) => void updateSettings({ fastThresholdMs: Number(e.target.value) })}
+          />
+          <span className="muted small">{(s.fastThresholdMs / 1000).toFixed(2)} s</span>
+        </div>
+        <p className="hint">
+          A correct first try this soon after the mic starts counts as fast. About 1 s of it is the
+          recognizer's processing.
+        </p>
+      </div>
+    </div>
+  )
+}

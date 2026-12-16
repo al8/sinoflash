@@ -109,7 +109,8 @@ h1 {
   display: none;
 }
 @media (max-width: 600px) {
-  .learn-head h1 {
+  .learn-head h1,
+  .drill-head h1 {
     /* The active nav tab already says Learn; keep the heading for screen readers. */
     position: absolute;
     width: 1px;
@@ -1024,7 +1025,8 @@ kbd {
   border-top: 1px solid var(--line);
 }
 @media (max-width: 600px) {
-  .learn {
+  .learn,
+  .drill {
     padding-bottom: 96px; /* room for the pinned bar */
   }
   .transport {
@@ -1081,4 +1083,174 @@ kbd {
 }
 .transport button:disabled {
   opacity: 0.35;
+}
+
+/* ---- drill ---- */
+.drill-head {
+  margin-bottom: 8px;
+  gap: 12px;
+}
+.drill-head h1 {
+  margin: 0;
+}
+.drill-head .score {
+  font-variant-numeric: tabular-nums;
+}
+.drill-card {
+  position: relative; /* for the fast bar */
+  overflow: hidden;
+  cursor: default;
+}
+/* The correct-fast window draining away along the card's bottom edge. */
+.fast-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 4px;
+  width: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  animation-name: fast-drain;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+@keyframes fast-drain {
+  from {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  99% {
+    opacity: 1;
+  }
+  to {
+    transform: scaleX(0);
+    opacity: 0;
+  }
+}
+.mic-wait {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+}
+.mic-wait .rec-dot {
+  animation: rec-pulse 1.2s ease-in-out infinite;
+  opacity: 0.6;
+}
+.paused-note {
+  font-size: 1.4rem;
+  margin: 24px 0;
+}
+.result-badge {
+  margin-top: 4px;
+  font-weight: 600;
+}
+.result-badge.correct-fast,
+.result-badge.correct,
+.result-badge.correct-manual {
+  color: var(--ok, #16a34a);
+}
+.result-badge.skip,
+.result-badge.incorrect-partial {
+  color: var(--muted);
+}
+.said-right {
+  text-align: center;
+  margin: 0 0 8px;
+}
+/* The small listening dot at the start of the result line (controls hidden). */
+.rec-dot.small-dot {
+  width: 0.5em;
+  height: 0.5em;
+  margin-right: 0.4em;
+  color: var(--accent);
+}
+.drill .transport button:not(.main) > span {
+  font-size: 1.3rem;
+}
+
+/* Setup card */
+.drill-setup {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 560px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+.setup-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.setup-label {
+  min-width: 4.5em;
+  font-weight: 600;
+}
+.filter-toggle.always {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+}
+.learn-filters.closed {
+  display: none;
+}
+.drill-setup .tag-filter {
+  margin: 4px 0 0;
+}
+.mic-check {
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+.mic-check p {
+  margin: 2px 0 8px;
+}
+.drill-setup .start {
+  align-self: center;
+  min-width: 200px;
+  min-height: 52px;
+  font-size: 1.1rem;
+  border-radius: 26px;
+}
+
+/* Summary */
+.summary-score {
+  font-size: 1.4rem;
+  margin: 8px 0 2px;
+}
+.summary-list {
+  list-style: none;
+  padding: 0;
+  margin: 16px 0;
+  border-top: 1px solid var(--line);
+}
+.summary-list li {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr) auto;
+  gap: 4px 12px;
+  align-items: baseline;
+  padding: 8px 4px;
+  border-bottom: 1px solid var(--line);
+}
+.summary-list .hanzi {
+  font-size: 1.3rem;
+}
+.summary-list .pinyin {
+  color: var(--accent-text);
+}
+.summary-list .meaning {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 600px) {
+  .summary-list li {
+    grid-template-columns: max-content minmax(0, 1fr) auto;
+  }
+  .summary-list .meaning {
+    grid-column: 1 / -1;
+  }
 }

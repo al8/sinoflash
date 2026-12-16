@@ -1,12 +1,9 @@
 import { Link } from 'react-router'
+import { DisplaySettings, DrillSettings } from '../components/settings/DrillSettings.tsx'
 import LearnSettings from '../components/settings/LearnSettings.tsx'
 import SpeechSettings from '../components/settings/SpeechSettings.tsx'
 
-const COMING: [string, string, string][] = [
-  ['Display', 'Simplified / Traditional / Both', 'CP6'],
-  ['Drill', 'Fast threshold, default session length and order', 'CP6'],
-  ['Data', 'Backup export/import, storage status', 'CP8'],
-]
+const COMING: [string, string, string][] = [['Data', 'Backup export/import, storage status', 'CP8']]
 
 export default function SettingsPage() {
   return (
@@ -15,6 +12,12 @@ export default function SettingsPage() {
 
       <h2>Speech</h2>
       <SpeechSettings />
+
+      <h2>Display</h2>
+      <DisplaySettings />
+
+      <h2>Drill</h2>
+      <DrillSettings />
 
       <h2>Learn</h2>
       <LearnSettings />
