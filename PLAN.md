@@ -13,8 +13,8 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP6 (Drill) is built and awaiting your review.
-- **Next:** CP7 (Stats), once you approve CP6.
+- **Now:** CP7 (Stats): design review in progress.
+- **Next:** CP8 (Backup and PWA).
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
 ## Checkpoints
@@ -82,7 +82,7 @@ Mark each checkpoint `[x]` when it is done.
   - After review: listening starts with each card; a correct answer, Play or Slow reveal the card; "next" / "previous" (or 下一個 / 上一個) navigate by voice (`src/lib/voiceCommands.ts`), and 不知道 reveals the card and plays it slowly once; prev/next wrap round; card actions centred.
   - `TagFilter` shared with the Library.
 
-- [x] **CP6: Drill** — built; **awaiting your review**
+- [x] **CP6: Drill** — approved
   - Build a session from a filter, with order (random / card-number order; weakest first in CP7) and length options.
   - Card display (Simplified / Traditional / Both). The card appears at once; its clock (and the correct-fast window) starts when the mic is capturing, with a draining fast-window bar.
   - Continuous listening (reuse `PronunciationTester`, with its button and mic chip hideable), unlimited retries, mic paused while audio plays. Wake Lock during a session.
