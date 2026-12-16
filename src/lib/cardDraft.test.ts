@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest'
 import { type Dictionary, loadDictionary } from './dictionary'
-import { fallbackDraft, lookupDraft, parseImport } from './cardDraft'
+import { fallbackDraft, lookupDraft, parseImport, shortMeaning } from './cardDraft'
 
 let dict: Dictionary
 beforeAll(async () => {
@@ -23,7 +23,8 @@ describe('lookupDraft', () => {
 
   it('fills a short meaning: the first 3 senses, without "(bound form)"', () => {
     expect(lookupDraft('行', dict).readings[0].meaning).toBe('to walk; to go; to travel')
-    expect(lookupDraft('是', dict).readings[0].meaning.split('; ')).toHaveLength(3)
+    expect(lookupDraft('是', dict).readings[0].meaning).toBe('to be; correct; right')
+    expect(lookupDraft('把', dict).readings[0].meaning).toBe('to hold; to grasp')
   })
 
   it('offers every reading, most likely first', () => {
@@ -55,6 +56,23 @@ describe('lookupDraft', () => {
 
   it('works without a dictionary (still loading)', () => {
     expect(lookupDraft('你好', null).readings[0]).toEqual(fallbackDraft('你好'))
+  })
+})
+
+describe('shortMeaning', () => {
+  it('drops notes, keeps a note-only sense, stops near 30 characters', () => {
+    expect(shortMeaning("to send out; to show (one's feeling); to issue")).toBe(
+      'to send out; to show; to issue',
+    )
+    expect(shortMeaning('(completed action marker); (modal particle)')).toBe(
+      'completed action marker',
+    )
+    expect(shortMeaning('to be able to (do sth); can (dialect (rare)); may')).toBe(
+      'to be able to; can; may',
+    )
+    expect(shortMeaning('a very long first sense that is over the limit; second')).toBe(
+      'a very long first sense that is over the limit',
+    )
   })
 })
 

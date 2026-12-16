@@ -20,14 +20,30 @@ export interface DraftLookup {
 
 /** Senses auto-filled into a card's meaning; short enough for a card and to read aloud. */
 export const MEANING_SENSES = 3
+/** Auto-filled meanings stop adding senses past this length. */
+export const MEANING_MAX_CHARS = 30
 
-/** First few senses, without CC-CEDICT's "(bound form)" grammar note. */
-export const shortMeaning = (meaning: string, senses = MEANING_SENSES): string =>
-  meaning
-    .split('; ')
-    .map((m) => m.replace(/^\(bound form\) /, ''))
-    .slice(0, senses)
-    .join('; ')
+/** One sense without CC-CEDICT's notes, e.g. "to be (followed by substantives only)" -> "to be".
+ * A sense that is only a note, e.g. "(completed action marker)", keeps the note's text. */
+function cleanSense(sense: string): string {
+  const s = sense.replace(/^\(bound form\) /, '')
+  const stripped = s.replace(/\s*\([^()]*(\([^()]*\)[^()]*)*\)/g, '').trim()
+  return stripped || s.replace(/^\((.*)\)$/, '$1').trim()
+}
+
+/** A short meaning for a card: the first senses, without notes, kept to about
+ * MEANING_MAX_CHARS (always at least one sense) and at most MEANING_SENSES. */
+export function shortMeaning(meaning: string, senses = MEANING_SENSES): string {
+  const out: string[] = []
+  for (const raw of meaning.split('; ')) {
+    const s = cleanSense(raw)
+    if (!s || out.includes(s)) continue
+    if (out.length && [...out, s].join('; ').length > MEANING_MAX_CHARS) break
+    out.push(s)
+    if (out.length === senses) break
+  }
+  return out.join('; ')
+}
 
 const fromEntry = (e: DictEntry): Draft => ({
   simplified: e.simplified,

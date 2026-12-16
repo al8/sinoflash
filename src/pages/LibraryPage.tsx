@@ -128,7 +128,7 @@ export default function LibraryPage() {
                   </button>
                 </span>
                 <span className="pinyin">{pinyinFor(c, settings.variant)}</span>
-                <span className="meaning">
+                <span className="meaning" title={c.meaning || undefined}>
                   {c.meaning || <em className="muted">no meaning</em>}
                 </span>
                 <span className="tags">
