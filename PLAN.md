@@ -47,15 +47,18 @@ Mark each checkpoint `[x]` when it is done.
   - Voice selection: Meijia / Tingting, or the best available voice for the variant.
 
 - [ ] **CP5: Learn mode** (untracked)
-  - Browse cards from a filter; show hanzi, pinyin, meaning.
-  - Playback with a slow option; pronunciation tester with ✓/✗, what was heard, and the level meter.
+  - Browse cards from a filter (previous / next / shuffle); hanzi first, tap or space to reveal pinyin and meaning.
+  - Playback with a slow option; press-to-talk pronunciation tester with ✓/✗, what was heard, and the level meter.
   - Can be opened at a specific card (used by the drill's Learn assist). Saves nothing.
 
 - [ ] **CP6: Drill**
   - Build a session from a filter, with order and length options.
-  - Card display (Simplified / Traditional / Both); auto-listen with unlimited retries, spacebar or tap to re-listen, a mic indicator, and a **live level meter**; mic picker in settings.
+  - Card display (Simplified / Traditional / Both). Recognition for the next card starts first; the card appears once the mic is capturing.
+  - Auto-listen with unlimited retries; restarts after silence; spacebar or tap to re-listen; ⏸ pause; mic paused while audio plays. Mic indicator, **live level meter**, mic picker in settings.
   - One result per card: `correct-fast` (first try within the threshold, default 3 s), `correct`, `correct-manual` (**I said it right**), `skip` (**Skip**, or any assist: **Say** / **Learn**).
-  - Flip to show pinyin and meaning, then advance. Live score (correct / skipped / total) and end-of-session summary.
+  - **I said it right** is available after the first try. **Say** reveals the answer and allows unscored repeats until **Next**.
+  - Flip to show pinyin and meaning: correct results auto-advance after ~2 s; skipped cards wait for space/tap.
+  - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped / total) and end-of-session summary.
 
 - [ ] **CP7: Stats**
   - Per-card: times shown, correct %, skip %, fast and manual counts, last seen.

@@ -13,32 +13,39 @@ Say each card. All that's scored is **how many were correct and how many skipped
 - **Start a session from a filter**: by tag, text search, or past results (e.g. "correct < 60%", "not seen in 7 days").
   - Session options: order (random / weakest first) and length.
 - **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, side by side; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card ends.
-- **Auto-listen**: the mic starts when each card appears and stops after a pause. If what's heard is wrong, the app shows what it heard and listens again. Spacebar or tap re-listens. There's no limit on tries.
+- **Mic is ready before the card appears**: recognition for the next card (with its word boosted) starts first, and the card is revealed only once the mic is capturing audio. There's no listening delay eating into your time.
+- **Auto-listen**: if what's heard is wrong, the app shows what it heard and listens again. If Chrome stops on silence, listening restarts automatically until the card ends. Spacebar or tap re-listens; a ⏸ button pauses the mic. There's no limit on tries.
+- **The mic pauses while audio plays**, so the app never hears its own voice as your answer.
 - **Mic indicator and live level meter** are always visible, so you can see the mic is picking you up.
 - **Mic picker** (in settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
 - **Each card ends with exactly one result:**
 
   | Result | When |
   |---|---|
-  | `correct-fast` | Said correctly on the **first try**, within **3 seconds** of the card appearing (threshold adjustable in settings) |
+  | `correct-fast` | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in settings; about 1 s of that is the recognizer's processing) |
   | `correct` | Said correctly eventually: after wrong tries, or more slowly |
-  | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong) |
+  | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try |
   | `skip` | You pressed **Skip**, or used any assist |
 
 - **Assists** (using either ends the card as `skip`):
-  - **Say**: plays the word aloud.
+  - **Say**: plays the word aloud and reveals pinyin and meaning. You can then **repeat it unscored** (✓/✗ and what was heard are shown) as often as you like, and press **Next** when ready.
   - **Learn**: opens the card in Learn mode (section 2).
-- After the card ends, it flips to show pinyin and meaning, then moves on.
+- **After the card ends** it flips to show pinyin and meaning:
+  - **Correct results** auto-advance after ~2 s (space/tap to go sooner).
+  - **Skipped** cards wait for space/tap, so you can study the answer.
+- **Each card is shown once per session**; skipped cards don't come back. The session total is the number of cards shown.
+- **Quitting early keeps your results**: each result is saved as soon as the card ends, and the partial session still appears in stats.
+- **Matching** is lenient by default (tones ignored), so a wrong tone still counts as correct unless strict mode is on. Cards with two readings (e.g. 行 xíng/háng) expect the reading saved on the card.
 - **Score**: correct (all three correct results) and skipped, out of the total, with fast answers shown as part of the correct count. Shown live during the session and in an end-of-session summary.
 
 ## 2. Learn mode
 
 A separate, untracked mode for studying cards. **Nothing is recorded.**
 
-- Browse cards from the same filters as the drill (tag, text search, past results), one at a time or as a list.
-- Each card shows the hanzi, **pinyin** (for the selected variant) and **English meaning**.
+- Browse cards from the same filters as the drill (tag, text search, past results), one at a time: **previous / next**, plus **shuffle**.
+- **Hanzi first, tap to reveal**: each card opens showing only the hanzi; tap (or space) reveals the **pinyin** (for the selected variant) and **English meaning**.
 - **Pronunciation playback**: play/replay, with a slower speed option.
-- **Pronunciation tester**: say it and get ✓/✗, plus what was heard (hanzi + pinyin). Try as often as you like. The mic level meter is shown.
+- **Pronunciation tester** (press to talk): say it and get ✓/✗, plus what was heard (hanzi + pinyin). Try as often as you like. The mic level meter is shown.
 - Opened from the drill's **Learn** assist, it jumps to that card; you then return to the drill.
 
 ## 3. Library
