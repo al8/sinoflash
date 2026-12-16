@@ -170,6 +170,9 @@ export default function LearnPage() {
     }
   }
 
+  /** Next button and swipe: first show the answer, then move on. (→ moves on at once.) */
+  const forward = () => (revealed ? go(at + 1) : setRevealed(true))
+
   // Voice commands arrive from the tester's recognizer callbacks: use the latest state.
   const onCommand = (c: VoiceCommand) => {
     if (c === 'dont-know')
@@ -280,7 +283,8 @@ export default function LearnPage() {
               const dy = e.clientY - from.y
               if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return
               swiped.current = true // the click that follows shouldn't flip the card
-              go(at + (dx < 0 ? 1 : -1))
+              if (dx < 0) forward()
+              else go(at - 1)
             }}
           >
             <button
@@ -325,15 +329,22 @@ export default function LearnPage() {
                 <p className="muted small learn-hint">Tap to show pinyin and meaning</p>
               )}
             </div>
-            <button
-              className="card-nav next"
-              onClick={() => go(at + 1)}
-              disabled={deck.length < 2}
-              aria-label="Next card"
-            >
-              <span aria-hidden="true">›</span>
-              Next
-            </button>
+            {revealed ? (
+              <button
+                className="card-nav next"
+                onClick={forward}
+                disabled={deck.length < 2}
+                aria-label="Next card"
+              >
+                <span aria-hidden="true">›</span>
+                Next
+              </button>
+            ) : (
+              <button className="card-nav next show" onClick={forward} aria-label="Show answer">
+                <span aria-hidden="true">👁</span>
+                Show
+              </button>
+            )}
           </div>
 
           <div className="card-actions">

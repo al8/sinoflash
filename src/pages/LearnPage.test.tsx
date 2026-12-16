@@ -69,13 +69,27 @@ describe('Learn page', () => {
       expect(screen.getByText('thank you')).toBeInTheDocument()
     })
 
+    it('Next shows the answer first, then moves on; → moves on at once', async () => {
+      renderPage()
+      await screen.findByText('你好')
+      expect(screen.queryByRole('button', { name: 'Next card' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Show answer' }))
+      expect(screen.getByText('1 of 3')).toBeInTheDocument()
+      expect(screen.getByText('hello')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      expect(screen.getByText('2 of 3')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Show answer' })).toBeInTheDocument()
+      fireEvent.keyDown(document.body, { key: 'ArrowRight' })
+      expect(screen.getByText('3 of 3')).toBeInTheDocument()
+    })
+
     it('wraps round: previous from the first card goes to the last, and back', async () => {
       renderPage()
       await screen.findByText('你好')
       fireEvent.click(screen.getByRole('button', { name: 'Previous card' }))
       expect(screen.getByText('3 of 3')).toBeInTheDocument()
       expect(screen.getByText('垃圾')).toBeInTheDocument()
-      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      fireEvent.keyDown(document.body, { key: 'ArrowRight' })
       expect(screen.getByText('1 of 3')).toBeInTheDocument()
     })
 
@@ -113,7 +127,7 @@ describe('Learn page', () => {
       const seen = new Set<string>()
       for (let i = 0; i < 3; i++) {
         seen.add(document.querySelector('.learn-hanzi')!.textContent!)
-        fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+        fireEvent.keyDown(document.body, { key: 'ArrowRight' })
       }
       expect(seen).toEqual(new Set(['你好', '謝謝', '垃圾']))
     })
@@ -121,7 +135,7 @@ describe('Learn page', () => {
     it('S toggles shuffle and keeps the card showing', async () => {
       renderPage()
       await screen.findByText('你好')
-      fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
+      fireEvent.keyDown(document.body, { key: 'ArrowRight' })
       const before = document.querySelector('.learn-hanzi')!.textContent
       fireEvent.keyDown(window, { key: 's' })
       expect(screen.getByRole('button', { name: /Shuffle/ })).toHaveAttribute(

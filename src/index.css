@@ -696,6 +696,10 @@ textarea {
   line-height: 0.9;
   color: var(--fg);
 }
+.card-nav.show > span {
+  font-size: 1.6rem;
+  line-height: 1.45; /* same height as the › arrow, so the label doesn't jump */
+}
 .card-nav.prev {
   left: 4px;
 }
