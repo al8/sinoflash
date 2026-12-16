@@ -45,6 +45,8 @@ export interface Session {
   startedAt: number
   endedAt?: number
   filter: CardFilter
+  /** Timed drill: its length in seconds (absent for a set drill). */
+  timedSeconds?: number
   /** Settings that affect scoring, as they were for this session. */
   settings: Pick<Settings, 'variant' | 'tones' | 'fastThresholdMs' | 'script'>
   updatedAt: number
@@ -75,6 +77,10 @@ export interface Settings {
   englishVoiceURI: string
   rate: number
   fastThresholdMs: number
+  /** Drill mode: a set of cards (order + length), or timed (shuffled, against the clock). */
+  drillMode: 'set' | 'timed'
+  /** Timed drill: how long, in seconds. */
+  drillSeconds: number
   /** Drill length: cards per session, 0 = all matching. */
   sessionLength: number
   /** Drill order: random, or card-number order (weakest first comes with Stats). */
@@ -94,6 +100,8 @@ export const DEFAULT_SETTINGS: Settings = {
   englishVoiceURI: '',
   rate: 0.9,
   fastThresholdMs: 3000,
+  drillMode: 'set',
+  drillSeconds: 60,
   sessionLength: 20,
   sessionOrder: 'random',
   learnPauseMs: 1000,

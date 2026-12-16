@@ -8,6 +8,9 @@ import { updateSettings } from '../../db/settings.ts'
 import type { Card, CardFilter, Settings } from '../../db/types.ts'
 
 const LENGTHS = [10, 20, 50, 0] // 0 = all
+const DURATIONS = [15, 30, 60, 90] // seconds
+const MIN_SECONDS = 5
+const MAX_SECONDS = 3600
 
 export default function DrillSetup({
   settings,
@@ -19,6 +22,11 @@ export default function DrillSetup({
   const [text, setText] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [filtersOpen, setFiltersOpen] = useState(false)
+  // The custom duration as typed (saved once it's a valid number of seconds).
+  const [custom, setCustom] = useState(() =>
+    DURATIONS.includes(settings.drillSeconds) ? '' : String(settings.drillSeconds),
+  )
+  const timed = settings.drillMode === 'timed'
   const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
   const counts = useLiveQuery(tagCounts, [])
   const filtering = text.trim() !== '' || tags.length > 0
@@ -29,6 +37,25 @@ export default function DrillSetup({
 
   return (
     <div className="drill-setup">
+      <div className="segmented" role="group" aria-label="Drill mode">
+        {(
+          [
+            ['set', 'Set', 'A set of cards'],
+            ['timed', 'Timed', 'As many as you can in the time'],
+          ] as const
+        ).map(([value, label, hint]) => (
+          <button
+            key={value}
+            className={settings.drillMode === value ? 'on' : ''}
+            aria-pressed={settings.drillMode === value}
+            onClick={() => void updateSettings({ drillMode: value })}
+          >
+            <strong>{label}</strong>
+            <span className="small muted">{hint}</span>
+          </button>
+        ))}
+      </div>
+
       <div className="setup-row">
         <span className="setup-label">Cards</span>
         <button
@@ -56,50 +83,93 @@ export default function DrillSetup({
         <TagFilter counts={counts} selected={tags} onChange={setTags} />
       </div>
 
-      <div className="setup-row" role="group" aria-label="Order">
-        <span className="setup-label">Order</span>
-        {(
-          [
-            ['random', 'Random'],
-            ['cards', 'Card number'],
-          ] as const
-        ).map(([value, label]) => (
-          <button
-            key={value}
-            className={`chip toggle ${settings.sessionOrder === value ? 'on' : ''}`}
-            aria-pressed={settings.sessionOrder === value}
-            onClick={() => void updateSettings({ sessionOrder: value })}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {timed ? (
+        <div className="setup-row" role="group" aria-label="Duration">
+          <span className="setup-label">Duration</span>
+          {DURATIONS.map((n) => (
+            <button
+              key={n}
+              className={`chip toggle ${settings.drillSeconds === n && !custom ? 'on' : ''}`}
+              aria-pressed={settings.drillSeconds === n && !custom}
+              onClick={() => {
+                setCustom('')
+                void updateSettings({ drillSeconds: n })
+              }}
+            >
+              {n} s
+            </button>
+          ))}
+          <label className="custom-seconds">
+            <input
+              type="number"
+              inputMode="numeric"
+              min={MIN_SECONDS}
+              max={MAX_SECONDS}
+              placeholder="Other"
+              aria-label="Other duration in seconds"
+              className={custom ? 'on' : ''}
+              value={custom}
+              onChange={(e) => {
+                setCustom(e.target.value)
+                const n = Math.round(Number(e.target.value))
+                if (n >= MIN_SECONDS && n <= MAX_SECONDS) void updateSettings({ drillSeconds: n })
+              }}
+            />{' '}
+            s
+          </label>
+        </div>
+      ) : (
+        <>
+          <div className="setup-row" role="group" aria-label="Order">
+            <span className="setup-label">Order</span>
+            {(
+              [
+                ['random', 'Random'],
+                ['cards', 'Card number'],
+              ] as const
+            ).map(([value, label]) => (
+              <button
+                key={value}
+                className={`chip toggle ${settings.sessionOrder === value ? 'on' : ''}`}
+                aria-pressed={settings.sessionOrder === value}
+                onClick={() => void updateSettings({ sessionOrder: value })}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-      <div className="setup-row" role="group" aria-label="Length">
-        <span className="setup-label">Length</span>
-        {LENGTHS.map((n) => (
-          <button
-            key={n}
-            className={`chip toggle ${length === n ? 'on' : ''}`}
-            aria-pressed={length === n}
-            onClick={() => void updateSettings({ sessionLength: n })}
-          >
-            {n || 'All'}
-          </button>
-        ))}
-      </div>
+          <div className="setup-row" role="group" aria-label="Length">
+            <span className="setup-label">Length</span>
+            {LENGTHS.map((n) => (
+              <button
+                key={n}
+                className={`chip toggle ${length === n ? 'on' : ''}`}
+                aria-pressed={length === n}
+                onClick={() => void updateSettings({ sessionLength: n })}
+              >
+                {n || 'All'}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
 
       <p className="muted small">
         {cards === undefined
           ? ''
           : matching === 0
             ? 'No words match.'
-            : `${drilling} of ${matching} matching ${matching === 1 ? 'card' : 'cards'}`}
+            : timed
+              ? `${matching} matching ${matching === 1 ? 'card' : 'cards'}, shuffled (they come round again if time remains) · ${settings.drillSeconds} s`
+              : `${drilling} of ${matching} matching ${matching === 1 ? 'card' : 'cards'}`}
       </p>
 
       <div className="mic-check">
         <span className="setup-label">Mic check</span>
-        <p className="muted small">Say anything to check the mic is hearing you.</p>
+        <p className="muted small">
+          Say Chinese to check if the mic is hearing and understanding you.
+        </p>
         <PronunciationTester settings={settings} />
       </div>
 

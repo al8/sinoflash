@@ -10,12 +10,19 @@ import { CORRECT_OUTCOMES, SKIPPED_OUTCOMES } from '../../db/types.ts'
 import { useWakeLock } from '../../hooks/useWakeLock.ts'
 import { pinyinFor } from '../../lib/display.ts'
 import { CardClock, correctOutcome, giveUpOutcome, OUTCOME_LABEL } from '../../lib/drill.ts'
+import { newSeed, shuffled } from '../../lib/shuffle.ts'
 import type { MatchResult } from '../../lib/match.ts'
 import type { VoiceCommand } from '../../lib/voiceCommands.ts'
 import { speak, stopSpeaking } from '../../speech/tts.ts'
 import { pickVoice, useVoices } from '../../speech/voices.ts'
 
 const SLOW = 0.5 // × the read-aloud speed
+
+/** 65400 ms → "1:06" (rounded up, so it shows 0:00 only at the end). */
+const formatSeconds = (ms: number) => {
+  const s = Math.ceil(ms / 1000)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+}
 
 /** Characters shown (both forms when the script is Both), for the long-card font size. */
 const hanziLength = (c: Card, script: Settings['script']) =>
@@ -27,19 +34,28 @@ const hanziLength = (c: Card, script: Settings['script']) =>
 
 export default function DrillRun({
   session,
-  cards,
+  cards: firstCards,
+  pool,
+  timedSeconds,
   settings,
   onEnd,
 }: {
   session: Session
   cards: Card[]
+  /** Timed drill: the matching cards, reshuffled in again if they run out. */
+  pool: Card[]
+  /** Timed drill: its length; the session ends when this much card time is used. */
+  timedSeconds?: number
   settings: Settings
   /** The session is over (all cards done, or End): the results so far. */
-  onEnd: (outcomes: (Outcome | null)[], times: number[]) => void
+  onEnd: (cards: Card[], outcomes: (Outcome | null)[], times: number[]) => void
 }) {
   const voices = useVoices()
+  const [cards, setCards] = useState(firstCards) // grows in a timed drill (reshuffled pool)
   const [outcomes, setOutcomes] = useState<(Outcome | null)[]>(() => cards.map(() => null))
   const [times, setTimes] = useState<number[]>(() => cards.map(() => 0)) // ms on each card
+  const limitMs = timedSeconds ? timedSeconds * 1000 : null
+  const [leftMs, setLeftMs] = useState(limitMs ?? 0) // timed: card time still to use
   const [current, setCurrent] = useState(0) // the first unfinished card
   const [view, setView] = useState(0) // the card on screen (< current while reviewing)
   const [paused, setPaused] = useState(false)
@@ -76,8 +92,18 @@ export default function DrillRun({
     const c = cards[current]
     const timeMs = clock.current.elapsed()
     void recordResult(session.id, c.id, outcome, timeMs)
-    const next = outcomes.map((o, i) => (i === current ? outcome : o))
-    const nextTimes = times.map((t, i) => (i === current ? timeMs : t))
+    let nextCards = cards
+    let next = outcomes.map((o, i) => (i === current ? outcome : o))
+    let nextTimes = times.map((t, i) => (i === current ? timeMs : t))
+    if (limitMs !== null && current + 1 >= cards.length) {
+      // Timed and out of cards: they come round again, reshuffled (not the same one twice).
+      let more = shuffled([...pool], newSeed())
+      if (more.length > 1 && more[0].id === c.id) more = [...more.slice(1), more[0]]
+      nextCards = [...cards, ...more]
+      next = [...next, ...more.map(() => null)]
+      nextTimes = [...nextTimes, ...more.map(() => 0)]
+      setCards(nextCards)
+    }
     setOutcomes(next)
     setTimes(nextTimes)
     clock.current.reset()
@@ -89,7 +115,7 @@ export default function DrillRun({
     setSpokeAt(null)
     setCurrent(current + 1)
     if (stay) setView(current)
-    else if (current + 1 >= total) onEnd(next, nextTimes)
+    else if (current + 1 >= nextCards.length) onEnd(nextCards, next, nextTimes)
     else setView(current + 1)
   }
 
@@ -136,7 +162,7 @@ export default function DrillRun({
     stopSpeaking()
     setSpeaking(false)
     setPractice(null)
-    if (i >= current && current >= total) return onEnd(outcomes, times)
+    if (i >= current && current >= total) return onEnd(cards, outcomes, times)
     const to = Math.min(i, current)
     setView(to)
     // Back to the live card: carry on (unpause, so Resume always means resume).
@@ -187,6 +213,27 @@ export default function DrillRun({
     return () => window.removeEventListener('keydown', h)
   }, [])
   useEffect(() => () => stopSpeaking(), [])
+
+  // Timed: count down the card time used (live, unpaused, mic capturing); at zero, end.
+  const tick = useRef(() => {})
+  const timeUp = useRef(false)
+  useLayoutEffect(() => {
+    tick.current = () => {
+      if (limitMs === null) return
+      const used = times.reduce((a, b) => a + b, 0) + clock.current.elapsed()
+      setLeftMs(Math.max(0, limitMs - used))
+      if (used >= limitMs && !timeUp.current) {
+        timeUp.current = true
+        clock.current.run(false)
+        onEnd(cards, outcomes, times) // the card in progress gets no result
+      }
+    }
+  })
+  useEffect(() => {
+    if (limitMs === null) return
+    const t = setInterval(() => tick.current(), 100)
+    return () => clearInterval(t)
+  }, [limitMs])
   useWakeLock(!paused)
 
   const done = outcomes.filter((o): o is Outcome => o !== null)
@@ -200,15 +247,26 @@ export default function DrillRun({
     <section className="drill">
       <div className="row drill-head">
         <h1>Drill</h1>
-        <span className="muted">
-          {reviewing ? 'Reviewing ' : ''}
-          {Math.min(view + 1, total)} of {total}
-        </span>
+        {limitMs !== null ? (
+          <span
+            className={`countdown ${leftMs <= 10_000 ? 'low' : ''}`}
+            role="timer"
+            aria-label={`${Math.ceil(leftMs / 1000)} seconds left`}
+          >
+            ⏱ {formatSeconds(leftMs)}
+            {reviewing && <span className="muted small"> · reviewing</span>}
+          </span>
+        ) : (
+          <span className="muted">
+            {reviewing ? 'Reviewing ' : ''}
+            {Math.min(view + 1, total)} of {total}
+          </span>
+        )}
         <span className="score" aria-label={`${correct} correct, ${skipped} skipped`}>
           <span className="ok">✓ {correct}</span> · <span className="muted">↷ {skipped}</span>
         </span>
         <span className="spacer" />
-        <button className="small" onClick={() => onEnd(outcomes, times)}>
+        <button className="small" onClick={() => onEnd(cards, outcomes, times)}>
           ■ End
         </button>
       </div>

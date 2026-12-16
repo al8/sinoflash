@@ -9,7 +9,11 @@ import {
   type Settings,
 } from './types.ts'
 
-export async function startSession(filter: CardFilter, settings: Settings): Promise<Session> {
+export async function startSession(
+  filter: CardFilter,
+  settings: Settings,
+  timedSeconds?: number,
+): Promise<Session> {
   const now = Date.now()
   const { variant, tones, fastThresholdMs, script } = settings
   const session: Session = {
@@ -19,6 +23,7 @@ export async function startSession(filter: CardFilter, settings: Settings): Prom
     settings: { variant, tones, fastThresholdMs, script },
     updatedAt: now,
   }
+  if (timedSeconds) session.timedSeconds = timedSeconds
   await db.sessions.add(session)
   return session
 }

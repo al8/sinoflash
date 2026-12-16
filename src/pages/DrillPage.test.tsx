@@ -209,5 +209,52 @@ describe('Drill page', () => {
       fireEvent.click(screen.getByRole('button', { name: 'New drill' }))
       expect(await screen.findByRole('button', { name: /Start drill/ })).toBeInTheDocument()
     })
+
+    describe('timed', () => {
+      it('the setup shows only the duration; a custom one is saved', async () => {
+        renderPage()
+        await screen.findByText(/matching cards/)
+        fireEvent.click(screen.getByRole('button', { name: /Timed/ }))
+        expect(await screen.findByRole('group', { name: 'Duration' })).toBeInTheDocument()
+        expect(screen.queryByRole('group', { name: 'Order' })).not.toBeInTheDocument()
+        expect(screen.queryByRole('group', { name: 'Length' })).not.toBeInTheDocument()
+        fireEvent.change(screen.getByRole('spinbutton', { name: /Other duration/ }), {
+          target: { value: '45' },
+        })
+        await waitFor(async () => expect((await db.settings.get('drillSeconds'))?.value).toBe(45))
+        fireEvent.click(screen.getByRole('button', { name: /Set/ }))
+        expect(await screen.findByRole('group', { name: 'Length' })).toBeInTheDocument()
+      })
+
+      it('counts down; the cards come round again; at zero it shows the score', async () => {
+        await updateSettings({ drillMode: 'timed', drillSeconds: 2 })
+        renderPage()
+        await screen.findByText(/matching cards/)
+        fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+        expect(await screen.findByRole('timer')).toHaveTextContent('0:02')
+        const answer = () => document.querySelector('.learn-hanzi')!.textContent!
+        for (let i = 0; i < 4; i++) await say(answer()) // 3 cards, then a 4th: reshuffled
+        await waitFor(() =>
+          expect(screen.getByLabelText('4 correct, 0 skipped')).toBeInTheDocument(),
+        )
+        expect(await screen.findByText('Drill done', {}, { timeout: 4000 })).toBeInTheDocument()
+        expect(screen.getByText(/correct in 2 s/)).toBeInTheDocument()
+        const [session] = await db.sessions.toArray()
+        expect(session.timedSeconds).toBe(2)
+      }, 8000)
+
+      it('pausing stops the countdown', async () => {
+        await updateSettings({ drillMode: 'timed', drillSeconds: 1 })
+        renderPage()
+        await screen.findByText(/matching cards/)
+        fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+        await screen.findByRole('timer')
+        fireEvent.keyDown(window, { key: ' ' })
+        await new Promise((r) => setTimeout(r, 1300))
+        expect(screen.queryByText('Drill done')).not.toBeInTheDocument()
+        fireEvent.keyDown(window, { key: ' ' })
+        expect(await screen.findByText('Drill done', {}, { timeout: 3000 })).toBeInTheDocument()
+      }, 8000)
+    })
   })
 })

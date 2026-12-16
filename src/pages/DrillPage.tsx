@@ -14,8 +14,14 @@ import DrillSummary from './drill/DrillSummary.tsx'
 
 type Phase =
   | { kind: 'setup' }
-  | { kind: 'run'; session: Session; cards: Card[] }
-  | { kind: 'done'; cards: Card[]; outcomes: (Outcome | null)[]; times: number[] }
+  | { kind: 'run'; session: Session; cards: Card[]; pool: Card[] }
+  | {
+      kind: 'done'
+      cards: Card[]
+      outcomes: (Outcome | null)[]
+      times: number[]
+      timedSeconds?: number
+    }
 
 export default function DrillPage() {
   const settings = useSettings()
@@ -54,10 +60,18 @@ export default function DrillPage() {
         key={phase.session.id}
         session={phase.session}
         cards={phase.cards}
+        pool={phase.pool}
+        timedSeconds={phase.session.timedSeconds}
         settings={settings}
-        onEnd={(outcomes, times) => {
+        onEnd={(cards, outcomes, times) => {
           void endSession(phase.session.id)
-          setPhase({ kind: 'done', cards: phase.cards, outcomes, times })
+          setPhase({
+            kind: 'done',
+            cards,
+            outcomes,
+            times,
+            timedSeconds: phase.session.timedSeconds,
+          })
         }}
       />
     )
@@ -68,6 +82,7 @@ export default function DrillPage() {
         cards={phase.cards}
         outcomes={phase.outcomes}
         times={phase.times}
+        timedSeconds={phase.timedSeconds}
         settings={settings}
         onAgain={() => setPhase({ kind: 'setup' })}
       />
@@ -79,14 +94,13 @@ export default function DrillPage() {
       <DrillSetup
         settings={settings}
         onStart={async (matching, filter) => {
-          const cards = drillDeck(
-            matching,
-            settings.sessionOrder,
-            settings.sessionLength,
-            newSeed(),
-          )
-          const session = await startSession(filter, settings)
-          setPhase({ kind: 'run', session, cards })
+          const timed = settings.drillMode === 'timed'
+          const cards = timed
+            ? drillDeck(matching, 'random', 0, newSeed()) // timed: always shuffled, all of them
+            : drillDeck(matching, settings.sessionOrder, settings.sessionLength, newSeed())
+          const seconds = timed ? settings.drillSeconds : undefined
+          const session = await startSession(filter, settings, seconds)
+          setPhase({ kind: 'run', session, cards, pool: matching })
         }}
       />
     </section>

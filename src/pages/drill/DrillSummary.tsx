@@ -9,9 +9,12 @@ export default function DrillSummary({
   cards,
   outcomes,
   times,
+  timedSeconds,
   settings,
   onAgain,
 }: {
+  /** Timed drill: its length (the score is how many were right in that time). */
+  timedSeconds?: number
   cards: Card[]
   outcomes: (Outcome | null)[]
   /** ms spent on each card (paused time excluded). */
@@ -20,8 +23,10 @@ export default function DrillSummary({
   onAgain: () => void
 }) {
   const shown = cards
-    .map((card, i) => ({ card, outcome: outcomes[i], timeMs: times[i] ?? 0 }))
-    .filter((x): x is { card: Card; outcome: Outcome; timeMs: number } => x.outcome !== null)
+    .map((card, i) => ({ card, i, outcome: outcomes[i], timeMs: times[i] ?? 0 }))
+    .filter(
+      (x): x is { card: Card; i: number; outcome: Outcome; timeMs: number } => x.outcome !== null,
+    )
   const t = tally(shown)
 
   return (
@@ -31,18 +36,27 @@ export default function DrillSummary({
         <p className="muted">No cards were answered.</p>
       ) : (
         <>
-          <p className="summary-score">
-            <span className="ok">✓ {t.correct}</span> correct ·{' '}
-            <span className="muted">↷ {t.skipped}</span> skipped · {t.total} total
-          </p>
+          {timedSeconds ? (
+            <p className="summary-score">
+              <span className="ok">✓ {t.correct}</span> correct in {timedSeconds} s ·{' '}
+              <span className="muted">↷ {t.skipped}</span> skipped
+            </p>
+          ) : (
+            <p className="summary-score">
+              <span className="ok">✓ {t.correct}</span> correct ·{' '}
+              <span className="muted">↷ {t.skipped}</span> skipped · {t.total} total
+            </p>
+          )}
           <p className="muted small">
             {(shown.reduce((sum, x) => sum + x.timeMs, 0) / 1000).toFixed(1)} s in all · {t.fast}{' '}
             fast · {t.manual} you said right · {t.partial} partly right
-            {shown.length < cards.length && ` · ended after ${shown.length} of ${cards.length}`}
+            {!timedSeconds &&
+              shown.length < cards.length &&
+              ` · ended after ${shown.length} of ${cards.length}`}
           </p>
           <ul className="summary-list">
-            {shown.map(({ card, outcome, timeMs }) => (
-              <li key={card.id}>
+            {shown.map(({ card, i, outcome, timeMs }) => (
+              <li key={i /* a timed drill can show a card twice */}>
                 <CardHanzi card={card} script={settings.script} className="hanzi" />
                 <span className="pinyin">{pinyinFor(card, settings.variant)}</span>
                 <span className="meaning muted">{card.meaning}</span>
