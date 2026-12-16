@@ -34,11 +34,15 @@ Mark each checkpoint `[x]` when it is done.
   - Settings in the navigation, replacing Speech test; the speech test is opened from Settings → Diagnostics.
   - Each later checkpoint adds its own settings: speech in CP4, display and drill in CP6, data in CP8, About in CP2.
 
-- [ ] **CP2: Data layer and dictionary**
-  - Dexie schema (versioned) for Card / Session / Result, with UUIDs, `updatedAt`, `deletedAt`; `navigator.storage.persist()`.
-  - `scripts/build-dictionary.ts` → committed `src/data/dictionary.json` + `src/data/README.md` (source, licence, which entries are included, format, how to regenerate), including Taiwan readings (`pinyinTW`).
-  - Dictionary lookup module. Settings storage (Dexie `settings` table) and Settings → About with CC-CEDICT attribution.
-  - Tests: CRUD, per-card and per-session counts from results, dictionary lookup.
+- [x] **CP2: Data layer and dictionary**
+  - Dexie schema v1 (`src/db/db.ts`): cards (UUID, `updatedAt`, soft-delete `deletedAt`), sessions, results, settings. `navigator.storage.persist()` requested at startup.
+  - `src/db/`: card CRUD, filters (tags; text over hanzi, toneless pinyin incl. Taiwan, meaning), tag counts, duplicate check; sessions and results; `tally()` for correct/skipped/fast/manual counts; per-card stats; settings with defaults.
+  - Dictionary: `scripts/build-dictionary.ts` → `src/data/dictionary.json` (CC-CEDICT minus proper nouns, ~102k entries) + `src/data/README.md`. `src/lib/dictionary.ts` lazy-loads it and looks words up in either script, returning readings most likely first. `src/lib/pinyinNumbers.ts` converts numbered pinyin to tone marks.
+  - Settings → About: version and attribution.
+  - 50 tests (DB via fake-indexeddb, real dictionary lookups, pinyin conversion).
+  - Changes from the plan:
+    - The dictionary is the whole of CC-CEDICT minus proper nouns, not an HSK subset, because the subset missed 你好.
+    - Only whole-word Taiwan readings are used. 行's Taiwan *xìng* applies to one sense only, so it isn't used as the card's reading.
 
 - [ ] **CP3: Library and adding words**
   - Card list, search, tag filter.

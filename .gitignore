@@ -11,3 +11,6 @@ certs/
 scripts/data/cedict_ts.u8
 scripts/data/*.zip
 scripts/data/*.gz
+# downloaded dictionary sources (regenerate with scripts/build-dictionary.ts)
+scripts/data/*
+!scripts/data/.gitkeep

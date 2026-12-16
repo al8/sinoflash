@@ -1,0 +1,91 @@
+// Stored data. IDs are UUIDs; cards and sessions carry updatedAt (and cards a soft-delete
+// deletedAt) so a hosted database / sync can be added later without reshaping the data.
+
+export interface Card {
+  id: string
+  simplified: string
+  traditional: string
+  /** Mainland reading, tone marks, space between syllables. */
+  pinyin: string
+  /** Taiwan reading of the whole word, when different. */
+  pinyinTW?: string
+  meaning: string
+  notes: string
+  tags: string[]
+  createdAt: number
+  updatedAt: number
+  /** Set when deleted (kept for history and future sync); deleted cards are hidden. */
+  deletedAt?: number
+}
+
+export type NewCard = Pick<Card, 'simplified' | 'traditional' | 'pinyin' | 'meaning'> &
+  Partial<Pick<Card, 'pinyinTW' | 'notes' | 'tags'>>
+
+/** What a drill (or Learn mode) draws its cards from. */
+export interface CardFilter {
+  /** Cards having all of these tags. */
+  tags?: string[]
+  /** Matches hanzi (either script), pinyin (tones optional) or meaning. */
+  text?: string
+}
+
+export type Outcome = 'correct-fast' | 'correct' | 'correct-manual' | 'skip'
+export const CORRECT_OUTCOMES: readonly Outcome[] = ['correct-fast', 'correct', 'correct-manual']
+
+export interface Session {
+  id: string
+  startedAt: number
+  endedAt?: number
+  filter: CardFilter
+  /** Settings that affect scoring, as they were for this session. */
+  settings: Pick<Settings, 'variant' | 'tones' | 'fastThresholdMs' | 'script'>
+  updatedAt: number
+}
+
+/** One per card shown in a drill. */
+export interface Result {
+  id: string
+  cardId: string
+  sessionId: string
+  outcome: Outcome
+  /** Time on the card, excluding paused time. */
+  timeMs: number
+  at: number
+  appVersion: string
+}
+
+export type Variant = 'zh-TW' | 'zh-CN'
+
+export interface Settings {
+  variant: Variant
+  script: 'simplified' | 'traditional' | 'both'
+  tones: 'lenient' | 'strict'
+  boost: boolean
+  onDevice: boolean
+  micDeviceId: string
+  voiceURI: string
+  englishVoiceURI: string
+  rate: number
+  fastThresholdMs: number
+  sessionLength: number
+  sessionOrder: 'random' | 'weakest'
+  learnPauseMs: number
+  lastBackupAt: number | null
+}
+
+export const DEFAULT_SETTINGS: Settings = {
+  variant: 'zh-TW',
+  script: 'both',
+  tones: 'lenient',
+  boost: true,
+  onDevice: true,
+  micDeviceId: '',
+  voiceURI: '',
+  englishVoiceURI: '',
+  rate: 0.9,
+  fastThresholdMs: 3000,
+  sessionLength: 20,
+  sessionOrder: 'random',
+  learnPauseMs: 1500,
+  lastBackupAt: null,
+}

@@ -3,6 +3,7 @@ import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
+import pkg from './package.json' with { type: 'json' }
 
 // Fixed port: IndexedDB data is tied to the exact origin (protocol + host + port),
 // so the dev URL must never drift to another port.
@@ -30,6 +31,7 @@ export default defineConfig(({ mode }) => ({
       devOptions: { enabled: false },
     }),
   ],
+  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   server: { port: PORT, strictPort: true },
   preview: { port: 4173, strictPort: true },
   test: {

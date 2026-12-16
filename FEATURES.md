@@ -76,14 +76,14 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 
 ## 4. Bundled dictionary
 
-- `src/data/dictionary.json` is a subset of **CC-CEDICT**, committed to the repo and bundled with the app, so nothing downloads at runtime. It covers common words, all HSK 3.0 vocabulary, and individual characters: roughly 15–20k entries, about 1–2 MB.
+- `src/data/dictionary.json` is **CC-CEDICT minus proper nouns** (names and places, except those in HSK), with each word's HSK 3.0 level added. That's about 102k entries: ~9 MB, ~3.2 MB gzipped. It's committed to the repo and loaded only when adding words, so nothing downloads at runtime. A smaller HSK-based subset missed everyday words like 你好.
 - `src/data/README.md` documents:
   - where the data comes from and which version/date,
-  - the licence (**CC BY-SA 4.0**, with attribution also shown under Settings → About),
+  - the licence (**CC BY-SA 4.0**, with attribution shown under Settings → About),
   - which entries were kept and why,
   - the field format,
   - how to regenerate the file.
-- `scripts/build-dictionary.ts` regenerates the JSON from a downloaded `cedict_ts.u8`. It also extracts Taiwan pronunciations ("Taiwan pr. […]") into a separate `pinyinTW` field.
+- `scripts/build-dictionary.ts` regenerates the JSON from a downloaded `cedict_ts.u8` and the HSK list. Whole-word Taiwan pronunciations ("Taiwan pr. […]" as a standalone sense) become a separate `pinyinTW` field; notes that apply to only one sense stay in the meaning text.
 
 ## 5. Speech
 

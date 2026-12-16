@@ -20,3 +20,10 @@ export function toPinyinSyllables(text: string, opts: { tones?: boolean } = {}):
   if (!han) return []
   return pinyin(han, { type: 'array', toneType: opts.tones === false ? 'none' : 'symbol' })
 }
+
+/** "Nǐ hǎo" -> "ni hao"; also handles ü -> u (ignores tones and case for searching). */
+export const stripTones = (p: string): string =>
+  p
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()

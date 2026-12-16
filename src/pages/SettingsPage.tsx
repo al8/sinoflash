@@ -5,7 +5,6 @@ const COMING: [string, string, string][] = [
   ['Display', 'Simplified / Traditional / Both', 'CP6'],
   ['Drill', 'Fast threshold, default session length and order', 'CP6'],
   ['Data', 'Backup export/import, storage status', 'CP8'],
-  ['About', 'Version, CC-CEDICT attribution', 'CP2'],
 ]
 
 export default function SettingsPage() {
@@ -27,6 +26,35 @@ export default function SettingsPage() {
           </p>
         </div>
       ))}
+
+      <h2>About</h2>
+      <p>
+        SinoFlash {__APP_VERSION__}
+        <span className="muted"> · data stays in this browser</span>
+      </p>
+      <p className="small muted">
+        Dictionary:{' '}
+        <a
+          href="https://www.mdbg.net/chinese/dictionary?page=cc-cedict"
+          target="_blank"
+          rel="noreferrer"
+        >
+          CC-CEDICT
+        </a>{' '}
+        (MDBG; CEDICT © 1997, 1998 Paul Andrew Denisowski), used under{' '}
+        <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noreferrer">
+          CC BY-SA 4.0
+        </a>
+        . HSK levels:{' '}
+        <a
+          href="https://github.com/drkameleon/complete-hsk-vocabulary"
+          target="_blank"
+          rel="noreferrer"
+        >
+          complete-hsk-vocabulary
+        </a>{' '}
+        (MIT).
+      </p>
     </section>
   )
 }

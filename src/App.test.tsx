@@ -41,6 +41,13 @@ describe('App shell', () => {
     expect(screen.getByRole('navigation')).not.toHaveTextContent('Speech test')
   })
 
+  it('shows the version and dictionary attribution under Settings → About', () => {
+    renderAt('/settings')
+    expect(screen.getByText(/SinoFlash \d+\.\d+\.\d+/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CC-CEDICT' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'CC BY-SA 4.0' })).toBeInTheDocument()
+  })
+
   it('renders the speech test page and reports missing speech support in jsdom', () => {
     renderAt('/speech-test') // old address redirects to /settings/speech-test
     expect(screen.getByRole('heading', { name: 'Speech test' })).toBeInTheDocument()
