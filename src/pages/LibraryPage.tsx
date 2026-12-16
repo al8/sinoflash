@@ -6,11 +6,13 @@ import { listCards, restoreCard, tagCounts } from '../db/cards.ts'
 import type { Card } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { hanziText, pinyinFor } from '../lib/display.ts'
+import { useSpeakCard } from '../speech/useSpeakCard.ts'
 
 type Panel = { kind: 'add' } | { kind: 'edit'; card: Card } | { kind: 'import' } | null
 
 export default function LibraryPage() {
   const settings = useSettings()
+  const speakCard = useSpeakCard()
   const [text, setText] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [panel, setPanel] = useState<Panel>(null)
@@ -96,8 +98,35 @@ export default function LibraryPage() {
         <ul className="card-list">
           {cards?.map((c) => (
             <li key={c.id}>
-              <button className="card-row" onClick={() => setPanel({ kind: 'edit', card: c })}>
-                <span className="hanzi">{hanziText(c, settings.script)}</span>
+              {/* A clickable row (not a <button>) so it can contain the 🔊 button. */}
+              <div
+                className="card-row"
+                role="button"
+                tabIndex={0}
+                aria-label={`Edit ${c.simplified}`}
+                onClick={() => setPanel({ kind: 'edit', card: c })}
+                onKeyDown={(e) => {
+                  if (e.target !== e.currentTarget) return
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault()
+                    setPanel({ kind: 'edit', card: c })
+                  }
+                }}
+              >
+                <span className="hanzi-cell">
+                  <span className="hanzi">{hanziText(c, settings.script)}</span>
+                  <button
+                    className="speak"
+                    aria-label={`Hear ${c.simplified}`}
+                    title="Hear it"
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      speakCard(c)
+                    }}
+                  >
+                    🔊
+                  </button>
+                </span>
                 <span className="pinyin">{pinyinFor(c, settings.variant)}</span>
                 <span className="meaning">
                   {c.meaning || <em className="muted">no meaning</em>}
@@ -109,7 +138,7 @@ export default function LibraryPage() {
                     </span>
                   ))}
                 </span>
-              </button>
+              </div>
             </li>
           ))}
         </ul>

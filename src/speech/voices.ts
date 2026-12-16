@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
 /**
  * Picking a voice. If only `lang` is given, Chrome uses the first voice it lists for that
@@ -45,16 +45,31 @@ export function pickVoice(
   return candidates.sort((a, b) => score(b, lang) - score(a, lang))[0]
 }
 
-/** All voices (they load asynchronously; updates when they arrive or change). */
+// Voices load asynchronously: getVoices() can return [] at first, and Chrome then fires
+// 'voiceschanged', possibly before a component has subscribed. Keep one cached list that is
+// refreshed on every change and re-read lazily while it's still empty, so it's never missed.
+let cache: SpeechSynthesisVoice[] = []
+const hasSynth = () => typeof speechSynthesis !== 'undefined'
+
+function snapshot(): SpeechSynthesisVoice[] {
+  if (cache.length === 0 && hasSynth()) {
+    const now = speechSynthesis.getVoices()
+    if (now.length) cache = now
+  }
+  return cache
+}
+
+function subscribe(onChange: () => void): () => void {
+  if (!hasSynth()) return () => {}
+  const handler = () => {
+    cache = speechSynthesis.getVoices()
+    onChange()
+  }
+  speechSynthesis.addEventListener('voiceschanged', handler)
+  return () => speechSynthesis.removeEventListener('voiceschanged', handler)
+}
+
+/** All voices; re-renders when they arrive or change. */
 export function useVoices(): SpeechSynthesisVoice[] {
-  const [voices, setVoices] = useState<SpeechSynthesisVoice[]>(() =>
-    typeof speechSynthesis === 'undefined' ? [] : speechSynthesis.getVoices(),
-  )
-  useEffect(() => {
-    if (typeof speechSynthesis === 'undefined') return
-    const load = () => setVoices(speechSynthesis.getVoices())
-    speechSynthesis.addEventListener('voiceschanged', load)
-    return () => speechSynthesis.removeEventListener('voiceschanged', load)
-  }, [])
-  return voices
+  return useSyncExternalStore(subscribe, snapshot, () => cache)
 }

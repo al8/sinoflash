@@ -408,8 +408,42 @@ textarea {
   border-radius: 0;
   padding: 10px 4px;
 }
+.card-row {
+  cursor: pointer;
+}
 .card-row:hover {
   background: var(--subtle);
+}
+.card-row:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+.hanzi-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+/* 🔊 next to the hanzi: shown on row hover or keyboard focus; always shown on touch screens. */
+.card-row .speak {
+  border: none;
+  padding: 2px 6px;
+  font-size: 1rem;
+  opacity: 0;
+  transition: opacity 120ms;
+}
+.card-row:hover .speak,
+.card-row:focus-within .speak {
+  opacity: 0.75;
+}
+.card-row .speak:hover,
+.card-row .speak:focus-visible {
+  opacity: 1;
+  background: var(--subtle);
+}
+@media (hover: none) {
+  .card-row .speak {
+    opacity: 0.75;
+  }
 }
 .card-row .hanzi {
   font-size: 1.4rem;

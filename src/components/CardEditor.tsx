@@ -6,8 +6,7 @@ import { useDictionary } from '../hooks/useDictionary.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { type Draft, draftToCard, lookupDraft } from '../lib/cardDraft.ts'
 import { pinyinFor } from '../lib/display.ts'
-import { speak } from '../speech/tts.ts'
-import { pickVoice, useVoices } from '../speech/voices.ts'
+import { useSpeakCard } from '../speech/useSpeakCard.ts'
 import TagInput from './TagInput.tsx'
 
 interface Props {
@@ -32,7 +31,7 @@ export default function CardEditor({
   const isNew = !card
   const { dict } = useDictionary()
   const settings = useSettings()
-  const voices = useVoices()
+  const speakCard = useSpeakCard()
   const [word, setWord] = useState('')
   const [readings, setReadings] = useState<Draft[]>([])
   const [inDictionary, setInDictionary] = useState<boolean | null>(null)
@@ -210,16 +209,7 @@ export default function CardEditor({
         )}
 
         <div className="row panel-actions">
-          <button
-            onClick={() =>
-              speak(settings.variant === 'zh-TW' ? draft.traditional : draft.simplified, {
-                voice: pickVoice(voices, settings.variant, settings.voiceURI),
-                lang: settings.variant,
-                rate: settings.rate,
-              })
-            }
-            disabled={!draft.simplified}
-          >
+          <button onClick={() => speakCard(draft)} disabled={!draft.simplified}>
             🔊 Hear it
           </button>
           <span className="spacer" />
