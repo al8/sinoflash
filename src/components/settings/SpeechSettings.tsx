@@ -25,7 +25,7 @@ const MODEL_TEXT: Record<ModelStatus, string> = {
 
 const set = (patch: Partial<Settings>) => void updateSettings(patch)
 
-/** Settings → Speech: variant, recognition, microphone and recognition check, tones, read-aloud voice. */
+/** Settings → Speech: variant, recognition, microphone and recognition check, tones, read-aloud voices and speed. */
 export default function SpeechSettings() {
   const s = useSettings()
   const model = useOnDeviceModel(s.variant)
@@ -34,6 +34,9 @@ export default function SpeechSettings() {
   const voices = voicesFor(allVoices, s.variant)
   const best = voices[0]
   const voice = pickVoice(allVoices, s.variant, s.voiceURI)
+  const enVoices = voicesFor(allVoices, 'en')
+  const enBest = enVoices[0]
+  const enVoice = pickVoice(allVoices, 'en', s.englishVoiceURI)
   const features = recognitionFeatures()
   const localReady = model.status === 'available'
   const usingLocal = s.onDevice && localReady
@@ -173,10 +176,11 @@ export default function SpeechSettings() {
           Read-aloud <span className="muted">· how it speaks to you</span>
         </h3>
         <div className="setting">
-          <label className="setting-name" htmlFor="voice">
-            Voice
-          </label>
-          <div className="row">
+          <span className="setting-name" id="voices-label">
+            Voices
+          </span>
+          <div className="voice-grid" role="group" aria-labelledby="voices-label">
+            <label htmlFor="voice">中文</label>
             <select
               id="voice"
               value={voice && voice !== best ? voice.voiceURI : ''}
@@ -191,35 +195,60 @@ export default function SpeechSettings() {
               ))}
             </select>
             <button
+              aria-label="Test the Chinese voice"
+              title="Test at this speed"
               onClick={() => speak(SAMPLE[s.variant], { voice, lang: s.variant, rate: s.rate })}
             >
-              🔊 Test
+              🔊
             </button>
+
+            <label htmlFor="english-voice">English</label>
+            <select
+              id="english-voice"
+              value={enVoice && enVoice !== enBest ? enVoice.voiceURI : ''}
+              onChange={(e) => set({ englishVoiceURI: e.target.value })}
+            >
+              <option value="">Best available{enBest ? ` (${enBest.name})` : ''}</option>
+              {enVoices.slice(1).map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name} · {v.lang}
+                  {v.localService ? '' : ' (online)'}
+                </option>
+              ))}
+            </select>
+            <button
+              aria-label="Test the English voice"
+              title="Test at this speed"
+              onClick={() =>
+                speak('OK; to walk; to go', { voice: enVoice, lang: 'en-US', rate: s.rate })
+              }
+            >
+              🔊
+            </button>
+
+            <label htmlFor="rate">Speed</label>
+            <div className="row">
+              <input
+                id="rate"
+                type="range"
+                min="0.5"
+                max="1.3"
+                step="0.05"
+                value={s.rate}
+                onChange={(e) => set({ rate: Number(e.target.value) })}
+              />
+              <span className="muted small">{s.rate.toFixed(2)}×</span>
+            </div>
           </div>
+          <p className="hint">
+            English reads the meanings during passive learning. Both 🔊 play at this speed.
+          </p>
           {voices.length === 0 && (
             <p className="hint warn-text">
               No {s.variant} voices found. Add one in System Settings → Accessibility → Spoken
               Content → System voice → Manage Voices.
             </p>
           )}
-        </div>
-
-        <div className="setting">
-          <label className="setting-name" htmlFor="rate">
-            Speed
-          </label>
-          <div className="row">
-            <input
-              id="rate"
-              type="range"
-              min="0.5"
-              max="1.3"
-              step="0.05"
-              value={s.rate}
-              onChange={(e) => set({ rate: Number(e.target.value) })}
-            />
-            <span className="muted small">{s.rate.toFixed(2)}×</span>
-          </div>
         </div>
       </div>
     </div>
