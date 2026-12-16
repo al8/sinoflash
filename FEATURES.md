@@ -11,7 +11,7 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
 Say each card. All that's scored is **how many were correct and how many skipped, out of the total**.
 
 - **Start a session from a setup card**: the Drill page opens on a short setup card with a 🔍 filter (search + tags, folded away on phones as in Learn; past-result filters such as "correct < 60%" or "not seen in 7 days" come with Stats in CP7), order, length (10 / 20 / 50 / All), how many cards match, and a big **▶ Start drill**. It remembers your last choices.
-  - Session options: order (**random**, the default, or **card-number order**; weakest first comes with Stats in CP7) and length.
+  - Session options: order (**random**, the default, **card-number order**, or **weakest first**, from Stats) and length.
   - **Mic check on the setup card**: the 🎤 listening button, the mic chip (input, level, input list) and a result line. Say Chinese to check if the mic is hearing and understanding you: the result line shows what was heard (hanzi + pinyin), ungraded. This is where you pick and test the mic before starting.
 - **Two drill modes**, a **Set / Timed** switch at the top of the setup card (remembered):
   - **Set**: a set of cards, with **order** and **length** (as above). The score is correct and skipped out of the total.
@@ -148,7 +148,16 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **One result is saved per card shown in a drill** (`correct-fast | correct | correct-manual | incorrect-partial | skip`), with the time taken and timestamp. Learn mode saves nothing.
 - **Per session**: date, filter, total cards, and counts of each result. Headline: **correct (all three correct results) and skipped (including partial), out of the total**.
 - **Per card**: how many times shown, correct %, skip %, fast count, manual count, partial count, last seen.
-- **Stats views**: correct % over time, most-skipped cards, per-tag correct %.
+- **Stats page: three tabs** (each fits a phone), with a **range** picker for Overview and Cards: 7 / 30 / 90 days / All (default 30 days).
+  - **Overview**: headline numbers (cards shown, correct %, fast %), **two progress charts by mode**: **Set** drills as correct % over time, and **Timed** drills as correct per minute over time, grouped by duration (a 15 s and a 90 s sprint aren't comparable; you pick the duration). Then the **weakest cards** and **per-tag correct %** bars, and the **study time** summary.
+  - **Cards**: a sortable table of every drilled card (times shown, correct %, fast %, skip %, marked correct, partly right, last seen). Tapping a row opens the **card's detail**: its stats, a timeline of every result (date, result, time taken), 🔊 hear it, and **Edit** (the Library editor).
+  - **Sessions**: past drills, newest first (date, mode, Set score or Timed "N correct in S s", time spent), each opening to its summary. A session can be **deleted** (e.g. a test run) after a confirmation; its results go with it.
+- **Study time tracker**: time spent studying per day, in the drill and in Learn, with **today, this week, a per-day bar chart and a streak** (days in a row with any study). Learn records time only, never results.
+  - **Drill**: time on the drill screen while not paused (reviewing and Say practice count).
+  - **Learn**: **active time only**, meaning the page is on screen and either passive learning is playing or you did something (tap, key, speech) in the last 60 s. A tab left open doesn't add hours.
+- **Result-based options for the drill and Learn**:
+  - **Weakest first** (a drill order): lowest correct % first, then never-drilled cards, ties broken by least recently seen.
+  - **Filter chips** in 🔍 Filter, with counts like the tags, combinable with them: **Often skipped** (skipped ≥ 30% of the time over 2+ drills) and **Often marked correct** (marked correct ≥ 30% of the time over 2+ drills, a sign the recognizer struggles with the card).
 - Cards with many `correct-manual` results point to recognizer weak spots.
 
 ## 7. Settings
@@ -206,4 +215,4 @@ Result  { id, cardId, sessionId, outcome, timeMs, at, appVersion }
 
 ## Later (not V1)
 
-Study time tracker (how much time was spent studying, in the drill and Learn mode; see PLAN.md → Backlog), spaced-repetition scheduling (FSRS), tone scoring with Azure Pronunciation Assessment, cloud hosting and sync, Anki import, stroke-order animation, reverse modes (English → speak Chinese).
+Spaced-repetition scheduling (FSRS), tone scoring with Azure Pronunciation Assessment, cloud hosting and sync, Anki import, stroke-order animation, reverse modes (English → speak Chinese).

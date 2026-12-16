@@ -99,10 +99,13 @@ Mark each checkpoint `[x]` when it is done.
   - Settings → Display (script) and Drill (fast threshold); order and length live on the setup card (remembered).
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped incl. partial / total) and end-of-session summary. The summary shows each card's result, pinyin, meaning and time spent (zero counts hidden), with ↻ Try again (same drill, new session) and New drill. Timed: the card time ran out on shows as Expired, unsaved and unscored.
 
-- [ ] **CP7: Stats**
-  - Per-card: times shown, correct %, skip %, fast, manual and partial counts, last seen.
-  - Per-session history, correct % over time, most-skipped cards, per-tag correct %.
-  - Result-based filters (e.g. correct < 60%) feed the drill and Learn mode.
+- [ ] **CP7: Stats** (design reviewed and decided)
+  - **Tabs**: Overview · Cards · Sessions. Range picker 7 / 30 / 90 days / All (default 30) for Overview and Cards.
+  - **Overview**: headline (shown, correct %, fast %); Set chart (correct % over time) and Timed chart (correct per minute, per duration); weakest cards; per-tag correct % bars; study time summary. Charts drawn in plain SVG (no chart library).
+  - **Cards**: sortable per-card table (shown, correct %, fast %, skip %, marked correct, partly right, last seen); row → detail with a result timeline, 🔊, Edit.
+  - **Sessions**: newest first, mode + score + time; opens its summary; delete with confirmation (removes its results).
+  - **Study time tracker**: a new `study` table (schema v3) of per-day time by mode. Drill = unpaused time on the drill screen; Learn = active time (visible and passive learning playing or activity in the last 60 s). Today, this week, per-day bars, streak.
+  - **Result-based options**: drill order **Weakest first** (lowest correct %, then never drilled, then least recently seen); 🔍 Filter chips **Often skipped** / **Often marked correct** (≥ 30% over 2+ drills) in Drill and Learn.
 
 - [ ] **CP8: Backup and PWA**
   - JSON export/import of the full library and history; reminder when the last backup is getting old.
@@ -114,5 +117,5 @@ Mark each checkpoint `[x]` when it is done.
 
 Ideas and cleanups to slot into a checkpoint later. Details get settled when one is picked up.
 
-- **Feature — study time tracker**: track how much studying was done, e.g. time spent in the drill and in Learn mode per day, with totals in Stats. Learn mode would record time only, never results.
+- ~~**Feature — study time tracker**~~ moved into CP7.
 - ~~**Cleanup — button layout**~~ done after CP5: Learn uses the phone-first layout you picked: Prev / Next on the card's edges (plus swipe), card actions under the card, mic chip by Say it, Shuffle with the card actions, a passive-learning bar (Passive learning · Loop) pinned to the bottom on phones, icon + short word labels. The drill (CP6) follows the same pattern.
