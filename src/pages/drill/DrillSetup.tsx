@@ -85,7 +85,7 @@ export default function DrillSetup({
 
       {timed ? (
         <div className="setup-row" role="group" aria-label="Duration">
-          <span className="setup-label">Duration</span>
+          <span className="setup-label">Duration (s)</span>
           {DURATIONS.map((n) => (
             <button
               key={n}
@@ -96,7 +96,7 @@ export default function DrillSetup({
                 void updateSettings({ drillSeconds: n })
               }}
             >
-              {n} s
+              {n}
             </button>
           ))}
           <label className="custom-seconds">
@@ -114,8 +114,7 @@ export default function DrillSetup({
                 const n = Math.round(Number(e.target.value))
                 if (n >= MIN_SECONDS && n <= MAX_SECONDS) void updateSettings({ drillSeconds: n })
               }}
-            />{' '}
-            s
+            />
           </label>
         </div>
       ) : (
