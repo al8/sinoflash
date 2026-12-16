@@ -1,5 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { type ListenOutcome, recognitionFeatures, webSpeechRecognizer as r } from './recognizer'
+import {
+  type ListenOutcome,
+  recognitionFeatures,
+  resetRecognizerQueue,
+  webSpeechRecognizer as r,
+} from './recognizer'
 
 /** Minimal stand-in for Chrome's SpeechRecognition with the newer extras. */
 class FakeRecognition extends EventTarget {
@@ -57,6 +62,7 @@ class FakePhrase {
 }
 
 beforeEach(() => {
+  resetRecognizerQueue()
   vi.stubGlobal('SpeechRecognition', FakeRecognition)
   vi.stubGlobal('SpeechRecognitionPhrase', FakePhrase)
 })
@@ -107,6 +113,7 @@ describe('webSpeechRecognizer', () => {
     const a = listen({ track })
     expect(a.rec.startedWith).toBe(track)
     expect(a.l.applied).toContain('chosen mic')
+    a.rec.emit('end')
 
     // Make the next instance reject tracks.
     const start = FakeRecognition.prototype.start
@@ -118,6 +125,28 @@ describe('webSpeechRecognizer', () => {
     FakeRecognition.prototype.start = start
     expect(b.rec.startedWith).toBeUndefined()
     expect(b.l.applied).toContain('default mic (browser ignores the chosen one)')
+  })
+
+  it('waits for the previous recognizer to end before starting the next', async () => {
+    const a = listen()
+    // Chrome ends an aborted recognizer a little later, and ignores a start() before that…
+    const b = listen()
+    expect(b.rec.startedWith).toBe('not started')
+    a.rec.emit('end')
+    // …so b starts only once a has really ended.
+    await vi.waitFor(() => expect(b.rec.startedWith).toBeUndefined())
+    // Nothing running: the next one starts at once.
+    b.rec.emit('end')
+    expect(listen().rec.startedWith).toBeUndefined()
+  })
+
+  it('a listen cancelled before it starts never starts', async () => {
+    const a = listen()
+    const b = listen()
+    b.l.abort()
+    a.rec.emit('end')
+    await vi.waitFor(() => expect(b.ends.map((e) => e.reason)).toEqual(['aborted']))
+    expect(b.rec.startedWith).toBe('not started')
   })
 
   it('reports interim text, the final result at once, then ends with it', () => {

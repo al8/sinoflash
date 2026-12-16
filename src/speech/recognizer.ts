@@ -69,6 +69,16 @@ export interface SpeechRecognizer {
   installOnDevice(lang: Variant): Promise<boolean>
 }
 
+// Chrome silently ignores a recognizer started while the previous one is still shutting
+// down (e.g. right after abort()): no events at all, though the mic is live. So each
+// listen waits for the previous recognizer's 'end' (or 1.5 s at most) before starting.
+let lastEnd: Promise<void> | null = null
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
+/** For tests: forget any recognizer still running. */
+export const resetRecognizerQueue = () => {
+  lastEnd = null
+}
+
 const ctor = (): SpeechRecognitionConstructor | undefined =>
   typeof window === 'undefined'
     ? undefined
@@ -94,6 +104,16 @@ export const webSpeechRecognizer: SpeechRecognizer = {
     const R = ctor()
     if (!R) throw new Error('Speech recognition is not supported in this browser')
     const rec = new R()
+    const previous = lastEnd
+    let resolveEnd!: () => void
+    const myEnd = new Promise<void>((r) => (resolveEnd = r))
+    lastEnd = myEnd
+    const ended_ = () => {
+      if (lastEnd === myEnd) lastEnd = null
+      resolveEnd()
+    }
+    let started = false
+    let cancelled: EndReason | null = null
     rec.lang = opts.lang
     rec.continuous = false // ends by itself after a pause
     rec.interimResults = true
@@ -168,6 +188,7 @@ export const webSpeechRecognizer: SpeechRecognizer = {
       error = e.error
     })
     rec.addEventListener('end', () => {
+      ended_()
       handlers.onEvent?.('end', since())
       if (result) return end(result)
       if (error === 'aborted') return end({ reason: 'aborted', ...noResult })
@@ -177,34 +198,53 @@ export const webSpeechRecognizer: SpeechRecognizer = {
       end({ reason: speechAt === null ? 'no-speech' : 'no-result', ...noResult })
     })
 
-    try {
-      if (opts.track) {
-        try {
-          rec.start(opts.track)
-          applied.push('chosen mic')
-        } catch (err) {
-          if (!(err instanceof TypeError)) throw err
-          rec.start() // this browser can't take a track: use its default mic
-          applied.push('default mic (browser ignores the chosen one)')
-        }
-      } else rec.start()
-    } catch (err) {
-      queueMicrotask(() =>
-        end({
-          reason: 'error',
-          error: err instanceof Error ? err.message : String(err),
-          ...noResult,
-        }),
-      )
+    const begin = () => {
+      if (cancelled) {
+        ended_()
+        return end({ reason: cancelled, ...noResult })
+      }
+      started = true
+      try {
+        if (opts.track) {
+          try {
+            rec.start(opts.track)
+            applied.push('chosen mic')
+          } catch (err) {
+            if (!(err instanceof TypeError)) throw err
+            rec.start() // this browser can't take a track: use its default mic
+            applied.push('default mic (browser ignores the chosen one)')
+          }
+        } else rec.start()
+      } catch (err) {
+        ended_()
+        queueMicrotask(() =>
+          end({
+            reason: 'error',
+            error: err instanceof Error ? err.message : String(err),
+            ...noResult,
+          }),
+        )
+      }
+    }
+    if (!previous) begin()
+    else {
+      handlers.onEvent?.('waiting for the previous recognizer to end', since())
+      void Promise.race([previous, sleep(1500)])
+        .then(() => sleep(50))
+        .then(begin)
     }
 
     return {
       applied,
-      stop: () => rec.stop(),
+      stop: () => {
+        if (started) rec.stop()
+        else cancelled ??= 'no-speech'
+      },
       abort: () => {
         error = 'aborted'
         result = null
-        rec.abort()
+        if (started) rec.abort()
+        else cancelled = 'aborted'
       },
     }
   },

@@ -15,6 +15,9 @@ export interface MicState {
   error: string | null
   /** True once the mic has been turned on (stream may briefly be null while switching). */
   enabled: boolean
+  /** Settled: the stream is open, failed, or the mic won't turn on by itself (no permission
+   * yet). Wait for this before listening, so recognition uses the chosen input. */
+  ready: boolean
   enable: () => void
 }
 
@@ -32,6 +35,8 @@ export function useMic(): MicState {
   const [enabled, setEnabled] = useState(false)
   const [stream, setStream] = useState<MediaStream | null>(null)
   const [error, setError] = useState<string | null>(null)
+  // Permission state known (nothing to check without the APIs).
+  const [checked, setChecked] = useState(() => !navigator.mediaDevices || !navigator.permissions)
 
   const refreshDevices = useCallback(async () => {
     const all = await navigator.mediaDevices.enumerateDevices()
@@ -45,6 +50,7 @@ export function useMic(): MicState {
       ?.query({ name: 'microphone' as PermissionName })
       .then((p) => p.state === 'granted' && setEnabled(true))
       .catch(() => {})
+      .finally(() => setChecked(true))
     navigator.mediaDevices.addEventListener('devicechange', refreshDevices)
     return () => navigator.mediaDevices.removeEventListener('devicechange', refreshDevices)
   }, [refreshDevices])
@@ -86,6 +92,7 @@ export function useMic(): MicState {
     stream,
     error,
     enabled,
+    ready: error !== null || stream !== null || (checked && !enabled),
     enable: () => setEnabled(true),
   }
 }

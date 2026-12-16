@@ -56,10 +56,13 @@ export default function PronunciationTester({
       setOutcome({ kind: 'nothing', message: "Didn't hear anything. Try again." })
   }
 
+  const usedStream = useRef<MediaStream | null>(null) // the mic the current listen uses
+
   function listenOnce() {
     if (!recognizer.supported) return
     const word = settings.variant === 'zh-TW' ? card.traditional : card.simplified
-    rec.current = recognizer.listen(
+    usedStream.current = mic.stream
+    const l: Listening = recognizer.listen(
       {
         lang: settings.variant,
         onDevice: settings.onDevice,
@@ -67,8 +70,10 @@ export default function PronunciationTester({
         track: mic.stream?.getAudioTracks()[0],
       },
       {
-        onInterim: setInterim,
+        // Ignore a listen that was replaced (e.g. aborted for a new mic) or abandoned.
+        onInterim: (t) => rec.current === l && setInterim(t),
         onResult: (o) => {
+          if (rec.current !== l) return
           const heard = o.alternatives.map((a) => a.transcript)
           const result = matchAnswer(heard, card, settings)
           const command = !result.correct && onCommand ? voiceCommand(heard) : null
@@ -78,26 +83,35 @@ export default function PronunciationTester({
           onResult?.(result)
         },
         onEnd: (o) => {
+          if (rec.current !== l || !alive.current) return
           rec.current = null
-          if (!alive.current) return
           setInterim('')
           if (!activeRef.current) return finish()
           if (o.reason === 'error') return finish(`Recognition error: ${o.error}`)
           // One utterance is over: keep listening for the next try (unless audio is playing).
-          if (!disabledRef.current) restart.current = setTimeout(listenOnce, 100)
+          if (!disabledRef.current) restart.current = setTimeout(() => listen.current(), 100)
         },
       },
     )
+    rec.current = l
   }
+  // Timers and effects call the latest version (current mic, card and settings).
+  const listen = useRef(listenOnce)
+  useEffect(() => {
+    listen.current = listenOnce
+  })
 
   function start() {
-    rec.current?.abort()
+    const old = rec.current
+    rec.current = null
+    old?.abort()
     graded.current = false
     activeRef.current = true
     setActive(true)
     setOutcome(null)
     onResult?.(null)
-    if (!disabledRef.current) listenOnce()
+    // Not ready yet: the effect below starts listening once the mic is.
+    if (!disabledRef.current && mic.ready) listenOnce()
   }
 
   function stop() {
@@ -113,23 +127,31 @@ export default function PronunciationTester({
     return () => {
       alive.current = false
       clearTimeout(restart.current)
-      rec.current?.abort()
+      const old = rec.current
       rec.current = null
+      old?.abort()
     }
   }, [])
 
-  // Pause while audio plays; carry on afterwards. Also starts listening on mount when active
-  // (autoStart).
+  // Start once the mic is ready (autoStart); pause while audio plays and carry on after.
   useEffect(() => {
     disabledRef.current = disabled
-    if (!activeRef.current) return
+    if (!activeRef.current || !mic.ready) return
     if (disabled) {
       clearTimeout(restart.current)
       rec.current?.abort()
-    } else if (!rec.current) listenOnce()
-    // listenOnce reads the latest props; only `disabled` should trigger this.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [disabled])
+    } else if (!rec.current) listen.current()
+  }, [disabled, mic.ready])
+
+  // A different mic was chosen (or opened late) while listening: switch to it.
+  useEffect(() => {
+    if (!activeRef.current || disabledRef.current || !rec.current) return
+    if (!mic.stream || usedStream.current === mic.stream) return
+    const old = rec.current
+    rec.current = null
+    old.abort()
+    listen.current()
+  }, [mic.stream])
 
   if (!recognizer.supported)
     return <p className="muted small">Speech recognition isn't available in this browser.</p>
