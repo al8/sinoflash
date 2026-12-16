@@ -41,14 +41,8 @@ export default function LearnPage() {
   const [shuffle, setShuffle] = useState(false)
   const [order, setOrder] = useState<Order>(() => ({ seed: newSeed() }))
   const [index, setIndex] = useState(0)
-  // The answer (pinyin + meaning): open now, and whether it has been shown on this card.
-  const [answer, setAnswer] = useState({ open: false, seen: false })
-  const revealed = answer.open
-  const setRevealed = (v: boolean | ((open: boolean) => boolean)) =>
-    setAnswer((a) => {
-      const open = typeof v === 'function' ? v(a.open) : v
-      return { open, seen: a.seen || open }
-    })
+  // The answer (pinyin + meaning). Once shown it stays shown until the next card.
+  const [revealed, setRevealed] = useState(false)
   const [speaking, setSpeaking] = useState(false)
   const [tried, setTried] = useState<MatchResult | null>(null)
   const [auto, setAuto] = useState<Auto>('off')
@@ -87,7 +81,7 @@ export default function LearnPage() {
 
   const show = (i: number) => {
     setIndex(i)
-    setAnswer({ open: false, seen: false })
+    setRevealed(false)
     setTried(null)
   }
 
@@ -178,9 +172,9 @@ export default function LearnPage() {
   }
 
   /** Next button and swipe: first show the answer, then move on. Once the answer has been
-   * shown on this card (by any means), or during passive learning, it's always Next.
+   * shown on this card (by any means), or during passive learning, it's Next.
    * (→ moves on at once.) */
-  const nextReady = answer.seen || auto === 'playing'
+  const nextReady = revealed || auto === 'playing'
   const forward = () => (nextReady ? go(at + 1) : setRevealed(true))
 
   // Voice commands arrive from the tester's recognizer callbacks: use the latest state.
@@ -212,7 +206,7 @@ export default function LearnPage() {
   useEffect(() => stopAuto, [stopAuto])
   useWakeLock(auto === 'playing')
 
-  // Keys: Space play, Enter reveal, ←/→ previous/next, S shuffle.
+  // Keys: Space play, Enter show the answer, ←/→ previous/next, S shuffle.
   const keys = useRef<(e: KeyboardEvent) => void>(() => {})
   const onKey = (e: KeyboardEvent) => {
     const el = e.target instanceof Element ? e.target : null
@@ -223,7 +217,7 @@ export default function LearnPage() {
     else if (e.key === 'ArrowRight') go(at + 1)
     else if (e.key === ' ' && !onControl) {
       if (auto !== 'playing') void play()
-    } else if (e.key === 'Enter' && !onControl) setRevealed((r) => !r)
+    } else if (e.key === 'Enter' && !onControl) setRevealed(true)
     else if (e.key === 's' || e.key === 'S') toggleShuffle()
     else return
     e.preventDefault()
@@ -309,18 +303,17 @@ export default function LearnPage() {
             </button>
             <div
               className={`learn-card ${revealed ? 'revealed' : ''}`}
-              role="button"
-              tabIndex={0}
-              aria-expanded={revealed}
-              aria-label={revealed ? 'Hide pinyin and meaning' : 'Show pinyin and meaning'}
+              role={revealed ? undefined : 'button'}
+              tabIndex={revealed ? undefined : 0}
+              aria-label={revealed ? undefined : 'Show pinyin and meaning'}
               onClick={() => {
                 if (swiped.current) swiped.current = false
-                else setRevealed((r) => !r)
+                else setRevealed(true)
               }}
               onKeyDown={(e) => {
                 if (e.key === 'Enter' || e.key === ' ') {
                   e.preventDefault()
-                  setRevealed((r) => !r)
+                  setRevealed(true)
                 }
               }}
             >
@@ -428,7 +421,7 @@ export default function LearnPage() {
           </div>
 
           <p className="muted small keys">
-            Keys: <kbd>Space</kbd> play · <kbd>Enter</kbd> show/hide · <kbd>←</kbd> <kbd>→</kbd>{' '}
+            Keys: <kbd>Space</kbd> play · <kbd>Enter</kbd> show · <kbd>←</kbd> <kbd>→</kbd>{' '}
             previous/next · <kbd>S</kbd> shuffle
           </p>
         </>

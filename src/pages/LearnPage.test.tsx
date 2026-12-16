@@ -83,12 +83,13 @@ describe('Learn page', () => {
       expect(screen.getByText('3 of 3')).toBeInTheDocument()
     })
 
-    it('once the answer has been shown, Next stays Next even if it is hidden again', async () => {
+    it('once shown, the answer stays shown on that card', async () => {
       renderPage()
       await screen.findByText('你好')
-      fireEvent.keyDown(document.body, { key: 'Enter' }) // show
-      fireEvent.keyDown(document.body, { key: 'Enter' }) // hide again
-      expect(screen.queryByText('hello')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Show pinyin and meaning' }))
+      fireEvent.click(screen.getByText('hello')) // tapping the card again
+      fireEvent.keyDown(document.body, { key: 'Enter' })
+      expect(screen.getByText('hello')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: 'Next card' }))
       expect(screen.getByText('2 of 3')).toBeInTheDocument()
     })

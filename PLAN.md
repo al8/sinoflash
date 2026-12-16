@@ -78,7 +78,7 @@ Mark each checkpoint `[x]` when it is done.
   - Play and 🐢 Slow (0.5× the read-aloud speed); `PronunciationTester` (keeps listening and grading until stopped, last result stays; ✓/✗, what was heard, right characters green and bold on the card via `CardHanzi`, input selector + level meter; pauses while audio plays, then carries on). Both components are ready for the drill's Say view.
   - **Passive learning** (renamed from auto-play; `src/lib/autoPlay.ts`): Chinese → pause → reveal + English meaning → pause → Chinese → pause → next card. ▶/⏸; previous/next jump while playing and continue from there. Follows Shuffle mid-run (continues after the current card's new place). 🔁 **Loop** toggle next to it: starts over at the end (reshuffles each round when Shuffle is on); off, it stops at the end. Wake Lock while playing; tester and mic off. `speak()` now resolves when speech ends (with a watchdog for Chrome's missing `end`).
   - Settings → Learn: pause between cards (0.5–5 s, default 1 s; within a card 60% after the Chinese, 30% after the meaning), English voice (best available or a choice) with Test.
-  - Keys: Space play, Enter show/hide, ←/→.
+  - Keys: Space play, Enter show (the answer can't be hidden again on that card), ←/→.
   - After review: listening starts with each card; a correct answer, Play or Slow reveal the card; "next" / "previous" (or 下一個 / 上一個) navigate by voice (`src/lib/voiceCommands.ts`), and 不知道 reveals the card and plays it slowly once; prev/next wrap round; card actions centred.
   - `TagFilter` shared with the Library.
 
