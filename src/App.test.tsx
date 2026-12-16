@@ -27,13 +27,22 @@ describe('App shell', () => {
     expect(screen.getByRole('heading', { name: 'Drill' })).toBeInTheDocument()
   })
 
-  it.each(['Library', 'Stats'])('renders the %s page', (name) => {
+  it.each(['Learn', 'Library', 'Stats', 'Settings'])('renders the %s page', (name) => {
     renderAt(`/${name.toLowerCase()}`)
     expect(screen.getByRole('heading', { name })).toBeInTheDocument()
   })
 
+  it('links to the speech test from Settings, not the main navigation', () => {
+    renderAt('/settings')
+    expect(screen.getByRole('link', { name: 'Speech test' })).toHaveAttribute(
+      'href',
+      '/settings/speech-test',
+    )
+    expect(screen.getByRole('navigation')).not.toHaveTextContent('Speech test')
+  })
+
   it('renders the speech test page and reports missing speech support in jsdom', () => {
-    renderAt('/speech-test')
+    renderAt('/speech-test') // old address redirects to /settings/speech-test
     expect(screen.getByRole('heading', { name: 'Speech test' })).toBeInTheDocument()
     const row = screen.getByText('SpeechRecognition', { selector: 'th' }).closest('tr')!
     expect(row).toHaveTextContent('NOT SUPPORTED')

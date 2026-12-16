@@ -1,6 +1,7 @@
-// Throwaway diagnostics page (CP1): can this browser/device recognize Mandarin well
-// enough, and which TTS voices does it have? Not part of the real drill code.
+// Speech diagnostics (Settings → Diagnostics): can this browser/device recognize Mandarin
+// well, which mic is used, and which TTS voices exist? Standalone; not used by the drill.
 import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router'
 import { toPinyinSyllables, toSimplified, toTraditional } from '../lib/chinese.ts'
 import MicMeter from '../speech/MicMeter.tsx'
 import { speak as speakText } from '../speech/tts.ts'
@@ -331,9 +332,12 @@ export default function SpeechTestPage() {
 
   return (
     <section className="speech-test">
+      <p className="small">
+        <Link to="/settings">← Settings</Link>
+      </p>
       <h1>Speech test</h1>
       <p className="muted">
-        Diagnostics for CP1: check Mandarin recognition and read-aloud voices on this device.
+        Check Mandarin recognition, the microphone and read-aloud voices on this device.
       </p>
 
       <table className="env">

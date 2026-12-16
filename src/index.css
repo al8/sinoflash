@@ -225,3 +225,18 @@ input.num {
   width: 4.5em;
   padding: 4px 6px;
 }
+a {
+  color: #1d4ed8;
+}
+@media (prefers-color-scheme: dark) {
+  a {
+    color: #93c5fd;
+  }
+}
+nav a,
+nav a:visited {
+  color: var(--fg);
+}
+nav a.active {
+  color: #fff;
+}

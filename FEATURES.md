@@ -17,12 +17,12 @@ Say each card. All that's scored is **how many were correct and how many skipped
 - **Auto-listen**: if what's heard is wrong, the app shows what it heard and listens again. If Chrome stops on silence, listening restarts automatically until the card ends. Spacebar or tap re-listens. There's no limit on tries.
 - **The mic pauses while audio plays**, so the app never hears its own voice as your answer.
 - **Mic indicator and live level meter** are always visible, so you can see the mic is picking you up.
-- **Mic picker** (in settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
+- **Mic picker** (in Settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
 - **Each card ends with exactly one result:**
 
   | Result | When |
   |---|---|
-  | `correct-fast` | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in settings; about 1 s of that is the recognizer's processing) |
+  | `correct-fast` | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
   | `correct` | Said correctly eventually: after wrong tries, or more slowly |
   | `correct-manual` | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try |
   | `skip` | You pressed **Skip** or **Say** |
@@ -69,7 +69,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - `src/data/dictionary.json` is a subset of **CC-CEDICT**, committed to the repo and bundled with the app, so nothing downloads at runtime. It covers common words, all HSK 3.0 vocabulary, and individual characters: roughly 15–20k entries, about 1–2 MB.
 - `src/data/README.md` documents:
   - where the data comes from and which version/date,
-  - the licence (**CC BY-SA 4.0**, with attribution also shown in the app's About screen),
+  - the licence (**CC BY-SA 4.0**, with attribution also shown under Settings → About),
   - which entries were kept and why,
   - the field format,
   - how to regenerate the file.
@@ -112,7 +112,31 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **Stats views**: correct % over time, most-skipped cards, per-tag correct %.
 - Cards with many `correct-manual` results point to recognizer weak spots.
 
-## 7. Storage (local, no hosted database)
+## 7. Settings
+
+A fifth page in the navigation (Drill · Learn · Library · Stats · Settings). Settings are saved locally and apply everywhere.
+
+- **Speech**
+  - Mandarin variant: Taiwan (zh-TW, default) / Mainland (zh-CN).
+  - Recognition: on-device model status for the variant, with a **Download** button and progress. Boost the card's word on/off (default on; on-device only).
+  - **Microphone**: input picker with the live level meter.
+  - Tones: lenient (default) / strict.
+  - Read-aloud voice and speed, with a test button.
+- **Display**: script set to Simplified / Traditional / Both (default Both).
+- **Drill**: `correct-fast` threshold (default 3 s); default session length and order.
+- **Data**:
+  - Export / Import JSON backup, showing the date of the last backup.
+  - Storage status: whether persistent storage was granted, and how much space is used.
+- **Diagnostics → Speech test**: the full speech test page from CP1, kept as a permanent tool:
+  - browser support panel,
+  - mic picker and level meter, echo-cancellation toggle,
+  - recognition options,
+  - samples with pinyin and ✓/✗,
+  - timings and event log.
+  It doesn't appear in the main navigation.
+- **About**: app version, and CC-CEDICT attribution and licence.
+
+## 8. Storage (local, no hosted database)
 
 - **IndexedDB via Dexie.js**: a real indexed database inside the browser, suitable as the full database for a single user. `localStorage` is not used: it holds only ~5 MB of strings and blocks the page while it reads and writes.
 - Built so a hosted database can be added later: UUID IDs, plus `updatedAt` and a soft-delete marker `deletedAt` on records. The database schema is versioned from day one.
@@ -121,13 +145,13 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - Browsers can delete stored data (Safari most aggressively). The app asks for persistent storage (`navigator.storage.persist()`), and installing it as a PWA also helps.
   - **Export / Import JSON backup** of the whole library and history, with a reminder when the last backup is getting old.
 
-## 8. Running locally
+## 9. Running locally
 
 - `npm run dev` serves the app at `http://localhost:5173`. Browsers treat `localhost` as secure, so the mic, IndexedDB, and PWA features all work without certificates.
 - Browsers: Chrome or Safari on macOS. Firefox has no speech recognition. Chrome's recognizer sends audio to Google, so it needs internet.
 - Optional phone test on the same Wi-Fi: `vite --host` with `@vitejs/plugin-basic-ssl`, because the phone needs HTTPS for mic access.
 
-## 9. Data model
+## 10. Data model
 
 ```ts
 Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[],

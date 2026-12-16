@@ -1,6 +1,8 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router'
 import DrillPage from './pages/DrillPage.tsx'
+import LearnPage from './pages/LearnPage.tsx'
 import LibraryPage from './pages/LibraryPage.tsx'
+import SettingsPage from './pages/SettingsPage.tsx'
 import SpeechTestPage from './pages/SpeechTestPage.tsx'
 import StatsPage from './pages/StatsPage.tsx'
 
@@ -11,18 +13,22 @@ export default function App() {
         <span className="brand">SinoFlash 字</span>
         <nav>
           <NavLink to="/drill">Drill</NavLink>
+          <NavLink to="/learn">Learn</NavLink>
           <NavLink to="/library">Library</NavLink>
           <NavLink to="/stats">Stats</NavLink>
-          <NavLink to="/speech-test">Speech test</NavLink>
+          <NavLink to="/settings">Settings</NavLink>
         </nav>
       </header>
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/drill" replace />} />
           <Route path="/drill" element={<DrillPage />} />
+          <Route path="/learn" element={<LearnPage />} />
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/stats" element={<StatsPage />} />
-          <Route path="/speech-test" element={<SpeechTestPage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings/speech-test" element={<SpeechTestPage />} />
+          <Route path="/speech-test" element={<Navigate to="/settings/speech-test" replace />} />
           <Route path="*" element={<p>Page not found.</p>} />
         </Routes>
       </main>

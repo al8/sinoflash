@@ -18,7 +18,7 @@ Mark each checkpoint `[x]` when it is done.
 - [x] **CP1: Scaffold and speech test** — built; **go/no-go on the PWA pending your device tests**
   - Vite + React + TypeScript on a fixed port (`5173`, `strictPort`), `vite-plugin-pwa`, Vitest, oxlint (the Vite template's default linter, used instead of ESLint) + Prettier.
   - App shell with Drill / Library / Stats pages.
-  - Throwaway `/speech-test` page: recognize zh-TW / zh-CN; show the transcript, the alternative guesses, and their pinyin; play TTS; event log and latency.
+  - `/settings/speech-test` page (kept as a permanent diagnostics tool, opened from Settings): recognize zh-TW / zh-CN; show the transcript, the alternative guesses, and their pinyin; play TTS; event log and latency.
   - Check results in Chrome and Safari on the Mac, and on the iPhone over the local network (`npm run dev:lan`).
   - **Go/no-go on the PWA platform before continuing.**
   - Added during testing:
@@ -30,10 +30,14 @@ Mark each checkpoint `[x]` when it is done.
   - Mac result: **GO.** On-device + boost recognized everything, including 行 alone. The iPhone test is still open; iOS lacks these Chrome features, so it falls back to cloud recognition without boosting.
   - Note: the bundle is ~1.7 MB because opencc-js ships its full conversion dictionary; trim this in CP8.
 
+- [x] **CP1b: Settings page shell**
+  - Settings in the navigation, replacing Speech test; the speech test is opened from Settings → Diagnostics.
+  - Each later checkpoint adds its own settings: speech in CP4, display and drill in CP6, data in CP8, About in CP2.
+
 - [ ] **CP2: Data layer and dictionary**
   - Dexie schema (versioned) for Card / Session / Result, with UUIDs, `updatedAt`, `deletedAt`; `navigator.storage.persist()`.
   - `scripts/build-dictionary.ts` → committed `src/data/dictionary.json` + `src/data/README.md` (source, licence, which entries are included, format, how to regenerate), including Taiwan readings (`pinyinTW`).
-  - Dictionary lookup module.
+  - Dictionary lookup module. Settings storage (Dexie `settings` table) and Settings → About with CC-CEDICT attribution.
   - Tests: CRUD, per-card and per-session counts from results, dictionary lookup.
 
 - [ ] **CP3: Library and adding words**
@@ -45,6 +49,7 @@ Mark each checkpoint `[x]` when it is done.
   - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence. Supports the chosen mic (`start(track)`), target-phrase boosting, and on-device mode where available (with model download + progress in settings). Reuses `useMic`, `MicMeter` and `tts.ts` from CP1.
   - Pinyin matcher: lenient/strict tones, Simplified/Traditional agnostic, accepts both Taiwan and Mainland readings in lenient mode, ignores punctuation. Thorough unit tests.
   - Voice selection: Meijia / Tingting, or the best available voice for the variant.
+  - Settings → Speech: variant, on-device model status/download, boost, mic picker + meter, tones, voice + speed.
 
 - [ ] **CP5: Learn mode** (untracked)
   - Browse cards from a filter (previous / next / shuffle); hanzi first, tap or space to reveal pinyin and meaning.
@@ -60,6 +65,7 @@ Mark each checkpoint `[x]` when it is done.
   - **Say**: pause drill + timer, play/replay, reveal pinyin and meaning, unscored practice with feedback, **Resume** → next card.
   - **Back / Next review**: Back pauses drill + timer and steps through earlier cards, each opening automatically in the Say view (pinyin, meaning, replay, practice; no auto-play, which happens only when Say is pressed) plus its result; Next steps forward through finished cards and becomes **Resume** when the next card is the unfinished one. The unfinished card stays hidden while reviewing.
   - **Pause**: stop mic + timer and hide the current (unanswered) card's word until resume. Paused time never counts.
+  - Settings → Display (script) and Drill (fast threshold, default session length/order).
   - Each card once per session; results saved as each card ends (quitting early keeps them). Live score (correct / skipped / total) and end-of-session summary.
 
 - [ ] **CP7: Stats**
@@ -70,3 +76,4 @@ Mark each checkpoint `[x]` when it is done.
 - [ ] **CP8: Backup and PWA**
   - JSON export/import of the full library and history; reminder when the last backup is getting old.
   - Installable app manifest and service worker; the app shell works offline.
+  - Settings → Data: export/import, last backup date, storage status.
