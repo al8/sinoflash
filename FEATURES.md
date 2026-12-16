@@ -58,7 +58,7 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
 - **Recognition**: the browser's Web Speech API (Chrome or Safari), behind a `SpeechRecognizer` interface so another engine can replace it later.
   - Recent Chrome adds optional features, each detected before use:
     - recognizing from a chosen mic (`start(track)`),
-    - **boosting the expected word** (`phrases`): the current card is boosted, which should help single characters,
+    - **boosting the expected word** (`phrases`): the current card is boosted, which should help single characters. In Chrome this **only works with on-device recognition**; the cloud recognizer returns `phrases-not-supported`,
     - **on-device recognition** (`processLocally`, a one-time model download): offline and private,
     - a recognition mode (`quality`).
   - CP1 testing on a Mac: words and phrases were recognized reliably. **Single syllables were not.** 行 alone returned nothing when you said it. The Mac's own voice saying 行 was heard as 醒 (wrong tone), and 是 as 戲. Phrases such as 不行 worked.

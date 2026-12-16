@@ -174,7 +174,8 @@ export default function SpeechTestPage() {
       opts.push('on-device')
     } else opts.push('cloud')
     const boostTarget = targetRef.current
-    if (boost && boostTarget && window.SpeechRecognitionPhrase) {
+    // Chrome only supports phrase boosting with on-device recognition.
+    if (boost && onDevice && boostTarget && window.SpeechRecognitionPhrase) {
       rec.phrases = [new window.SpeechRecognitionPhrase(boostTarget.hanzi, boostValue)]
       opts.push(`boost ${boostTarget.hanzi}×${boostValue}`)
     }
@@ -372,9 +373,30 @@ export default function SpeechTestPage() {
             <option value="conversation">conversation</option>
           </select>
         </label>
-        <label title="Bias the recognizer toward the selected target word">
-          <input type="checkbox" checked={boost} onChange={(e) => setBoost(e.target.checked)} />{' '}
+        <label>
+          <input
+            type="checkbox"
+            checked={onDevice}
+            disabled={localAvail !== 'available'}
+            onChange={(e) => {
+              setOnDevice(e.target.checked)
+              if (!e.target.checked) setBoost(false)
+            }}
+          />{' '}
+          On-device <span className="muted">({localAvail})</span>
+        </label>
+        {localAvail === 'downloadable' && (
+          <button onClick={installLocal}>Download on-device {variant} model</button>
+        )}
+        <label title="Bias the recognizer toward the selected target word (Chrome: on-device only)">
+          <input
+            type="checkbox"
+            checked={boost}
+            disabled={!onDevice}
+            onChange={(e) => setBoost(e.target.checked)}
+          />{' '}
           Boost target
+          {!onDevice && <span className="muted">(needs on-device)</span>}
           {boost && (
             <input
               type="number"
@@ -387,18 +409,6 @@ export default function SpeechTestPage() {
             />
           )}
         </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={onDevice}
-            disabled={localAvail !== 'available'}
-            onChange={(e) => setOnDevice(e.target.checked)}
-          />{' '}
-          On-device <span className="muted">({localAvail})</span>
-        </label>
-        {localAvail === 'downloadable' && (
-          <button onClick={installLocal}>Download on-device {variant} model</button>
-        )}
       </div>
       <p className="muted">
         Tap a word to hear it and make it the target, then press Listen and say it back.
