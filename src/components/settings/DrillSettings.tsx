@@ -66,7 +66,7 @@ export function DrillSettings() {
   )
 }
 
-/** Settings → App → Language: which Mandarin (variant) and which script(s) the cards show. */
+/** Settings → App → Language: which pronunciation (Taiwan or Mainland Mandarin) and which script(s) the cards show. */
 export function LanguageSettings() {
   const s = useSettings()
   return (
@@ -76,7 +76,7 @@ export function LanguageSettings() {
       </h3>
       <div className="setting">
         <span className="setting-name" id="variant-label">
-          Mandarin
+          Pronunciation
         </span>
         <div role="radiogroup" aria-labelledby="variant-label" className="segmented">
           {(
@@ -96,7 +96,10 @@ export function LanguageSettings() {
             </label>
           ))}
         </div>
-        <p className="hint">Recognition language, read-aloud voice, and which pinyin is shown.</p>
+        <p className="hint">
+          Taiwan or Mainland Mandarin: the recognition language, read-aloud voice, and which pinyin
+          readings count (e.g. 垃圾 lèsè / lājī).
+        </p>
       </div>
 
       <div className="setting">

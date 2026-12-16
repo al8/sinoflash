@@ -169,7 +169,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
 Sections, in order: **App**, **Speech**, **Display**, **Diagnostics**, **Data**, **About**. Big sections are split into subgroups, each with a small heading saying what it covers.
 
 - **App**, in three subgroups:
-  - **Language** (what you're learning): Mandarin variant, Taiwan (zh-TW, default) / Mainland (zh-CN); it sets the recognition language, read-aloud voice and which pinyin is shown. **Script**: Simplified + Traditional (default; a form is shown once when both are the same) / Simplified only / Traditional only.
+  - **Language** (what you're learning): **Pronunciation** (the Mandarin variant), Taiwan (zh-TW, default) / Mainland (zh-CN); it sets the recognition language, read-aloud voice and which pinyin readings count (e.g. 垃圾 lèsè / lājī). **Script**: Simplified + Traditional (default; a form is shown once when both are the same) / Simplified only / Traditional only.
   - **Drill** (scored speaking practice): `correct-fast` threshold (default 3 s). Session order and length are chosen on the drill's setup card, which remembers them.
   - **Learn** (browsing and passive listening): passive-learning pause between cards (default 1 s; within a card 60% / 30% of it).
 - **Speech**, in two subgroups:
