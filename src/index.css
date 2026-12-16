@@ -583,3 +583,66 @@ textarea {
 .toast .link-button {
   color: var(--bg);
 }
+
+/* ---- settings ---- */
+.settings-group {
+  border-top: 1px solid var(--line);
+}
+.setting {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 4px 16px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.setting-name {
+  font-weight: 600;
+}
+.setting .row {
+  margin: 0;
+}
+.setting .hint {
+  grid-column: 2;
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.setting .hint.warn-text {
+  color: var(--warn-text);
+}
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  overflow: hidden;
+  justify-self: start;
+}
+.segmented label {
+  padding: 6px 14px;
+  cursor: pointer;
+}
+.segmented label + label {
+  border-left: 1px solid var(--line);
+}
+.segmented input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.segmented label:has(input:checked) {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: -2px;
+}
+@media (max-width: 600px) {
+  .setting {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .setting .hint {
+    grid-column: 1;
+  }
+}

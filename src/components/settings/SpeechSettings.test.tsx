@@ -1,0 +1,42 @@
+import 'fake-indexeddb/auto'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { db } from '../../db/db'
+import { getSettings } from '../../db/settings'
+import SpeechSettings from './SpeechSettings'
+
+beforeEach(async () => {
+  await db.delete()
+  await db.open()
+})
+
+describe('Settings → Speech', () => {
+  it('saves the variant and tones', async () => {
+    render(<SpeechSettings />)
+    expect(screen.getByRole('radio', { name: 'Taiwan' })).toBeChecked()
+    fireEvent.click(screen.getByRole('radio', { name: 'Mainland' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Strict' }))
+    await waitFor(async () => {
+      const s = await getSettings()
+      expect(s.variant).toBe('zh-CN')
+      expect(s.tones).toBe('strict')
+    })
+    expect(await screen.findByText(/Tones must match the Mainland reading/)).toBeInTheDocument()
+  })
+
+  it('falls back to cloud recognition without the browser API, and disables boost', async () => {
+    render(<SpeechSettings />)
+    expect(await screen.findByText(/this browser can't recognize on-device/)).toBeInTheDocument()
+    expect(screen.getByLabelText('On-device recognition')).toBeChecked()
+    expect(
+      screen.getByText("Uses cloud recognition: on-device isn't available here."),
+    ).toBeVisible()
+    expect(screen.getByLabelText("Boost the card's word")).toBeDisabled()
+  })
+
+  it('saves the speed', async () => {
+    render(<SpeechSettings />)
+    fireEvent.change(screen.getByLabelText('Speed'), { target: { value: '0.75' } })
+    await waitFor(async () => expect((await getSettings()).rate).toBe(0.75))
+  })
+})

@@ -3,22 +3,25 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { toPinyinSyllables, toSimplified, toTraditional } from '../lib/chinese.ts'
-import MicMeter from '../speech/MicMeter.tsx'
+import { matchAnswer, type MatchCard } from '../lib/match.ts'
+import MicPicker from '../speech/MicPicker.tsx'
+import {
+  type Alternative,
+  type Listening,
+  webSpeechRecognizer as recognizer,
+} from '../speech/recognizer.ts'
 import { speak as speakText } from '../speech/tts.ts'
+import { useOnDeviceModel } from '../speech/useOnDeviceModel.ts'
 import { pickVoice, useVoices } from '../speech/voices.ts'
 import { useMic } from '../speech/useMic.ts'
 
 type Variant = 'zh-TW' | 'zh-CN'
 
-interface Alt {
-  transcript: string
-  confidence: number
-}
 interface Run {
   id: number
   variant: Variant
   target: Sample | null
-  alternatives: Alt[]
+  alternatives: Alternative[]
   /** ms from pressing Listen to the final result */
   totalMs: number | null
   /** ms from when speech was detected to the final result */
@@ -58,25 +61,19 @@ const SAMPLES: Sample[] = [
     meaning: 'see you tomorrow',
   },
 ]
-// Rough lenient check for this page only (the real matcher comes in CP4):
-// compare toneless pinyin, accepting either the Taiwan or the Mainland reading.
-const stripTones = (p: string) =>
-  p
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z]/gi, '')
-    .toLowerCase()
-function matchIndex(target: Sample, alternatives: Alt[]): number {
-  const wanted = new Set(Object.values(target.pinyin).map(stripTones))
-  return alternatives.findIndex((a) =>
-    wanted.has(stripTones(toPinyinSyllables(a.transcript, { tones: false }).join(''))),
-  )
-}
-
-const RecognitionCtor =
-  typeof window !== 'undefined'
-    ? (window.SpeechRecognition ?? window.webkitSpeechRecognition)
-    : undefined
+// Graded with the app's matcher (lenient: tones ignored, Taiwan or Mainland reading).
+const asCard = (s: Sample): MatchCard => ({
+  simplified: toSimplified(s.hanzi),
+  traditional: toTraditional(s.hanzi),
+  pinyin: s.pinyin['zh-CN'],
+  pinyinTW: s.pinyin['zh-TW'],
+})
+const matchIndex = (target: Sample, alternatives: Alternative[]): number =>
+  matchAnswer(
+    alternatives.map((a) => a.transcript),
+    asCard(target),
+    { tones: 'lenient', variant: 'zh-TW' },
+  ).index
 
 function isStandalone(): boolean {
   const nav = navigator as Navigator & { standalone?: boolean }
@@ -99,75 +96,13 @@ export default function SpeechTestPage() {
     targetRef.current = s
     setTarget(s)
   }
-  const recRef = useRef<SpeechRecognition | null>(null)
+  const recRef = useRef<Listening | null>(null)
   const mic = useMic()
   const [quality, setQuality] = useState('command')
   const [boost, setBoost] = useState(false)
   const [boostValue, setBoostValue] = useState(5)
   const [onDevice, setOnDevice] = useState(false)
-  const [localAvail, setLocalAvail] = useState<string>('checking…')
-
-  // Is on-device recognition available for this variant?
-  useEffect(() => {
-    let live = true
-    const check = RecognitionCtor?.available
-      ? RecognitionCtor.available({ langs: [variant], processLocally: true })
-      : Promise.resolve('not supported by this browser')
-    check.then((a) => live && setLocalAvail(a)).catch((e) => live && setLocalAvail(String(e)))
-    return () => {
-      live = false
-    }
-  }, [variant])
-
-  const [installWatch, setInstallWatch] = useState<string | null>(null)
-  const installTimer = useRef<number | null>(null)
-  useEffect(
-    () => () => {
-      if (installTimer.current) clearInterval(installTimer.current)
-    },
-    [],
-  )
-
-  async function installLocal() {
-    const R = RecognitionCtor
-    if (!R?.install || !R.available) return
-    const lang = variant
-    let ok: boolean
-    try {
-      ok = await R.install({ langs: [lang], processLocally: true })
-    } catch (e) {
-      addLog(`on-device install error: ${String(e)}`)
-      return
-    }
-    addLog(`on-device install request for ${lang}: Chrome answered ${ok}`)
-    if (!ok) {
-      setInstallWatch(`Chrome refused the ${lang} download (install() returned false).`)
-      return
-    }
-    // install() resolves early; the download itself runs in the background.
-    // Poll availability so the real state is visible.
-    if (installTimer.current) clearInterval(installTimer.current)
-    const startedAt = Date.now()
-    const poll = async () => {
-      const a = await R.available!({ langs: [lang], processLocally: true })
-      const secs = Math.round((Date.now() - startedAt) / 1000)
-      setLocalAvail(a)
-      if (a === 'available') {
-        setInstallWatch(`${lang} model installed after ${secs}s.`)
-        addLog(`on-device ${lang} model available`)
-        clearInterval(installTimer.current!)
-      } else if (secs > 600) {
-        setInstallWatch(
-          `Still "${a}" after 10 minutes; gave up watching. Check chrome://components.`,
-        )
-        clearInterval(installTimer.current!)
-      } else {
-        setInstallWatch(`Requested ${lang} model: status "${a}" (${secs}s)…`)
-      }
-    }
-    installTimer.current = window.setInterval(poll, 3000)
-    void poll()
-  }
+  const model = useOnDeviceModel(variant)
 
   const addLog = (msg: string) =>
     setLog((l) => [`${new Date().toISOString().slice(11, 23)}  ${msg}`, ...l].slice(0, 60))
@@ -181,37 +116,16 @@ export default function SpeechTestPage() {
   useEffect(() => () => recRef.current?.abort(), [])
 
   function listen() {
-    if (!RecognitionCtor) return
+    if (!recognizer.supported) return
     recRef.current?.abort()
-    const rec = new RecognitionCtor()
-    rec.lang = variant
-    rec.continuous = false
-    rec.interimResults = true
-    rec.maxAlternatives = 5
-    const opts: string[] = []
-    if ('quality' in rec) {
-      rec.quality = quality
-      opts.push(quality)
-    }
-    if (onDevice && 'processLocally' in rec) {
-      rec.processLocally = true
-      opts.push('on-device')
-    } else opts.push('cloud')
     const listenTarget = targetRef.current // graded and boosted against the word selected at Listen
-    // Chrome only supports phrase boosting with on-device recognition.
-    if (boost && onDevice && listenTarget && window.SpeechRecognitionPhrase) {
-      rec.phrases = [new window.SpeechRecognitionPhrase(listenTarget.hanzi, boostValue)]
-      opts.push(`boost ${listenTarget.hanzi}×${boostValue}`)
-    }
     const track = mic.stream?.getAudioTracks()[0]
-    const micLabel = track?.label ?? 'browser default mic'
-    opts.push(mic.echoCancellation ? micLabel : `${micLabel}, echo cancel off`)
-    const startedAt = performance.now()
-    let speechStartAt: number | null = null
-    let finished = false
-    const finish = (run: Omit<Run, 'id' | 'variant' | 'target' | 'opts'>) => {
-      if (finished) return
-      finished = true
+    let rec: Listening | null = null
+    const record = (run: Omit<Run, 'id' | 'variant' | 'target' | 'opts'>) => {
+      const opts = [...(rec?.applied ?? [])]
+      opts.push(
+        `${track?.label ?? 'browser default mic'}${mic.echoCancellation ? '' : ', echo cancel off'}`,
+      )
       setRuns((r) =>
         [
           { id: Date.now(), variant, target: listenTarget, opts: opts.join(' · '), ...run },
@@ -219,74 +133,38 @@ export default function SpeechTestPage() {
         ].slice(0, 20),
       )
     }
-    const noResult = { alternatives: [], totalMs: null, afterSpeechMs: null }
-
-    for (const ev of [
-      'start',
-      'audiostart',
-      'soundstart',
-      'soundend',
-      'speechend',
-      'audioend',
-    ] as const)
-      rec.addEventListener(ev, () =>
-        addLog(`${ev} (+${Math.round(performance.now() - startedAt)} ms)`),
-      )
-    rec.addEventListener('speechstart', () => {
-      speechStartAt = performance.now()
-      addLog(`speechstart (+${Math.round(speechStartAt - startedAt)} ms)`)
-    })
-    rec.addEventListener('result', (e) => {
-      const result = e.results[e.results.length - 1]
-      if (!result.isFinal) {
-        setInterim(result[0].transcript)
-        return
-      }
-      const alternatives: Alt[] = []
-      for (let i = 0; i < result.length; i++)
-        alternatives.push({ transcript: result[i].transcript, confidence: result[i].confidence })
-      const now = performance.now()
-      addLog(`final result: ${alternatives.map((a) => a.transcript).join(' | ')}`)
-      finish({
-        alternatives,
-        totalMs: Math.round(now - startedAt),
-        afterSpeechMs: speechStartAt === null ? null : Math.round(now - speechStartAt),
-      })
-    })
-    rec.addEventListener('nomatch', () => {
-      addLog('nomatch')
-      finish({ ...noResult, error: 'no match' })
-    })
-    rec.addEventListener('error', (e) => {
-      addLog(`error: ${e.error}${e.message ? ` (${e.message})` : ''}`)
-      if (e.error !== 'aborted') finish({ ...noResult, error: e.error })
-    })
-    rec.addEventListener('end', () => {
-      addLog('end')
-      // Chrome sometimes ends with no result, no nomatch and no error: record that too.
-      finish({
-        ...noResult,
-        error: speechStartAt === null ? 'no speech detected' : 'heard speech but returned nothing',
-      })
-      setListening(false)
-      setInterim('')
-    })
+    rec = recognizer.listen(
+      {
+        lang: variant,
+        quality,
+        onDevice,
+        boost: boost && listenTarget ? [listenTarget.hanzi] : [],
+        boostWeight: boostValue,
+        track,
+      },
+      {
+        onEvent: (name, ms) => addLog(`${name} (+${ms} ms)`),
+        onInterim: setInterim,
+        onResult: (o) => {
+          addLog(`final result: ${o.alternatives.map((a) => a.transcript).join(' | ')}`)
+          record(o)
+        },
+        onEnd: (o) => {
+          setListening(false)
+          setInterim('')
+          if (o.reason === 'result' || o.reason === 'aborted') return
+          const error =
+            o.reason === 'no-speech'
+              ? 'no speech detected'
+              : o.reason === 'no-result'
+                ? 'heard speech but returned nothing'
+                : (o.error ?? 'error')
+          record({ ...o, error })
+        },
+      },
+    )
     recRef.current = rec
     setListening(true)
-    try {
-      if (track) {
-        try {
-          rec.start(track) // recognize from the mic chosen below
-        } catch (err) {
-          if (!(err instanceof TypeError)) throw err
-          addLog('this browser ignores the chosen mic; using its default')
-          rec.start()
-        }
-      } else rec.start()
-    } catch (err) {
-      addLog(`start() threw: ${String(err)}`)
-      setListening(false)
-    }
   }
 
   function speak(text: string) {
@@ -354,41 +232,20 @@ export default function SpeechTestPage() {
       </div>
 
       <h2>Microphone</h2>
-      {!mic.enabled && !mic.error && (
-        <div className="row">
-          <button onClick={mic.enable}>Turn on mic & list devices</button>
-        </div>
-      )}
-      {mic.error && <p className="err">Mic error: {mic.error}</p>}
-      {mic.stream && (
-        <>
-          <div className="row">
-            <select value={mic.deviceId} onChange={(e) => mic.setDeviceId(e.target.value)}>
-              <option value="">
-                Default ({mic.stream.getAudioTracks()[0]?.label || 'system'})
-              </option>
-              {mic.devices.map((d) => (
-                <option key={d.deviceId} value={d.deviceId}>
-                  {d.label || 'Microphone'}
-                </option>
-              ))}
-            </select>
-            <label title="Off lets the Mac's own voice reach the mic (loopback test). Turn back on for real use.">
-              <input
-                type="checkbox"
-                checked={mic.echoCancellation}
-                onChange={(e) => mic.setEchoCancellation(e.target.checked)}
-              />{' '}
-              Echo cancellation
-            </label>
-          </div>
-          <MicMeter stream={mic.stream} />
-          <p className="muted small">
-            Speak and watch the bar. Speaker output follows macOS (System Settings → Sound →
-            Output).
-          </p>
-        </>
-      )}
+      <MicPicker mic={mic}>
+        <label title="Off lets the Mac's own voice reach the mic (loopback test). Turn back on for real use.">
+          <input
+            type="checkbox"
+            checked={mic.echoCancellation}
+            onChange={(e) => mic.setEchoCancellation(e.target.checked)}
+          />{' '}
+          Echo cancellation
+        </label>
+      </MicPicker>
+      <p className="muted small">
+        The input is shared with the rest of the app (Settings → Speech). Speaker output follows
+        macOS (System Settings → Sound → Output).
+      </p>
 
       <h2>Recognition</h2>
       <div className="row options">
@@ -404,18 +261,18 @@ export default function SpeechTestPage() {
           <input
             type="checkbox"
             checked={onDevice}
-            disabled={localAvail !== 'available'}
+            disabled={model.status !== 'available'}
             onChange={(e) => {
               setOnDevice(e.target.checked)
               if (!e.target.checked) setBoost(false)
             }}
           />{' '}
-          On-device <span className="muted">({localAvail})</span>
+          On-device <span className="muted">({model.status})</span>
         </label>
-        {localAvail === 'downloadable' && (
-          <button onClick={installLocal}>Download on-device {variant} model</button>
+        {model.status === 'downloadable' && (
+          <button onClick={model.install}>Download on-device {variant} model</button>
         )}
-        {installWatch && <span className="muted small">{installWatch}</span>}
+        {model.message && <span className="muted small">{model.message}</span>}
         <label title="Bias the recognizer toward the selected target word (Chrome: on-device only)">
           <input
             type="checkbox"
@@ -461,7 +318,7 @@ export default function SpeechTestPage() {
         <button
           className={`mic ${listening ? 'on' : ''}`}
           onClick={listening ? () => recRef.current?.stop() : listen}
-          disabled={!RecognitionCtor}
+          disabled={!recognizer.supported}
         >
           {listening ? '● Listening… (tap to stop)' : '🎤 Listen'}
         </button>

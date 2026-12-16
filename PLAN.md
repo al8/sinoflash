@@ -13,8 +13,8 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP3 (Library) is built and in review. Changes from the review so far are listed under CP3.
-- **Next:** CP4 (Speech and matching), once you approve CP3.
+- **Now:** CP4 (Speech and matching) is built and awaiting your review: try Settings → Speech, and the speech test page (now graded by the real matcher).
+- **Next:** CP5 (Learn mode), once you approve CP4.
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
 ## Checkpoints
@@ -51,7 +51,7 @@ Mark each checkpoint `[x]` when it is done.
     - The dictionary is the whole of CC-CEDICT minus proper nouns, not an HSK subset, because the subset missed 你好.
     - Only whole-word Taiwan readings are used. 行's Taiwan _xìng_ applies to one sense only, so it isn't used as the card's reading.
 
-- [x] **CP3: Library and adding words** — built; **awaiting your review**
+- [x] **CP3: Library and adding words** — approved
   - Card list with aligned columns (script and variant from settings), search (hanzi, toneless pinyin incl. Taiwan, meaning), tag filter chips with counts, empty state.
   - Add/edit form: type either script → dictionary fills simplified, traditional, pinyin, Taiwan pinyin and a short meaning; a picker for multiple readings (行 xíng / háng); fallback to OpenCC + pinyin-pro for phrases not in the dictionary; duplicate warning; tags with suggestions; notes; 🔊 hear it; Save & add another (Enter); delete with Undo.
   - Bulk import: paste lines or CSV/TSV (`hanzi, meaning, tag1;tag2`), "tags for every word", preview table with editable pinyin/meaning, reading picker, flags for already-in-library / repeated / not-in-dictionary / no meaning.
@@ -62,11 +62,14 @@ Mark each checkpoint `[x]` when it is done.
     - Both scripts shown as `简 / 繁` (slash instead of a dot).
     - Shorter auto-filled meanings (`shortMeaning`): CC-CEDICT's notes in brackets are dropped, and senses stop at about 30 characters (at least 1, at most 3). Existing cards were re-shortened once. In the list, a meaning too long for the row is cut off with "…" and shown in full on hover.
 
-- [ ] **CP4: Speech and matching**
-  - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence. Supports the chosen mic (`start(track)`), target-phrase boosting, and on-device mode where available (with model download + progress in settings). Reuses `useMic`, `MicMeter` and `tts.ts` from CP1.
-  - Pinyin matcher: lenient/strict tones, Simplified/Traditional agnostic, accepts both Taiwan and Mainland readings in lenient mode, ignores punctuation. Thorough unit tests.
-  - Voice selection: ~~Meijia / Tingting, or the best available voice for the variant~~ done in CP3 (`src/speech/voices.ts`); CP4 adds the picker to Settings.
-  - Settings → Speech: variant, on-device model status/download, boost, mic picker + meter, tones, voice + speed.
+- [x] **CP4: Speech and matching** — built; **awaiting your review**
+  - `src/speech/recognizer.ts`: `SpeechRecognizer` interface + Web Speech implementation. One utterance per listen (ends after silence); on-device, boosting (on-device only), `quality` and the chosen mic, each feature-detected and reported as `applied`; `onResult` as soon as the final result arrives, `onEnd` exactly once with a reason (`result`, `no-speech`, `no-result`, `error`, `aborted`). On-device model status/download.
+  - `src/lib/match.ts`: same characters (either script, punctuation ignored) → correct; otherwise the heard characters' possible readings must spell the card's pinyin. Lenient ignores tones and accepts Taiwan or Mainland; strict needs the variant's tones (a neutral-tone syllable on the card accepts any tone; tone changes like 不 bú are allowed). Characters with several readings use any of them. Digits are read as Chinese numbers. Returns the matching alternative and the heard pinyin.
+  - `useOnDeviceModel` (status + download with polling), `MicPicker`; the chosen mic is saved in settings and shared by every page (falls back to another mic if it's unplugged).
+  - Settings → Speech: Mandarin variant, on-device recognition + model download, boost, tones, microphone with meter, read-aloud voice (best available or a choice for the variant) with Test, speed.
+  - The speech test page uses the recognizer, matcher, model hook and mic picker.
+  - Voice selection was done in CP3. A saved voice now only applies to its own variant.
+  - 91 tests (matcher, recognizer with a fake browser recognizer, settings).
 
 - [ ] **CP5: Learn mode** (untracked)
   - Browse cards from a filter (previous / next / shuffle); hanzi first, tap or space to reveal pinyin and meaning.

@@ -1,0 +1,124 @@
+import { describe, expect, it } from 'vitest'
+import { digitsToHanzi, heardPinyin, matchAnswer, matchesCard, type MatchCard } from './match'
+
+const card = (simplified: string, traditional: string, pinyin: string, pinyinTW = '') =>
+  ({ simplified, traditional, pinyin, pinyinTW }) satisfies MatchCard
+
+const NIHAO = card('你好', '你好', 'nǐ hǎo')
+const XIEXIE = card('谢谢', '謝謝', 'xiè xie')
+const XING = card('行', '行', 'xíng')
+const LAJI = card('垃圾', '垃圾', 'lā jī', 'lè sè')
+const WOMEN = card('我们明天见', '我們明天見', 'wǒmen míngtiān jiàn')
+const BUKEQI = card('不客气', '不客氣', 'bù kè qi')
+const LV = card('绿', '綠', 'lǜ')
+
+const lenientTW = { tones: 'lenient', variant: 'zh-TW' } as const
+const strictTW = { tones: 'strict', variant: 'zh-TW' } as const
+const strictCN = { tones: 'strict', variant: 'zh-CN' } as const
+
+describe('matchesCard', () => {
+  it('accepts the same characters in either script, ignoring punctuation and spaces', () => {
+    for (const opts of [lenientTW, strictTW, strictCN]) {
+      expect(matchesCard('你好', NIHAO, opts)).toBe(true)
+      expect(matchesCard('你好！', NIHAO, opts)).toBe(true)
+      expect(matchesCard('谢谢', XIEXIE, opts)).toBe(true)
+      expect(matchesCard('謝謝。', XIEXIE, opts)).toBe(true)
+      expect(matchesCard('我們 明天見', WOMEN, opts)).toBe(true)
+      // Same characters pass even when the reading differs by variant (Taiwan lè sè).
+      expect(matchesCard('垃圾', LAJI, opts)).toBe(true)
+    }
+  })
+
+  it('lenient: accepts homophones with any tone', () => {
+    expect(matchesCard('妳好', NIHAO, lenientTW)).toBe(true) // nǐ hǎo, other character
+    expect(matchesCard('醒', XING, lenientTW)).toBe(true) // xǐng
+    expect(matchesCard('星', XING, lenientTW)).toBe(true) // xīng
+    expect(matchesCard('拉机', LAJI, lenientTW)).toBe(true) // Mainland reading lā jī
+    expect(matchesCard('樂色', LAJI, lenientTW)).toBe(true) // Taiwan reading lè sè
+  })
+
+  it('lenient: every syllable must match', () => {
+    expect(matchesCard('请不行', card('行不行', '行不行', 'xíng bù xíng'), lenientTW)).toBe(false)
+    expect(matchesCard('你', NIHAO, lenientTW)).toBe(false)
+    expect(matchesCard('你好吗', NIHAO, lenientTW)).toBe(false)
+    expect(matchesCard('是', XING, lenientTW)).toBe(false)
+    expect(matchesCard('', NIHAO, lenientTW)).toBe(false)
+    expect(matchesCard('hello', NIHAO, lenientTW)).toBe(false)
+  })
+
+  it('uses any reading of a character with several (行 xíng / háng)', () => {
+    const bank = card('银行', '銀行', 'yín háng')
+    expect(matchesCard('银行', bank, strictCN)).toBe(true)
+    expect(matchesCard('银杭', bank, lenientTW)).toBe(true)
+    expect(matchesCard('银形', bank, lenientTW)).toBe(false) // xíng is not háng
+  })
+
+  it('strict: tones must match', () => {
+    expect(matchesCard('醒', XING, strictTW)).toBe(false)
+    expect(matchesCard('形', XING, strictTW)).toBe(true) // xíng, same tone
+    expect(matchesCard('泥好', NIHAO, strictCN)).toBe(false) // ní hǎo
+  })
+
+  it('strict: uses the selected variant reading', () => {
+    expect(matchesCard('拉机', LAJI, strictCN)).toBe(true) // lā jī
+    expect(matchesCard('拉机', LAJI, strictTW)).toBe(false) // Taiwan expects lè sè
+    expect(matchesCard('樂色', LAJI, strictTW)).toBe(true)
+  })
+
+  it('strict: a neutral-tone syllable accepts any tone; tone changes are allowed', () => {
+    expect(matchesCard('谢写', XIEXIE, strictTW)).toBe(true) // xiè xiě; card has neutral xie
+    expect(matchesCard('不客器', BUKEQI, strictTW)).toBe(true) // bù/bú kè qì
+    expect(matchesCard('不刻器', BUKEQI, strictTW)).toBe(true)
+    expect(matchesCard('不渴器', BUKEQI, strictTW)).toBe(false) // kě ≠ kè
+  })
+
+  it('handles ü in either spelling', () => {
+    expect(matchesCard('律', LV, lenientTW)).toBe(true)
+    expect(matchesCard('律', card('绿', '綠', 'lv'), lenientTW)).toBe(true)
+    expect(matchesCard('路', LV, lenientTW)).toBe(true) // lenient folds ü into u
+    expect(matchesCard('路', LV, strictTW)).toBe(false)
+  })
+
+  it('reads digits as Chinese numbers', () => {
+    expect(matchesCard('3', card('三', '三', 'sān'), lenientTW)).toBe(true)
+    expect(matchesCard('12个', card('十二个', '十二個', 'shí èr gè'), lenientTW)).toBe(true)
+  })
+})
+
+describe('matchAnswer', () => {
+  it('returns the first matching alternative', () => {
+    const r = matchAnswer(
+      ['请不行', '行不行', '形不行'],
+      card('行不行', '行不行', 'xíng bù xíng'),
+      lenientTW,
+    )
+    expect(r).toEqual({ correct: true, index: 1, heard: '行不行', heardPinyin: 'xíng bù xíng' })
+  })
+
+  it('reports the best guess when nothing matches', () => {
+    const r = matchAnswer(['是', '事'], XING, lenientTW)
+    expect(r).toEqual({ correct: false, index: -1, heard: '是', heardPinyin: 'shì' })
+    expect(matchAnswer([], XING, lenientTW)).toEqual({
+      correct: false,
+      index: -1,
+      heard: '',
+      heardPinyin: '',
+    })
+  })
+})
+
+describe('helpers', () => {
+  it('digitsToHanzi', () => {
+    expect(digitsToHanzi('3')).toBe('三')
+    expect(digitsToHanzi('10')).toBe('十')
+    expect(digitsToHanzi('12')).toBe('十二')
+    expect(digitsToHanzi('25')).toBe('二十五')
+    expect(digitsToHanzi('2024年')).toBe('二零二四年')
+    expect(digitsToHanzi('07')).toBe('零七')
+  })
+
+  it('heardPinyin converts either script', () => {
+    expect(heardPinyin('我們明天見')).toBe('wǒ men míng tiān jiàn')
+    expect(heardPinyin('hello')).toBe('')
+  })
+})

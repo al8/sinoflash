@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
+import SpeechSettings from '../components/settings/SpeechSettings.tsx'
 
 const COMING: [string, string, string][] = [
-  ['Speech', 'Variant, on-device model, boost, microphone, tones, voice', 'CP4'],
   ['Learn', 'Auto-play pause length, English voice', 'CP5'],
   ['Display', 'Simplified / Traditional / Both', 'CP6'],
   ['Drill', 'Fast threshold, default session length and order', 'CP6'],
@@ -12,6 +12,9 @@ export default function SettingsPage() {
   return (
     <section>
       <h1>Settings</h1>
+
+      <h2>Speech</h2>
+      <SpeechSettings />
 
       <h2>Diagnostics</h2>
       <p>

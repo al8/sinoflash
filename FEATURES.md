@@ -110,9 +110,12 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
     | On-device + boost | all correct, except 行不行 once heard as 請不行 | 2 of 2 ✓                  |
 
     Loopback with the Mac's own voice (cloud): 行 → 醒 (wrong tone), 是 → 戲. So single syllables are unreliable without boosting.
-- **Matching**: recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin syllables** instead: the recognized text is converted with `pinyin-pro` after Simplified/Traditional normalization with `opencc-js`.
+- **Matching** (`src/lib/match.ts`): recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin** instead:
+  - The same characters as the card, in either script, are always correct (so 垃圾 passes even though Taiwan reads it lè sè).
+  - Otherwise the heard characters' possible readings (from `pinyin-pro`, after Simplified/Traditional normalization with `opencc-js`) must spell the card's pinyin. A character with several readings (行 xíng / háng) may use any of them. Digits count as Chinese numbers (3 → 三).
+  - The best guess and its pinyin are shown when the answer is wrong.
   - **Lenient** (default): tones are ignored, and either the Taiwan or the Mainland reading is accepted.
-  - **Strict**: tones must match the selected variant's reading.
+  - **Strict**: tones must match the selected variant's reading. A neutral-tone syllable on the card (謝謝 xiè xie) accepts any tone, and tone changes (不客氣 bú kè qi) are allowed. Tones are judged through the characters heard, since recognizers don't report tones.
   - Every syllable must match; punctuation and spaces are ignored.
   - **I said it right** (result `correct-manual`) is the safety net for misrecognitions, especially single syllables.
 - **TTS (Say in the drill, playback in Learn mode, Hear it in the Library)**: browser `speechSynthesis` with the macOS Mandarin voices. Works offline.
@@ -134,9 +137,9 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
 - **Speech**
   - Mandarin variant: Taiwan (zh-TW, default) / Mainland (zh-CN).
   - Recognition: on-device model status for the variant, with a **Download** button and progress. Boost the card's word on/off (default on; on-device only).
-  - **Microphone**: input picker with the live level meter.
+  - **Microphone**: input picker with the live level meter. The choice is saved and used everywhere; if that mic is unplugged, another one is used.
   - Tones: lenient (default) / strict.
-  - Read-aloud voice and speed, with a test button.
+  - Read-aloud voice (best available, or a chosen voice for the variant) and speed, with a test button.
 - **Learn**: auto-play pause length (default 1.5 s); English voice for meanings.
 - **Display**: script set to Simplified / Traditional / Both (default Both).
   - **Light / dark** isn't a setting: the app always follows the browser/device setting and switches live. This covers native controls, the title bar colour, and readable contrast in both modes.

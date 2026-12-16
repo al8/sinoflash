@@ -33,16 +33,21 @@ function score(v: SpeechSynthesisVoice, lang: string): number {
   return s
 }
 
-/** Best voice for a language, or the user's choice (voiceURI) when it's available. */
+/** Best voice for a language, or the user's choice (voiceURI) when it's available for it. */
 export function pickVoice(
   voices: SpeechSynthesisVoice[],
   lang: string,
   voiceURI = '',
 ): SpeechSynthesisVoice | undefined {
-  const chosen = voiceURI && voices.find((v) => v.voiceURI === voiceURI)
+  // A choice saved for the other variant (e.g. Meijia after switching to Mainland) is ignored.
+  const chosen = voiceURI && voices.find((v) => v.voiceURI === voiceURI && matchesLang(v, lang))
   if (chosen) return chosen
-  const candidates = voices.filter((v) => matchesLang(v, lang))
-  return candidates.sort((a, b) => score(b, lang) - score(a, lang))[0]
+  return voicesFor(voices, lang)[0]
+}
+
+/** Voices for a language, best first. */
+export function voicesFor(voices: SpeechSynthesisVoice[], lang: string): SpeechSynthesisVoice[] {
+  return voices.filter((v) => matchesLang(v, lang)).sort((a, b) => score(b, lang) - score(a, lang))
 }
 
 // Voices load asynchronously: getVoices() can return [] at first, and Chrome then fires
