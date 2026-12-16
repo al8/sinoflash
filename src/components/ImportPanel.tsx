@@ -30,8 +30,8 @@ interface Row {
 interface Props {
   tagSuggestions: string[]
   onClose: () => void
-  /** Words added, and existing words that got new tags. */
-  onImported: (added: number, tagged: number) => void
+  /** Words added, and existing words updated (new tags or a new meaning). */
+  onImported: (added: number, updated: number) => void
 }
 
 const EXAMPLE = `你好
@@ -99,6 +99,8 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
       const repeated = seen.has(key)
       seen.add(key)
       const existing = (await findDuplicate(draft)) ?? null
+      // Already in the library: start from the card's own meaning, to edit if wanted.
+      if (existing) draft.meaning = existing.meaning
       out.push({
         key: i,
         line: l.line,
@@ -119,6 +121,14 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
     setRows((rs) => rs!.map((r) => (r.key === key ? { ...r, ...patch } : r)))
   const setField = (r: Row, k: keyof Draft, v: string) =>
     update(r.key, { draft: { ...r.draft, [k]: v } })
+  /** Editing an existing word's meaning ticks the row when it's a change. */
+  function setMeaning(r: Row, meaning: string) {
+    const next = { ...r, draft: { ...r.draft, meaning } }
+    update(r.key, {
+      draft: next.draft,
+      ...(r.existing && !r.repeated ? { include: hasChanges(next) } : {}),
+    })
+  }
 
   /** The row's tags (its own plus the ones for every word). */
   const rowTags = (r: Pick<Row, 'tags'>) => normalizeTags([...r.tags, ...allTags])
@@ -128,25 +138,39 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
     return rowTags({ tags }).filter((t) => !have.has(t))
   }
 
+  /** An existing word's meaning, if the row changes it (a blank one keeps the card's). */
+  function newMeaning(r: Pick<Row, 'existing' | 'draft'>): string | null {
+    const m = r.draft.meaning.trim()
+    return r.existing && m && m !== r.existing.meaning.trim() ? m : null
+  }
+  const hasChanges = (r: Pick<Row, 'existing' | 'draft' | 'tags'>) =>
+    !!r.existing && (newTags(r.existing, r.tags).length > 0 || newMeaning(r) !== null)
+
   const chosen = rows?.filter((r) => r.include) ?? []
   const toAdd = chosen.filter((r) => !r.existing)
-  const toTag = chosen.filter((r) => r.existing && newTags(r.existing, r.tags).length)
+  const toUpdate = chosen.filter(hasChanges)
   const missingMeaning = toAdd.filter((r) => !r.draft.meaning.trim()).length
 
   async function importRows() {
     setBusy(true)
     await addCards(toAdd.map((r) => draftToCard(r.draft, rowTags(r))))
-    for (const r of toTag)
-      await updateCard(r.existing!.id, { tags: [...r.existing!.tags, ...rowTags(r)] })
+    for (const r of toUpdate) {
+      const meaning = newMeaning(r)
+      await updateCard(r.existing!.id, {
+        tags: [...r.existing!.tags, ...rowTags(r)],
+        ...(meaning !== null ? { meaning } : {}),
+      })
+    }
     setBusy(false)
-    onImported(toAdd.length, toTag.length)
+    onImported(toAdd.length, toUpdate.length)
     onClose()
   }
 
   /** Pick another reading; the row may now match a different card (or none). */
   async function pickReading(r: Row, pick: Draft) {
-    const draft = { ...pick, meaning: r.draft.meaning || pick.meaning }
+    const draft = { ...pick, meaning: (!r.existing && r.draft.meaning) || pick.meaning }
     const existing = (await findDuplicate(draft)) ?? null
+    if (existing) draft.meaning = existing.meaning
     update(r.key, {
       draft,
       existing,
@@ -259,10 +283,10 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                           type="checkbox"
                           aria-label={
                             r.existing
-                              ? `Add tags to ${r.draft.simplified}`
+                              ? `Update ${r.draft.simplified}`
                               : `Add ${r.draft.simplified}`
                           }
-                          disabled={!!r.existing && !newTags(r.existing, r.tags).length}
+                          disabled={!!r.existing && !hasChanges(r)}
                           checked={r.include}
                           onChange={(e) => update(r.key, { include: e.target.checked })}
                         />
@@ -302,16 +326,12 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                         )}
                       </td>
                       <td>
-                        {r.existing ? (
-                          <span className="old">{r.existing.meaning}</span>
-                        ) : (
-                          <input
-                            aria-label="Meaning"
-                            className="meaning-input"
-                            value={r.draft.meaning}
-                            onChange={(e) => setField(r, 'meaning', e.target.value)}
-                          />
-                        )}
+                        <input
+                          aria-label="Meaning"
+                          className={`meaning-input ${r.existing && newMeaning(r) === null ? 'old' : ''}`}
+                          value={r.draft.meaning}
+                          onChange={(e) => setMeaning(r, e.target.value)}
+                        />
                       </td>
                       <td className="small tags-cell">
                         {r.existing ? (
@@ -324,9 +344,10 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                         {r.existing && (
                           <span className="muted">
                             Already in library
-                            {newTags(r.existing, r.tags).length
-                              ? ': adds the new tags'
-                              : ', nothing new'}
+                            {existingNote(
+                              newTags(r.existing, r.tags).length > 0,
+                              newMeaning(r) !== null,
+                            )}
                           </span>
                         )}
                         {r.repeated && <span className="warn-text">Repeated above</span>}
@@ -356,7 +377,7 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                 onClick={importRows}
                 disabled={busy || chosen.length === 0}
               >
-                {importLabel(toAdd.length, toTag.length)}
+                {importLabel(toAdd.length, toUpdate.length)}
               </button>
             </div>
           </>
@@ -380,11 +401,19 @@ function BothForms({ draft, script }: { draft: Draft; script: Script }) {
 
 const words = (n: number) => `${n} ${n === 1 ? 'word' : 'words'}`
 
-/** "Add 3 words", "Add tags to 2 words", or "Add 3 words · tag 2". */
-function importLabel(added: number, tagged: number): string {
-  if (!tagged) return `Add ${words(added)}`
-  if (!added) return `Add tags to ${words(tagged)}`
-  return `Add ${words(added)} · tag ${tagged}`
+/** "Add 3 words", "Update 2 words", or "Add 3 words · update 2". */
+function importLabel(added: number, updated: number): string {
+  if (!updated) return `Add ${words(added)}`
+  if (!added) return `Update ${words(updated)}`
+  return `Add ${words(added)} · update ${updated}`
+}
+
+/** What importing does to a word already in the library. */
+function existingNote(tags: boolean, meaning: boolean): string {
+  if (tags && meaning) return ': adds the new tags and updates the meaning'
+  if (tags) return ': adds the new tags'
+  if (meaning) return ': updates the meaning'
+  return ', nothing new'
 }
 
 /** A row's tags: the card's existing ones in gray, the ones being added dark. */

@@ -745,7 +745,8 @@ textarea {
   opacity: 0.5;
 }
 /* Already in the library: what it has is gray, what the import adds is dark. */
-.import-table .old {
+.import-table span.old,
+.import-table input.old:not(:focus) {
   color: var(--muted);
 }
 .import-table .new-tag {

@@ -169,10 +169,10 @@ export default function LibraryPage() {
   )
 }
 
-/** "Added 3 words", "Added tags to 2 words", or "Added 3 words; added tags to 2". */
-function importedMessage(added: number, tagged: number): string {
+/** "Added 3 words", "Updated 2 words", or "Added 3 words; updated 2". */
+function importedMessage(added: number, updated: number): string {
   const words = (n: number) => `${n} ${n === 1 ? 'word' : 'words'}`
-  if (!tagged) return `Added ${words(added)}`
-  if (!added) return `Added tags to ${words(tagged)}`
-  return `Added ${words(added)}; added tags to ${tagged}`
+  if (!updated) return `Added ${words(added)}`
+  if (!added) return `Updated ${words(updated)}`
+  return `Added ${words(added)}; updated ${updated}`
 }
