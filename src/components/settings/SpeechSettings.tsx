@@ -41,170 +41,185 @@ export default function SpeechSettings() {
 
   return (
     <div className="settings-group">
-      <div className="setting">
-        <span className="setting-name" id="variant-label">
-          Mandarin
-        </span>
-        <div role="radiogroup" aria-labelledby="variant-label" className="segmented">
-          {(
-            [
-              ['zh-TW', 'Taiwan'],
-              ['zh-CN', 'Mainland'],
-            ] as const
-          ).map(([v, name]) => (
-            <label key={v}>
-              <input
-                type="radio"
-                name="variant"
-                checked={s.variant === v}
-                onChange={() => set({ variant: v })}
-              />
-              {name}
-            </label>
-          ))}
-        </div>
-        <p className="hint">Recognition language, read-aloud voice, and which pinyin is shown.</p>
-      </div>
-
-      <div className="setting">
-        <label className="setting-name" htmlFor="on-device">
-          On-device recognition
-        </label>
-        <div className="row">
-          <input
-            id="on-device"
-            type="checkbox"
-            checked={s.onDevice}
-            onChange={(e) => set({ onDevice: e.target.checked })}
-          />
-          <span className="muted small">
-            {s.variant} model: {MODEL_TEXT[model.status]}
+      <div className="settings-subgroup">
+        <h3>
+          Language <span className="muted">· for recognition and read-aloud</span>
+        </h3>
+        <div className="setting">
+          <span className="setting-name" id="variant-label">
+            Mandarin
           </span>
-          {model.status === 'downloadable' && <button onClick={model.install}>Download</button>}
-        </div>
-        {model.message && <p className="hint">{model.message}</p>}
-        <p className="hint">
-          {usingLocal
-            ? 'Recognizes on this Mac: works offline and allows boosting.'
-            : !s.onDevice
-              ? 'Uses cloud recognition (needs internet; no boosting).'
-              : model.status === 'downloadable' || model.status === 'downloading'
-                ? 'Uses cloud recognition until the model is downloaded.'
-                : "Uses cloud recognition: on-device isn't available here."}
-        </p>
-      </div>
-
-      <div className="setting">
-        <label className="setting-name" htmlFor="boost">
-          Boost the card's word
-        </label>
-        <div className="row">
-          <input
-            id="boost"
-            type="checkbox"
-            checked={s.boost}
-            disabled={!usingLocal || !features.boost}
-            onChange={(e) => set({ boost: e.target.checked })}
-          />
-          <span className="muted small">
-            {boosting ? 'on' : !usingLocal ? 'needs on-device recognition' : 'off'}
-          </span>
-        </div>
-        <p className="hint">
-          Tells the recognizer which word to expect. Makes single characters like 行 much more
-          reliable.
-        </p>
-      </div>
-
-      <div className="setting">
-        <span className="setting-name" id="tones-label">
-          Tones
-        </span>
-        <div role="radiogroup" aria-labelledby="tones-label" className="segmented">
-          {(
-            [
-              ['lenient', 'Lenient'],
-              ['strict', 'Strict'],
-            ] as const
-          ).map(([v, name]) => (
-            <label key={v}>
-              <input
-                type="radio"
-                name="tones"
-                checked={s.tones === v}
-                onChange={() => set({ tones: v })}
-              />
-              {name}
-            </label>
-          ))}
-        </div>
-        <p className="hint">
-          {s.tones === 'lenient'
-            ? 'Tones are ignored, and either the Taiwan or the Mainland reading counts.'
-            : `Tones must match the ${s.variant === 'zh-TW' ? 'Taiwan' : 'Mainland'} reading.`}{' '}
-          The recognizer returns characters, so tones are checked through the characters it heard.
-        </p>
-      </div>
-
-      <div className="setting">
-        <span className="setting-name">Microphone</span>
-        <div>
-          <MicPicker mic={mic} meter={false} />
-        </div>
-      </div>
-
-      <div className="setting">
-        <span className="setting-name">Recognition check</span>
-        <PronunciationTester settings={s} inline />
-      </div>
-
-      <div className="setting">
-        <label className="setting-name" htmlFor="voice">
-          Read-aloud voice
-        </label>
-        <div className="row">
-          <select
-            id="voice"
-            value={voice && voice !== best ? voice.voiceURI : ''}
-            onChange={(e) => set({ voiceURI: e.target.value })}
-          >
-            <option value="">Best available{best ? ` (${best.name})` : ''}</option>
-            {voices.slice(1).map((v) => (
-              <option key={v.voiceURI} value={v.voiceURI}>
-                {v.name}
-                {v.localService ? '' : ' (online)'}
-              </option>
+          <div role="radiogroup" aria-labelledby="variant-label" className="segmented">
+            {(
+              [
+                ['zh-TW', 'Taiwan'],
+                ['zh-CN', 'Mainland'],
+              ] as const
+            ).map(([v, name]) => (
+              <label key={v}>
+                <input
+                  type="radio"
+                  name="variant"
+                  checked={s.variant === v}
+                  onChange={() => set({ variant: v })}
+                />
+                {name}
+              </label>
             ))}
-          </select>
-          <button
-            onClick={() => speak(SAMPLE[s.variant], { voice, lang: s.variant, rate: s.rate })}
-          >
-            🔊 Test
-          </button>
+          </div>
+          <p className="hint">Recognition language, read-aloud voice, and which pinyin is shown.</p>
         </div>
-        {voices.length === 0 && (
-          <p className="hint warn-text">
-            No {s.variant} voices found. Add one in System Settings → Accessibility → Spoken Content
-            → System voice → Manage Voices.
-          </p>
-        )}
       </div>
 
-      <div className="setting">
-        <label className="setting-name" htmlFor="rate">
-          Speed
-        </label>
-        <div className="row">
-          <input
-            id="rate"
-            type="range"
-            min="0.5"
-            max="1.3"
-            step="0.05"
-            value={s.rate}
-            onChange={(e) => set({ rate: Number(e.target.value) })}
-          />
-          <span className="muted small">{s.rate.toFixed(2)}×</span>
+      <div className="settings-subgroup">
+        <h3>
+          Recognition <span className="muted">· how it hears you</span>
+        </h3>
+        <div className="setting">
+          <span className="setting-name">Microphone</span>
+          <div>
+            <MicPicker mic={mic} meter={false} />
+          </div>
+        </div>
+
+        <div className="setting">
+          <span className="setting-name">Recognition check</span>
+          <PronunciationTester settings={s} inline />
+        </div>
+
+        <div className="setting">
+          <label className="setting-name" htmlFor="on-device">
+            On-device recognition
+          </label>
+          <div className="row">
+            <input
+              id="on-device"
+              type="checkbox"
+              checked={s.onDevice}
+              onChange={(e) => set({ onDevice: e.target.checked })}
+            />
+            <span className="muted small">
+              {s.variant} model: {MODEL_TEXT[model.status]}
+            </span>
+            {model.status === 'downloadable' && <button onClick={model.install}>Download</button>}
+          </div>
+          {model.message && <p className="hint">{model.message}</p>}
+          <p className="hint">
+            {usingLocal
+              ? 'Recognizes on this Mac: works offline and allows boosting.'
+              : !s.onDevice
+                ? 'Uses cloud recognition (needs internet; no boosting).'
+                : model.status === 'downloadable' || model.status === 'downloading'
+                  ? 'Uses cloud recognition until the model is downloaded.'
+                  : "Uses cloud recognition: on-device isn't available here."}
+          </p>
+        </div>
+
+        <div className="setting">
+          <label className="setting-name" htmlFor="boost">
+            Boost the card's word
+          </label>
+          <div className="row">
+            <input
+              id="boost"
+              type="checkbox"
+              checked={s.boost}
+              disabled={!usingLocal || !features.boost}
+              onChange={(e) => set({ boost: e.target.checked })}
+            />
+            <span className="muted small">
+              {boosting ? 'on' : !usingLocal ? 'needs on-device recognition' : 'off'}
+            </span>
+          </div>
+          <p className="hint">
+            Tells the recognizer which word to expect. Makes single characters like 行 much more
+            reliable.
+          </p>
+        </div>
+
+        <div className="setting">
+          <span className="setting-name" id="tones-label">
+            Tones
+          </span>
+          <div role="radiogroup" aria-labelledby="tones-label" className="segmented">
+            {(
+              [
+                ['lenient', 'Lenient'],
+                ['strict', 'Strict'],
+              ] as const
+            ).map(([v, name]) => (
+              <label key={v}>
+                <input
+                  type="radio"
+                  name="tones"
+                  checked={s.tones === v}
+                  onChange={() => set({ tones: v })}
+                />
+                {name}
+              </label>
+            ))}
+          </div>
+          <p className="hint">
+            {s.tones === 'lenient'
+              ? 'Tones are ignored, and either the Taiwan or the Mainland reading counts.'
+              : `Tones must match the ${s.variant === 'zh-TW' ? 'Taiwan' : 'Mainland'} reading.`}{' '}
+            The recognizer returns characters, so tones are checked through the characters it heard.
+          </p>
+        </div>
+      </div>
+
+      <div className="settings-subgroup">
+        <h3>
+          Read-aloud <span className="muted">· how it speaks to you</span>
+        </h3>
+        <div className="setting">
+          <label className="setting-name" htmlFor="voice">
+            Voice
+          </label>
+          <div className="row">
+            <select
+              id="voice"
+              value={voice && voice !== best ? voice.voiceURI : ''}
+              onChange={(e) => set({ voiceURI: e.target.value })}
+            >
+              <option value="">Best available{best ? ` (${best.name})` : ''}</option>
+              {voices.slice(1).map((v) => (
+                <option key={v.voiceURI} value={v.voiceURI}>
+                  {v.name}
+                  {v.localService ? '' : ' (online)'}
+                </option>
+              ))}
+            </select>
+            <button
+              onClick={() => speak(SAMPLE[s.variant], { voice, lang: s.variant, rate: s.rate })}
+            >
+              🔊 Test
+            </button>
+          </div>
+          {voices.length === 0 && (
+            <p className="hint warn-text">
+              No {s.variant} voices found. Add one in System Settings → Accessibility → Spoken
+              Content → System voice → Manage Voices.
+            </p>
+          )}
+        </div>
+
+        <div className="setting">
+          <label className="setting-name" htmlFor="rate">
+            Speed
+          </label>
+          <div className="row">
+            <input
+              id="rate"
+              type="range"
+              min="0.5"
+              max="1.3"
+              step="0.05"
+              value={s.rate}
+              onChange={(e) => set({ rate: Number(e.target.value) })}
+            />
+            <span className="muted small">{s.rate.toFixed(2)}×</span>
+          </div>
         </div>
       </div>
     </div>

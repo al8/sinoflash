@@ -711,6 +711,32 @@ textarea {
 .settings-group {
   border-top: 1px solid var(--line);
 }
+/* Subgroups inside a settings section (e.g. Speech → Language / Recognition / Read-aloud). */
+.settings-group:has(> .settings-subgroup) {
+  border-top: 0;
+}
+.settings-subgroup + .settings-subgroup {
+  margin-top: 18px;
+}
+.settings-subgroup h3 {
+  margin: 0;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: var(--subtle);
+  border-radius: 6px;
+}
+.settings-subgroup h3 .muted {
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.settings-subgroup .setting:last-child {
+  border-bottom: 0;
+}
 .setting {
   display: grid;
   grid-template-columns: 200px minmax(0, 1fr);
