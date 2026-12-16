@@ -94,7 +94,7 @@ export default function SpeechTestPage() {
   const [ttsText, setTtsText] = useState('你好，我們明天見')
   const [rate, setRate] = useState(0.9)
   const [target, setTarget] = useState<Sample | null>(null)
-  // The target can change while listening; record the one selected when the try ends.
+  // Ref so listen() reads the latest selection without re-creating handlers.
   const targetRef = useRef<Sample | null>(null)
   const selectTarget = (s: Sample) => {
     targetRef.current = s
@@ -210,11 +210,11 @@ export default function SpeechTestPage() {
       rec.processLocally = true
       opts.push('on-device')
     } else opts.push('cloud')
-    const boostTarget = targetRef.current
+    const listenTarget = targetRef.current // graded and boosted against the word selected at Listen
     // Chrome only supports phrase boosting with on-device recognition.
-    if (boost && onDevice && boostTarget && window.SpeechRecognitionPhrase) {
-      rec.phrases = [new window.SpeechRecognitionPhrase(boostTarget.hanzi, boostValue)]
-      opts.push(`boost ${boostTarget.hanzi}×${boostValue}`)
+    if (boost && onDevice && listenTarget && window.SpeechRecognitionPhrase) {
+      rec.phrases = [new window.SpeechRecognitionPhrase(listenTarget.hanzi, boostValue)]
+      opts.push(`boost ${listenTarget.hanzi}×${boostValue}`)
     }
     const track = mic.stream?.getAudioTracks()[0]
     const micLabel = track?.label ?? 'browser default mic'
@@ -227,7 +227,7 @@ export default function SpeechTestPage() {
       finished = true
       setRuns((r) =>
         [
-          { id: Date.now(), variant, target: targetRef.current, opts: opts.join(' · '), ...run },
+          { id: Date.now(), variant, target: listenTarget, opts: opts.join(' · '), ...run },
           ...r,
         ].slice(0, 20),
       )

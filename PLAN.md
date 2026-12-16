@@ -21,6 +21,13 @@ Mark each checkpoint `[x]` when it is done.
   - Throwaway `/speech-test` page: recognize zh-TW / zh-CN; show the transcript, the alternative guesses, and their pinyin; play TTS; event log and latency.
   - Check results in Chrome and Safari on the Mac, and on the iPhone over the local network (`npm run dev:lan`).
   - **Go/no-go on the PWA platform before continuing.**
+  - Added during testing:
+    - samples with pinyin and meanings, ✓/✗ against the target,
+    - mic picker + level meter (`useMic`, `MicMeter`),
+    - echo-cancellation toggle for loopback tests,
+    - reliable replay (`src/speech/tts.ts`),
+    - recognition options: mode, on-device with model download + progress, target boost.
+  - Mac result: **GO.** On-device + boost recognized everything, including 行 alone. The iPhone test is still open; iOS lacks these Chrome features, so it falls back to cloud recognition without boosting.
   - Note: the bundle is ~1.7 MB because opencc-js ships its full conversion dictionary; trim this in CP7.
 
 - [ ] **CP2: Data layer and dictionary**

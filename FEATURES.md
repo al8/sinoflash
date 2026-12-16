@@ -56,12 +56,21 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - the TTS voice (Meijia for zh-TW, Tingting for zh-CN, both built into macOS),
   - the expected reading.
 - **Recognition**: the browser's Web Speech API (Chrome or Safari), behind a `SpeechRecognizer` interface so another engine can replace it later.
-  - Recent Chrome adds optional features, each detected before use:
-    - recognizing from a chosen mic (`start(track)`),
-    - **boosting the expected word** (`phrases`): the current card is boosted, which should help single characters. In Chrome this **only works with on-device recognition**; the cloud recognizer returns `phrases-not-supported`,
-    - **on-device recognition** (`processLocally`, a one-time model download): offline and private,
-    - a recognition mode (`quality`).
-  - CP1 testing on a Mac: words and phrases were recognized reliably. **Single syllables were not.** 行 alone returned nothing when you said it. The Mac's own voice saying 行 was heard as 醒 (wrong tone), and 是 as 戲. Phrases such as 不行 worked.
+  - **Default when available: on-device recognition + boosting the current card's word.**
+    - The drill boosts the card's expected word (`phrases`). In Chrome, boosting **only works on-device**; the cloud recognizer rejects it with `phrases-not-supported`.
+    - On-device (`processLocally`) needs a **one-time model download** per variant. Settings shows the model status and a Download button. The download runs in the background after `install()` returns, so the app checks progress itself.
+    - On-device also works offline and keeps audio on the Mac.
+    - **Fallback:** cloud recognition without boosting, used when on-device isn't available (e.g. Safari or iPhone). Single characters are weaker there.
+  - Recent Chrome also allows choosing the mic (`start(track)`) and a recognition mode (`quality`, default `command`). Every optional feature is detected before use.
+  - On-device results always report confidence 1.00, so the matcher ignores confidence.
+  - **CP1 test results (Mac, Chrome 159, zh-TW):**
+
+    | Setup | Words and phrases | 行 *xíng* alone |
+    |---|---|---|
+    | Cloud, no boost | all correct | 0 of 7 (returned nothing) |
+    | On-device + boost | all correct, except 行不行 once heard as 請不行 | 2 of 2 ✓ |
+
+    Loopback with the Mac's own voice (cloud): 行 → 醒 (wrong tone), 是 → 戲. So single syllables are unreliable without boosting.
 - **Matching**: recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin syllables** instead: the recognized text is converted with `pinyin-pro` after Simplified/Traditional normalization with `opencc-js`.
   - **Lenient** (default): tones are ignored, and either the Taiwan or the Mainland reading is accepted.
   - **Strict**: tones must match the selected variant's reading.
