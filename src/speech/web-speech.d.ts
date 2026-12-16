@@ -20,7 +20,15 @@ interface SpeechRecognition extends EventTarget {
   continuous: boolean
   interimResults: boolean
   maxAlternatives: number
-  start(): void
+  // Newer Chrome additions (feature-detect before relying on them):
+  /** Run recognition on-device instead of in the cloud. */
+  processLocally?: boolean
+  /** Contextual biasing: words/phrases the recognizer should favour. */
+  phrases?: SpeechRecognitionPhrase[]
+  /** 'command' (Chrome default) | 'dictation' | 'conversation' */
+  quality?: string
+  /** Optional audio track: recognize from a specific microphone. */
+  start(audioTrack?: MediaStreamTrack): void
   stop(): void
   abort(): void
   addEventListener<K extends keyof SpeechRecognitionEventMap>(
@@ -29,11 +37,27 @@ interface SpeechRecognition extends EventTarget {
   ): void
 }
 
+type SpeechAvailability = 'available' | 'downloadable' | 'downloading' | 'unavailable'
+interface SpeechRecognitionOptions {
+  langs: string[]
+  processLocally?: boolean
+}
+
 interface SpeechRecognitionConstructor {
   new (): SpeechRecognition
+  available?(options: SpeechRecognitionOptions): Promise<SpeechAvailability>
+  /** Download the on-device model; resolves true when installed. */
+  install?(options: SpeechRecognitionOptions): Promise<boolean>
+}
+
+declare class SpeechRecognitionPhrase {
+  constructor(phrase: string, boost?: number)
+  readonly phrase: string
+  readonly boost: number
 }
 
 interface Window {
   SpeechRecognition?: SpeechRecognitionConstructor
   webkitSpeechRecognition?: SpeechRecognitionConstructor
+  SpeechRecognitionPhrase?: typeof SpeechRecognitionPhrase
 }

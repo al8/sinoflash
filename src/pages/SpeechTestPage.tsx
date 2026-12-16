@@ -2,6 +2,8 @@
 // enough, and which TTS voices does it have? Not part of the real drill code.
 import { useEffect, useRef, useState } from 'react'
 import { toPinyinSyllables, toSimplified, toTraditional } from '../lib/chinese.ts'
+import MicMeter from '../speech/MicMeter.tsx'
+import { useMic } from '../speech/useMic.ts'
 
 type Variant = 'zh-TW' | 'zh-CN'
 
@@ -18,6 +20,8 @@ interface Run {
   totalMs: number | null
   /** ms from when speech was detected to the final result */
   afterSpeechMs: number | null
+  /** Recognition options used for this try, e.g. "on-device · boost 5 · command". */
+  opts: string
   error?: string
 }
 
@@ -89,7 +93,44 @@ export default function SpeechTestPage() {
   const [ttsText, setTtsText] = useState('你好，我們明天見')
   const [rate, setRate] = useState(0.9)
   const [target, setTarget] = useState<Sample | null>(null)
+  // The target can change while listening; record the one selected when the try ends.
+  const targetRef = useRef<Sample | null>(null)
+  const selectTarget = (s: Sample) => {
+    targetRef.current = s
+    setTarget(s)
+  }
   const recRef = useRef<SpeechRecognition | null>(null)
+  const mic = useMic()
+  const [quality, setQuality] = useState('command')
+  const [boost, setBoost] = useState(false)
+  const [boostValue, setBoostValue] = useState(5)
+  const [onDevice, setOnDevice] = useState(false)
+  const [localAvail, setLocalAvail] = useState<string>('checking…')
+  const [availCheck, setAvailCheck] = useState(0)
+
+  // Is on-device recognition available for this variant?
+  useEffect(() => {
+    let live = true
+    const check = RecognitionCtor?.available
+      ? RecognitionCtor.available({ langs: [variant], processLocally: true })
+      : Promise.resolve('not supported by this browser')
+    check.then((a) => live && setLocalAvail(a)).catch((e) => live && setLocalAvail(String(e)))
+    return () => {
+      live = false
+    }
+  }, [variant, availCheck])
+
+  async function installLocal() {
+    if (!RecognitionCtor?.install) return
+    setLocalAvail('downloading…')
+    try {
+      const ok = await RecognitionCtor.install({ langs: [variant], processLocally: true })
+      addLog(`on-device model install for ${variant}: ${ok ? 'done' : 'failed'}`)
+    } catch (e) {
+      addLog(`on-device install error: ${String(e)}`)
+    }
+    setAvailCheck((n) => n + 1)
+  }
 
   const addLog = (msg: string) =>
     setLog((l) => [`${new Date().toISOString().slice(11, 23)}  ${msg}`, ...l].slice(0, 60))
@@ -122,13 +163,35 @@ export default function SpeechTestPage() {
     rec.continuous = false
     rec.interimResults = true
     rec.maxAlternatives = 5
+    const opts: string[] = []
+    if ('quality' in rec) {
+      rec.quality = quality
+      opts.push(quality)
+    }
+    if (onDevice && 'processLocally' in rec) {
+      rec.processLocally = true
+      opts.push('on-device')
+    } else opts.push('cloud')
+    const boostTarget = targetRef.current
+    if (boost && boostTarget && window.SpeechRecognitionPhrase) {
+      rec.phrases = [new window.SpeechRecognitionPhrase(boostTarget.hanzi, boostValue)]
+      opts.push(`boost ${boostTarget.hanzi}×${boostValue}`)
+    }
+    const track = mic.stream?.getAudioTracks()[0]
+    const micLabel = track?.label ?? 'browser default mic'
+    opts.push(mic.echoCancellation ? micLabel : `${micLabel}, echo cancel off`)
     const startedAt = performance.now()
     let speechStartAt: number | null = null
     let finished = false
-    const finish = (run: Omit<Run, 'id' | 'variant' | 'target'>) => {
+    const finish = (run: Omit<Run, 'id' | 'variant' | 'target' | 'opts'>) => {
       if (finished) return
       finished = true
-      setRuns((r) => [{ id: Date.now(), variant, target, ...run }, ...r].slice(0, 20))
+      setRuns((r) =>
+        [
+          { id: Date.now(), variant, target: targetRef.current, opts: opts.join(' · '), ...run },
+          ...r,
+        ].slice(0, 20),
+      )
     }
     const noResult = { alternatives: [], totalMs: null, afterSpeechMs: null }
 
@@ -185,7 +248,15 @@ export default function SpeechTestPage() {
     recRef.current = rec
     setListening(true)
     try {
-      rec.start()
+      if (track) {
+        try {
+          rec.start(track) // recognize from the mic chosen below
+        } catch (err) {
+          if (!(err instanceof TypeError)) throw err
+          addLog('this browser ignores the chosen mic; using its default')
+          rec.start()
+        }
+      } else rec.start()
     } catch (err) {
       addLog(`start() threw: ${String(err)}`)
       setListening(false)
@@ -256,7 +327,81 @@ export default function SpeechTestPage() {
         </label>
       </div>
 
+      <h2>Microphone</h2>
+      {!mic.stream && !mic.error && (
+        <div className="row">
+          <button onClick={mic.enable}>Turn on mic & list devices</button>
+        </div>
+      )}
+      {mic.error && <p className="err">Mic error: {mic.error}</p>}
+      {mic.stream && (
+        <>
+          <div className="row">
+            <select value={mic.deviceId} onChange={(e) => mic.setDeviceId(e.target.value)}>
+              <option value="">
+                Default ({mic.stream.getAudioTracks()[0]?.label || 'system'})
+              </option>
+              {mic.devices.map((d) => (
+                <option key={d.deviceId} value={d.deviceId}>
+                  {d.label || 'Microphone'}
+                </option>
+              ))}
+            </select>
+            <label title="Off lets the Mac's own voice reach the mic (loopback test). Turn back on for real use.">
+              <input
+                type="checkbox"
+                checked={mic.echoCancellation}
+                onChange={(e) => mic.setEchoCancellation(e.target.checked)}
+              />{' '}
+              Echo cancellation
+            </label>
+          </div>
+          <MicMeter stream={mic.stream} />
+          <p className="muted small">
+            Speak and watch the bar. Speaker output follows macOS (System Settings → Sound →
+            Output).
+          </p>
+        </>
+      )}
+
       <h2>Recognition</h2>
+      <div className="row options">
+        <label>
+          Mode{' '}
+          <select value={quality} onChange={(e) => setQuality(e.target.value)}>
+            <option value="command">command (short phrases)</option>
+            <option value="dictation">dictation</option>
+            <option value="conversation">conversation</option>
+          </select>
+        </label>
+        <label title="Bias the recognizer toward the selected target word">
+          <input type="checkbox" checked={boost} onChange={(e) => setBoost(e.target.checked)} />{' '}
+          Boost target
+          {boost && (
+            <input
+              type="number"
+              min="0"
+              max="10"
+              step="1"
+              value={boostValue}
+              onChange={(e) => setBoostValue(Number(e.target.value))}
+              className="num"
+            />
+          )}
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={onDevice}
+            disabled={localAvail !== 'available'}
+            onChange={(e) => setOnDevice(e.target.checked)}
+          />{' '}
+          On-device <span className="muted">({localAvail})</span>
+        </label>
+        {localAvail === 'downloadable' && (
+          <button onClick={installLocal}>Download on-device {variant} model</button>
+        )}
+      </div>
       <p className="muted">
         Tap a word to hear it and make it the target, then press Listen and say it back.
       </p>
@@ -266,7 +411,7 @@ export default function SpeechTestPage() {
             key={s.hanzi}
             className={`sample ${target === s ? 'selected' : ''}`}
             onClick={() => {
-              setTarget(s)
+              selectTarget(s)
               speak(s.hanzi)
             }}
           >
@@ -299,7 +444,7 @@ export default function SpeechTestPage() {
                 </span>
               )}
               <span className="muted">
-                {run.variant}
+                {run.variant} · {run.opts}
                 {run.totalMs !== null && ` · result ${run.totalMs} ms after Listen`}
                 {run.afterSpeechMs !== null &&
                   `, ${run.afterSpeechMs} ms after you started speaking`}

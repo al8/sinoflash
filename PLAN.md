@@ -35,13 +35,13 @@ Mark each checkpoint `[x]` when it is done.
   - Bulk paste / CSV import with a preview table, duplicate and unknown-word flags, and an "apply tags to all" field.
 
 - [ ] **CP4: Speech and matching**
-  - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence.
+  - `SpeechRecognizer` interface with a Web Speech implementation (zh-TW / zh-CN), auto-stop after silence. Supports the chosen mic (`start(track)`), target-phrase boosting, and on-device mode where available. Reuses `useMic` + `MicMeter` from CP1.
   - Pinyin matcher: lenient/strict tones, Simplified/Traditional agnostic, accepts both Taiwan and Mainland readings in lenient mode, ignores punctuation. Thorough unit tests.
   - TTS wrapper that picks Meijia / Tingting (or the best available voice for the variant).
 
 - [ ] **CP5: Drill**
   - Build a session from a filter, with order and length options.
-  - Card display (Simplified / Traditional / Both); auto-listen, with spacebar or tap to re-listen and a mic indicator.
+  - Card display (Simplified / Traditional / Both); auto-listen, with spacebar or tap to re-listen, a mic indicator, and a **live level meter**; mic picker in settings.
   - Correct → flip and advance; Miss → show what was heard and retry. Buttons: **I said it right**, **Skip**, **Say**, **Learn** (panel with pinyin, meaning, playback with a slow option, and an unscored pronunciation tester; result `learned`, and the card comes back later in the session).
   - Live score and streak, end-of-session summary. Every try is saved with full detail.
 

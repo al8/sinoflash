@@ -11,7 +11,9 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
 - **Start a session from a filter**: by tag, text search, or performance (e.g. "accuracy < 60%", "not seen in 7 days").
   - Session options: order (random / weakest first) and length.
 - **Card display**: the hanzi in the chosen script, set to **Simplified**, **Traditional**, or **Both** (default Both, side by side; shown once if the two forms are identical). Pinyin and meaning stay hidden until the card is answered.
-- **Auto-listen**: the mic starts when each card appears and stops after a pause. Spacebar or tap re-listens. A mic on/off indicator is always visible.
+- **Auto-listen**: the mic starts when each card appears and stops after a pause. Spacebar or tap re-listens.
+- **Mic indicator and live level meter** are always visible during the drill (and in the Learn panel's tester), so you can see the mic is picking you up.
+- **Mic picker** (in settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
 - **Outcomes**:
   - **Correct** → flip (show pinyin + meaning), then advance to the next card.
   - **Miss** → show what was heard (hanzi + pinyin), then retry (up to N tries, configurable).
@@ -54,6 +56,12 @@ V1 is a **Progressive Web App (PWA)**: a website that can also be installed like
   - the TTS voice (Meijia for zh-TW, Tingting for zh-CN, both built into macOS),
   - the expected reading.
 - **Recognition**: the browser's Web Speech API (Chrome or Safari), behind a `SpeechRecognizer` interface so another engine can replace it later.
+  - Recent Chrome adds optional features, each detected before use:
+    - recognizing from a chosen mic (`start(track)`),
+    - **boosting the expected word** (`phrases`): the current card is boosted, which should help single characters,
+    - **on-device recognition** (`processLocally`, a one-time model download): offline and private,
+    - a recognition mode (`quality`).
+  - CP1 testing on a Mac: words and phrases were recognized reliably. **Single syllables were not.** 行 alone returned nothing when you said it. The Mac's own voice saying 行 was heard as 醒 (wrong tone), and 是 as 戲. Phrases such as 不行 worked.
 - **Matching**: recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin syllables** instead: the recognized text is converted with `pinyin-pro` after Simplified/Traditional normalization with `opencc-js`.
   - **Lenient** (default): tones are ignored, and either the Taiwan or the Mainland reading is accepted.
   - **Strict**: tones must match the selected variant's reading.

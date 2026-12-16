@@ -197,3 +197,31 @@ p.pinyin {
 .run-head .err {
   font-weight: 600;
 }
+.meter {
+  height: 10px;
+  background: rgba(127, 127, 127, 0.15);
+  border-radius: 5px;
+  overflow: hidden;
+  max-width: 420px;
+}
+.meter-bar {
+  height: 100%;
+  width: 0%;
+  background: #15803d;
+  transition: width 60ms linear;
+}
+.meter-bar[data-loud='yes'] {
+  background: #ca8a04;
+}
+.small {
+  font-size: 0.85rem;
+}
+.options label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+input.num {
+  width: 4.5em;
+  padding: 4px 6px;
+}
