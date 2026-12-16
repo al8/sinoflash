@@ -78,6 +78,17 @@ describe('Add word by voice', () => {
     expect(screen.queryByRole('group', { name: 'Also heard' })).not.toBeInTheDocument()
   }, 10000)
 
+  it('writes what was said in the first script of the Script setting', async () => {
+    await updateSettings({ script: 'both-traditional' })
+    render(<CardEditor tagSuggestions={[]} onClose={() => {}} />)
+    await waitFor(() =>
+      expect(document.querySelector('.grid2 .field > span')).toHaveTextContent('Traditional'),
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Say the word' }))
+    await sayNext(1, '谢谢')
+    expect(screen.getByPlaceholderText(/謝謝/)).toHaveValue('謝謝')
+  })
+
   it('says so when nothing was heard', async () => {
     render(<CardEditor tagSuggestions={[]} onClose={() => {}} />)
     fireEvent.click(screen.getByRole('button', { name: 'Say the word' }))

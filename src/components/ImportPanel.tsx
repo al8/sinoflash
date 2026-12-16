@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { addCards, findDuplicate, normalizeTags } from '../db/cards.ts'
+import { addCards, findDuplicate, normalizeTags, updateCard } from '../db/cards.ts'
 import { useDictionary } from '../hooks/useDictionary.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { type Draft, draftToCard, lookupDraft, parseImport } from '../lib/cardDraft.ts'
 import { alsoHeard } from '../lib/alsoHeard.ts'
 import { hanOnly } from '../lib/chinese.ts'
 import { firstScript, inFirstScript, pinyinFor, scriptForms } from '../lib/display.ts'
-import type { Script } from '../db/types.ts'
+import type { Card, Script } from '../db/types.ts'
 import MicMeter from '../speech/MicMeter.tsx'
 import { useDictation } from '../speech/useDictation.ts'
 import AlsoHeard from './AlsoHeard.tsx'
@@ -20,8 +20,9 @@ interface Row {
   draft: Draft
   tags: string[]
   inDictionary: boolean
-  /** Same word + reading already in the library. */
-  existing: boolean
+  /** The card with the same word + reading already in the library: importing the row adds
+   * its new tags to that card instead of adding a word. */
+  existing: Card | null
   /** Same word + reading earlier in this import. */
   repeated: boolean
 }
@@ -29,7 +30,8 @@ interface Row {
 interface Props {
   tagSuggestions: string[]
   onClose: () => void
-  onImported: (count: number) => void
+  /** Words added, and existing words that got new tags. */
+  onImported: (added: number, tagged: number) => void
 }
 
 const EXAMPLE = `你好
@@ -96,11 +98,11 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
       const key = `${draft.simplified}|${draft.pinyin}`
       const repeated = seen.has(key)
       seen.add(key)
-      const existing = !!(await findDuplicate(draft))
+      const existing = (await findDuplicate(draft)) ?? null
       out.push({
         key: i,
         line: l.line,
-        include: !existing && !repeated,
+        include: !repeated && (!existing || newTags(existing, l.tags).length > 0),
         readings: found.readings,
         draft,
         tags: l.tags,
@@ -118,15 +120,38 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
   const setField = (r: Row, k: keyof Draft, v: string) =>
     update(r.key, { draft: { ...r.draft, [k]: v } })
 
+  /** The row's tags (its own plus the ones for every word). */
+  const rowTags = (r: Pick<Row, 'tags'>) => normalizeTags([...r.tags, ...allTags])
+  /** Tags the import would add to an existing card. */
+  function newTags(card: Card, tags: string[]) {
+    const have = new Set(normalizeTags(card.tags))
+    return rowTags({ tags }).filter((t) => !have.has(t))
+  }
+
   const chosen = rows?.filter((r) => r.include) ?? []
-  const missingMeaning = chosen.filter((r) => !r.draft.meaning.trim()).length
+  const toAdd = chosen.filter((r) => !r.existing)
+  const toTag = chosen.filter((r) => r.existing && newTags(r.existing, r.tags).length)
+  const missingMeaning = toAdd.filter((r) => !r.draft.meaning.trim()).length
 
   async function importRows() {
     setBusy(true)
-    await addCards(chosen.map((r) => draftToCard(r.draft, normalizeTags([...r.tags, ...allTags]))))
+    await addCards(toAdd.map((r) => draftToCard(r.draft, rowTags(r))))
+    for (const r of toTag)
+      await updateCard(r.existing!.id, { tags: [...r.existing!.tags, ...rowTags(r)] })
     setBusy(false)
-    onImported(chosen.length)
+    onImported(toAdd.length, toTag.length)
     onClose()
+  }
+
+  /** Pick another reading; the row may now match a different card (or none). */
+  async function pickReading(r: Row, pick: Draft) {
+    const draft = { ...pick, meaning: r.draft.meaning || pick.meaning }
+    const existing = (await findDuplicate(draft)) ?? null
+    update(r.key, {
+      draft,
+      existing,
+      include: !r.repeated && (!existing || newTags(existing, r.tags).length > 0),
+    })
   }
 
   return (
@@ -232,7 +257,12 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                       <td>
                         <input
                           type="checkbox"
-                          aria-label={`Add ${r.draft.simplified}`}
+                          aria-label={
+                            r.existing
+                              ? `Add tags to ${r.draft.simplified}`
+                              : `Add ${r.draft.simplified}`
+                          }
+                          disabled={!!r.existing && !newTags(r.existing, r.tags).length}
                           checked={r.include}
                           onChange={(e) => update(r.key, { include: e.target.checked })}
                         />
@@ -249,12 +279,9 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                                 x.pinyin === r.draft.pinyin &&
                                 x.traditional === r.draft.traditional,
                             )}
-                            onChange={(e) => {
-                              const pick = r.readings[Number(e.target.value)]
-                              update(r.key, {
-                                draft: { ...pick, meaning: r.draft.meaning || pick.meaning },
-                              })
-                            }}
+                            onChange={(e) =>
+                              void pickReading(r, r.readings[Number(e.target.value)])
+                            }
                           >
                             {r.readings.map((x, i) => (
                               <option key={i} value={i}>
@@ -264,6 +291,8 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                               </option>
                             ))}
                           </select>
+                        ) : r.existing ? (
+                          <span className="old">{r.existing.pinyin}</span>
                         ) : (
                           <input
                             aria-label="Pinyin"
@@ -273,16 +302,33 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                         )}
                       </td>
                       <td>
-                        <input
-                          aria-label="Meaning"
-                          className="meaning-input"
-                          value={r.draft.meaning}
-                          onChange={(e) => setField(r, 'meaning', e.target.value)}
-                        />
+                        {r.existing ? (
+                          <span className="old">{r.existing.meaning}</span>
+                        ) : (
+                          <input
+                            aria-label="Meaning"
+                            className="meaning-input"
+                            value={r.draft.meaning}
+                            onChange={(e) => setField(r, 'meaning', e.target.value)}
+                          />
+                        )}
                       </td>
-                      <td className="small">{normalizeTags([...r.tags, ...allTags]).join(', ')}</td>
+                      <td className="small tags-cell">
+                        {r.existing ? (
+                          <RowTags old={r.existing.tags} added={newTags(r.existing, r.tags)} />
+                        ) : (
+                          <RowTags old={[]} added={rowTags(r)} />
+                        )}
+                      </td>
                       <td className="small">
-                        {r.existing && <span className="warn-text">Already in library</span>}
+                        {r.existing && (
+                          <span className="muted">
+                            Already in library
+                            {newTags(r.existing, r.tags).length
+                              ? ': adds the new tags'
+                              : ', nothing new'}
+                          </span>
+                        )}
                         {r.repeated && <span className="warn-text">Repeated above</span>}
                         {!r.inDictionary && (
                           <span className="warn-text">Not in dictionary: check pinyin</span>
@@ -290,7 +336,7 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                         {r.readings.length > 1 && !r.existing && !r.repeated && (
                           <span className="muted">{r.readings.length} readings</span>
                         )}
-                        {r.include && !r.draft.meaning.trim() && (
+                        {r.include && !r.existing && !r.draft.meaning.trim() && (
                           <span className="warn-text"> · no meaning</span>
                         )}
                       </td>
@@ -310,7 +356,7 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
                 onClick={importRows}
                 disabled={busy || chosen.length === 0}
               >
-                Add {chosen.length} {chosen.length === 1 ? 'word' : 'words'}
+                {importLabel(toAdd.length, toTag.length)}
               </button>
             </div>
           </>
@@ -328,6 +374,31 @@ function BothForms({ draft, script }: { draft: Draft; script: Script }) {
     <>
       {first}
       {second && <span className="muted"> / {second}</span>}
+    </>
+  )
+}
+
+const words = (n: number) => `${n} ${n === 1 ? 'word' : 'words'}`
+
+/** "Add 3 words", "Add tags to 2 words", or "Add 3 words · tag 2". */
+function importLabel(added: number, tagged: number): string {
+  if (!tagged) return `Add ${words(added)}`
+  if (!added) return `Add tags to ${words(tagged)}`
+  return `Add ${words(added)} · tag ${tagged}`
+}
+
+/** A row's tags: the card's existing ones in gray, the ones being added dark. */
+function RowTags({ old, added }: { old: string[]; added: string[] }) {
+  return (
+    <>
+      {[...old.map((t) => ({ t, isNew: false })), ...added.map((t) => ({ t, isNew: true }))].map(
+        ({ t, isNew }, i) => (
+          <span key={t} className={isNew ? 'new-tag' : 'old'}>
+            {i > 0 && ', '}
+            {t}
+          </span>
+        ),
+      )}
     </>
   )
 }

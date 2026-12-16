@@ -744,8 +744,17 @@ textarea {
 .import-table tr.excluded {
   opacity: 0.5;
 }
-.import-table td .warn-text,
-.import-table td .muted {
+/* Already in the library: what it has is gray, what the import adds is dark. */
+.import-table .old {
+  color: var(--muted);
+}
+.import-table .new-tag {
+  color: var(--fg);
+  font-weight: 600;
+}
+/* Notes: one per line. */
+.import-table td:last-child .warn-text,
+.import-table td:last-child .muted {
   display: block;
 }
 

@@ -145,7 +145,7 @@ export default function LibraryPage() {
         <ImportPanel
           tagSuggestions={tagNames}
           onClose={() => setPanel(null)}
-          onImported={(n) => setToast({ msg: `Added ${n} ${n === 1 ? 'word' : 'words'}` })}
+          onImported={(added, tagged) => setToast({ msg: importedMessage(added, tagged) })}
         />
       )}
 
@@ -167,4 +167,12 @@ export default function LibraryPage() {
       )}
     </section>
   )
+}
+
+/** "Added 3 words", "Added tags to 2 words", or "Added 3 words; added tags to 2". */
+function importedMessage(added: number, tagged: number): string {
+  const words = (n: number) => `${n} ${n === 1 ? 'word' : 'words'}`
+  if (!tagged) return `Added ${words(added)}`
+  if (!added) return `Added tags to ${words(tagged)}`
+  return `Added ${words(added)}; added tags to ${tagged}`
 }
