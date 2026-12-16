@@ -9,7 +9,7 @@ import type { Card, CardFilter, Settings } from '../../db/types.ts'
 import { type CardFilterState, filterKey, NO_FILTER } from '../../lib/cardFilter.ts'
 
 const LENGTHS = [10, 20, 50, 0] // 0 = all
-const DURATIONS = [15, 30, 60, 90] // seconds
+const DURATIONS = [30, 60, 90] // seconds
 const MIN_SECONDS = 5
 const MAX_SECONDS = 3600
 
