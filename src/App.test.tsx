@@ -1,0 +1,42 @@
+import { render, screen } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { beforeAll, describe, expect, it } from 'vitest'
+import App from './App'
+
+beforeAll(() => {
+  // jsdom has no matchMedia; the speech test page uses it to detect installed-app mode.
+  window.matchMedia ??= (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      addEventListener() {},
+      removeEventListener() {},
+    }) as unknown as MediaQueryList
+})
+
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <App />
+    </MemoryRouter>,
+  )
+
+describe('App shell', () => {
+  it('redirects / to the Drill page', () => {
+    renderAt('/')
+    expect(screen.getByRole('heading', { name: 'Drill' })).toBeInTheDocument()
+  })
+
+  it.each(['Library', 'Stats'])('renders the %s page', (name) => {
+    renderAt(`/${name.toLowerCase()}`)
+    expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+  })
+
+  it('renders the speech test page and reports missing speech support in jsdom', () => {
+    renderAt('/speech-test')
+    expect(screen.getByRole('heading', { name: 'Speech test' })).toBeInTheDocument()
+    const row = screen.getByText('SpeechRecognition', { selector: 'th' }).closest('tr')!
+    expect(row).toHaveTextContent('NOT SUPPORTED')
+    expect(screen.getByRole('button', { name: /Listen/ })).toBeDisabled()
+  })
+})

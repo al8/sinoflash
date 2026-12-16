@@ -15,12 +15,13 @@ Mark each checkpoint `[x]` when it is done.
 - [x] **CP0: Docs and repo**
   Git repo, `.gitignore`, `FEATURES.md`, `PLAN.md`.
 
-- [ ] **CP1: Scaffold and speech test**
-  - Vite + React + TypeScript on a fixed port (`5173`, `strictPort`), `vite-plugin-pwa`, Vitest, ESLint/Prettier.
+- [x] **CP1: Scaffold and speech test** — built; **go/no-go on the PWA pending your device tests**
+  - Vite + React + TypeScript on a fixed port (`5173`, `strictPort`), `vite-plugin-pwa`, Vitest, oxlint (the Vite template's default linter, used instead of ESLint) + Prettier.
   - App shell with Drill / Library / Stats pages.
-  - Throwaway `/speech-test` page: recognize zh-TW / zh-CN; show the transcript, the alternative guesses, and their pinyin; play TTS.
-  - Check results in Chrome and Safari on the Mac, and on the iPhone over the local network.
+  - Throwaway `/speech-test` page: recognize zh-TW / zh-CN; show the transcript, the alternative guesses, and their pinyin; play TTS; event log and latency.
+  - Check results in Chrome and Safari on the Mac, and on the iPhone over the local network (`npm run dev:lan`).
   - **Go/no-go on the PWA platform before continuing.**
+  - Note: the bundle is ~1.7 MB because opencc-js ships its full conversion dictionary; trim this in CP7.
 
 - [ ] **CP2: Data layer and dictionary**
   - Dexie schema (versioned) for Card / Session / Attempt, with UUIDs, `updatedAt`, `deletedAt`; `navigator.storage.persist()`.
