@@ -54,6 +54,16 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **Hanzi first, tap to reveal**: each card opens showing only the hanzi; tap (or space) reveals the **pinyin** (for the selected variant) and **English meaning**.
 - **Pronunciation playback**: play/replay, with a slower speed option.
 - **Pronunciation tester** (press to talk): say it and get ✓/✗, plus what was heard (hanzi + pinyin). Try as often as you like. The mic level meter is shown.
+- **Auto-play** (▶ / ⏸ button, also space bar), hands-free listening practice. For each card it:
+  1. reads the **Chinese**, then pauses,
+  2. reveals pinyin and meaning and reads the **English meaning** (with an English voice), then pauses,
+  3. reads the **Chinese again**, then pauses,
+  4. moves to the next card and repeats.
+  - **Stop/start at any point.** Stopping halts the audio immediately. Starting again replays the current card from step 1.
+  - **Previous / next still work while auto-play runs**: it jumps to that card and continues from there.
+  - **At the end of the list it stops** and shows a **Loop forever** button. That restarts from the first card and keeps cycling (reshuffling each round if shuffle is on) until you stop it.
+  - The pause length between steps defaults to 1.5 s, adjustable in Settings → Learn. Speed follows the read-aloud speed setting.
+  - The mic and the tester are off during auto-play. The screen is kept awake (Wake Lock) while auto-play runs.
 
 ## 3. Library
 
@@ -122,6 +132,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
   - **Microphone**: input picker with the live level meter.
   - Tones: lenient (default) / strict.
   - Read-aloud voice and speed, with a test button.
+- **Learn**: auto-play pause length (default 1.5 s); English voice for meanings.
 - **Display**: script set to Simplified / Traditional / Both (default Both).
   - **Light / dark** isn't a setting: the app always follows the browser/device setting and switches live. This covers native controls, the title bar colour, and readable contrast in both modes.
 - **Drill**: `correct-fast` threshold (default 3 s); default session length and order.

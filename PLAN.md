@@ -54,6 +54,7 @@ Mark each checkpoint `[x]` when it is done.
 - [ ] **CP5: Learn mode** (untracked)
   - Browse cards from a filter (previous / next / shuffle); hanzi first, tap or space to reveal pinyin and meaning.
   - Playback with a slow option; press-to-talk pronunciation tester with ✓/✗, what was heard, and the level meter.
+  - **Auto-play**: Chinese → pause → English meaning → pause → Chinese → pause → next card. Start/stop any time (space bar too); previous/next jump while playing. Stops at the end with a **Loop forever** button. Wake Lock while playing; mic off. Settings → Learn: pause length, English voice.
   - Separate from the drill. Saves nothing.
 
 - [ ] **CP6: Drill**
