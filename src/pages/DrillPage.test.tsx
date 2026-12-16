@@ -201,6 +201,7 @@ describe('Drill page', () => {
       expect(await screen.findByText('Drill done')).toBeInTheDocument()
       expect(screen.getByText(/ended after 1 of 3/)).toBeInTheDocument()
       expect(screen.getByText('hello')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Hear 你好' })).toBeInTheDocument()
       expect(screen.getByTitle('Time on the card (pauses excluded)')).toHaveTextContent(
         /^\d+\.\d s$/,
       )

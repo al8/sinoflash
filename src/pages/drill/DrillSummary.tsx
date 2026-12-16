@@ -4,6 +4,7 @@ import { tally } from '../../db/results.ts'
 import type { Card, Outcome, Settings } from '../../db/types.ts'
 import { pinyinFor } from '../../lib/display.ts'
 import { OUTCOME_LABEL } from '../../lib/drill.ts'
+import { useSpeakCard } from '../../speech/useSpeakCard.ts'
 import type { Expired } from './DrillRun.tsx'
 
 export default function DrillSummary({
@@ -36,6 +37,7 @@ export default function DrillSummary({
       (x): x is { card: Card; i: number; outcome: Outcome; timeMs: number } => x.outcome !== null,
     )
   const t = tally(shown)
+  const speakCard = useSpeakCard()
   // The rows: answered cards, plus the expired one (timed) in its place.
   const rows: { card: Card; i: number; outcome: Outcome | 'expired'; timeMs: number }[] = [
     ...shown,
@@ -81,7 +83,17 @@ export default function DrillSummary({
           <ul className="summary-list">
             {rows.map(({ card, i, outcome, timeMs }) => (
               <li key={i /* a timed drill can show a card twice */}>
-                <CardHanzi card={card} script={settings.script} className="hanzi" />
+                <span className="hanzi-cell">
+                  <CardHanzi card={card} script={settings.script} className="hanzi" />
+                  <button
+                    className="speak"
+                    aria-label={`Hear ${card.simplified}`}
+                    title="Hear it"
+                    onClick={() => speakCard(card)}
+                  >
+                    🔊
+                  </button>
+                </span>
                 <span className="pinyin">{pinyinFor(card, settings.variant)}</span>
                 <span className="meaning muted">{card.meaning}</span>
                 <span className="time muted small" title="Time on the card (pauses excluded)">
