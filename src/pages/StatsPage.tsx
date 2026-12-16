@@ -1,10 +1,10 @@
 // Stats: Overview (charts and study time), Cards (sortable table) and Sessions (each drill).
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { tagCounts } from '../db/cards.ts'
 import { loadStats } from '../db/stats.ts'
 import { useSettings } from '../hooks/useSettings.ts'
-import { inRange, type Range, RANGE_LABEL, rangeStartDay } from '../lib/stats.ts'
+import { inRange, type Range, RANGE_LABEL, rangeStart } from '../lib/stats.ts'
 import CardDetail from './stats/CardDetail.tsx'
 import CardsTable from './stats/CardsTable.tsx'
 import Overview from './stats/Overview.tsx'
@@ -21,15 +21,21 @@ const RANGES = Object.keys(RANGE_LABEL) as Range[]
 export default function StatsPage() {
   const settings = useSettings()
   const [tab, setTab] = useState<Tab>('overview')
-  const [range, setRange] = useState<Range>('30')
+  const [range, setRange] = useState<Range>('today')
+  // The clock the rolling ranges (1 h, 3 h) and today's bars go by, kept current.
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000)
+    return () => clearInterval(t)
+  }, [])
   const [cardId, setCardId] = useState<string | null>(null)
   // All of it, all time: the tabs filter by range (a single user's history is small).
   const data = useLiveQuery(() => loadStats(null), [])
   const tags = useLiveQuery(tagCounts, [])
 
-  const startDay = rangeStartDay(range)
-  const results = data?.results.filter((r) => inRange(r.at, startDay)) ?? []
-  const sessions = data?.sessions.filter((s) => inRange(s.startedAt, startDay)) ?? []
+  const start = rangeStart(range, now)
+  const results = data?.results.filter((r) => inRange(r.at, start)) ?? []
+  const sessions = data?.sessions.filter((s) => inRange(s.startedAt, start)) ?? []
   const card = data?.cards.find((c) => c.id === cardId)
 
   return (
@@ -74,7 +80,9 @@ export default function StatsPage() {
             data={data}
             results={results}
             sessions={sessions}
-            startDay={startDay}
+            range={range}
+            start={start}
+            now={now}
             settings={settings}
             onOpenCard={setCardId}
           />

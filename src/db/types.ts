@@ -41,10 +41,13 @@ export type CardFlag = 'often-skipped' | 'often-marked' | 'slow-start'
 export type StudyBucket = 'drill' | 'learn' | 'passive'
 
 /** Time studied on one day in one bucket. */
+/** Study time in one 5-minute slot and bucket. */
 export interface StudyTime {
-  /** `${day}|${bucket}` */
+  /** `${start}|${bucket}` */
   id: string
-  /** Local date, YYYY-MM-DD. */
+  /** When the slot starts (ms). */
+  start: number
+  /** Its local date, YYYY-MM-DD. */
   day: string
   bucket: StudyBucket
   ms: number

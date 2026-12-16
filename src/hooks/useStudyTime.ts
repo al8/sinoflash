@@ -17,7 +17,8 @@ export function useStudyTime(bucket: StudyBucket, counting: boolean) {
     const flush = () => {
       if (since === null) return
       const now = Date.now()
-      void addStudyTime(bucket, now - since, now)
+      // A failed write loses a few seconds of study time; never worth an error.
+      addStudyTime(bucket, now - since, now).catch(() => {})
       since = now
     }
     const onVisibility = () => {

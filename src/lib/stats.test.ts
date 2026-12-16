@@ -6,7 +6,8 @@ import {
   dayKey,
   formatDuration,
   median,
-  rangeStartDay,
+  rangeStart,
+  studyBins,
   setProgress,
   statsByCard,
   studySummary,
@@ -87,8 +88,13 @@ describe('stats', () => {
   it('days and ranges', () => {
     expect(dayKey(day('2026-03-09', 23))).toBe('2026-03-09')
     expect(addDays('2026-03-01', -1)).toBe('2026-02-28')
-    expect(rangeStartDay('7', day('2026-03-09'))).toBe('2026-03-03')
-    expect(rangeStartDay('all')).toBeNull()
+    const now = day('2026-03-09', 15)
+    expect(rangeStart('1h', now)).toBe(now - 3_600_000)
+    expect(rangeStart('3h', now)).toBe(now - 3 * 3_600_000)
+    expect(rangeStart('today', now)).toBe(day('2026-03-09', 0))
+    expect(rangeStart('3d', now)).toBe(day('2026-03-07', 0))
+    expect(rangeStart('7d', now)).toBe(day('2026-03-03', 0))
+    expect(rangeStart('all', now)).toBeNull()
   })
 
   it('set progress per day, timed progress per session of one duration', () => {
@@ -105,7 +111,7 @@ describe('stats', () => {
       res('a', 'correct', day('2026-03-03'), { sessionId: 't30' }),
     ]
     expect(setProgress(results, sessions)).toEqual([
-      { day: '2026-03-01', correctPct: 50, total: 2 },
+      { at: day('2026-03-01'), correctPct: 50, total: 2 }, // per drill
     ])
     expect(timedProgress(results, sessions, 60)).toEqual([
       { at: day('2026-03-02'), correct: 2, perMinute: 2 },
@@ -128,6 +134,7 @@ describe('stats', () => {
   it('study time: today, this week (from Monday), every day, active streak', () => {
     const row = (d: string, bucket: StudyTime['bucket'], ms: number): StudyTime => ({
       id: `${d}|${bucket}`,
+      start: day(d, 0),
       day: d,
       bucket,
       ms,
@@ -155,6 +162,32 @@ describe('stats', () => {
     ])
     // Today has only passive, so the streak counts back from yesterday: 10th, 9th, 8th.
     expect(s.streak).toBe(3)
+  })
+
+  it('study time in bins for short ranges', () => {
+    const at = (h: number, m: number) => new Date(2026, 2, 9, h, m).getTime()
+    const slot = (h: number, m: number, bucket: StudyTime['bucket'], ms: number): StudyTime => ({
+      id: `${at(h, m)}|${bucket}`,
+      start: at(h, m),
+      day: '2026-03-09',
+      bucket,
+      ms,
+    })
+    const bins = studyBins(
+      [
+        slot(9, 0, 'drill', 1000),
+        slot(9, 10, 'learn', 2000),
+        slot(9, 20, 'drill', 500),
+        slot(8, 0, 'drill', 9),
+      ],
+      at(9, 5), // from 9:05 → the bar starting 9:00
+      at(9, 25),
+      15 * 60_000,
+    )
+    expect(bins.map((b) => [b.start, b.drill, b.learn])).toEqual([
+      [at(9, 0), 1000, 2000],
+      [at(9, 15), 500, 0],
+    ])
   })
 
   it('formats durations', () => {

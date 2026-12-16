@@ -1,17 +1,23 @@
 // Loading what the Stats page and the result-based filters need.
-import { cardFlags, dayKey, statsByCard } from '../lib/stats.ts'
+import { cardFlags, dayKey, slotStart, statsByCard } from '../lib/stats.ts'
 import { db } from './db.ts'
 import { getSettings } from './settings.ts'
 import type { Card, CardFlag, Result, Session, StudyBucket, StudyTime } from './types.ts'
 
-/** Add study time to today's total for a bucket. */
+/** Add study time to a bucket, in the 5-minute slot of `at` (when it was measured). */
 export async function addStudyTime(bucket: StudyBucket, ms: number, at = Date.now()) {
   if (ms <= 0) return
-  const day = dayKey(at)
-  const id = `${day}|${bucket}`
+  const start = slotStart(at)
+  const id = `${start}|${bucket}`
   await db.transaction('rw', db.study, async () => {
     const row = await db.study.get(id)
-    await db.study.put({ id, day, bucket, ms: (row?.ms ?? 0) + Math.round(ms) })
+    await db.study.put({
+      id,
+      start,
+      day: dayKey(start),
+      bucket,
+      ms: (row?.ms ?? 0) + Math.round(ms),
+    })
   })
 }
 

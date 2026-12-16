@@ -92,41 +92,70 @@ export function addDays(day: string, n: number): string {
   return dayKey(new Date(y, m - 1, d + n).getTime())
 }
 
-export type Range = '7' | '30' | '90' | 'all'
+/** Local midnight at the start of a YYYY-MM-DD date. */
+export const dayStart = (day: string) => new Date(`${day}T00:00`).getTime()
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+
+export type Range = '1h' | '3h' | 'today' | '3d' | '7d' | 'all'
 export const RANGE_LABEL: Record<Range, string> = {
-  '7': '7 days',
-  '30': '30 days',
-  '90': '90 days',
+  '1h': '1 h',
+  '3h': '3 h',
+  today: 'Today',
+  '3d': '3 days',
+  '7d': '7 days',
   all: 'All',
 }
 
-/** The first day in the range (today counts as one of its days), or null for all time. */
-export function rangeStartDay(range: Range, now = Date.now()): string | null {
-  return range === 'all' ? null : addDays(dayKey(now), -(Number(range) - 1))
+/** When the range starts (ms), or null for all time. Hours are rolling; days are calendar days,
+ * today counting as one. */
+export function rangeStart(range: Range, now: number): number | null {
+  const today = dayKey(now)
+  switch (range) {
+    case '1h':
+      return now - HOUR
+    case '3h':
+      return now - 3 * HOUR
+    case 'today':
+      return dayStart(today)
+    case '3d':
+      return dayStart(addDays(today, -2))
+    case '7d':
+      return dayStart(addDays(today, -6))
+    case 'all':
+      return null
+  }
 }
 
-export const inRange = (at: number, startDay: string | null) =>
-  startDay === null || dayKey(at) >= startDay
+export const inRange = (at: number, start: number | null) => start === null || at >= start
+
+/** The study-time chart's bar width for a range: minutes for short ranges, null = per day. */
+export function studyBinMs(range: Range): number | null {
+  return range === '1h'
+    ? 5 * MINUTE
+    : range === '3h'
+      ? 15 * MINUTE
+      : range === 'today'
+        ? HOUR
+        : null
+}
 
 // ---- charts ----
 
-/** Set drills: correct % per day (only days with results). */
+/** Set drills: correct % per session (sessions with results only), oldest first. */
 export function setProgress(
   results: readonly Result[],
   sessions: readonly Session[],
-): { day: string; correctPct: number; total: number }[] {
-  const setIds = new Set(sessions.filter((s) => !s.timedSeconds).map((s) => s.id))
-  const byDay = new Map<string, Result[]>()
-  for (const r of results) {
-    if (!setIds.has(r.sessionId)) continue
-    const k = dayKey(r.at)
-    byDay.set(k, [...(byDay.get(k) ?? []), r])
-  }
-  return [...byDay]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([day, rs]) => {
-      const t = tally(rs)
-      return { day, correctPct: t.correctPct ?? 0, total: t.total }
+): { at: number; correctPct: number; total: number }[] {
+  const bySession = new Map<string, Result[]>()
+  for (const r of results) bySession.set(r.sessionId, [...(bySession.get(r.sessionId) ?? []), r])
+  return sessions
+    .filter((s) => !s.timedSeconds && bySession.has(s.id))
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((s) => {
+      const t = tally(bySession.get(s.id)!)
+      return { at: s.startedAt, correctPct: t.correctPct ?? 0, total: t.total }
     })
 }
 
@@ -213,6 +242,27 @@ export function studySummary(rows: readonly StudyTime[], fromDay: string, now = 
     d = addDays(d, -1)
   }
   return { today: byDay.get(today) ?? none(), week, days, streak } satisfies StudySummary
+}
+
+/** Study time is stored in slots this long (so short ranges can chart it). */
+export const STUDY_SLOT_MS = 5 * MINUTE
+export const slotStart = (ms: number) => Math.floor(ms / STUDY_SLOT_MS) * STUDY_SLOT_MS
+
+/** Study time in bars `binMs` wide (a multiple of the slot) from `from` to `now`, oldest first. */
+export function studyBins(
+  rows: readonly StudyTime[],
+  from: number,
+  now: number,
+  binMs: number,
+): ({ start: number } & BucketTimes)[] {
+  const first = Math.floor(from / binMs) * binMs
+  const bins: ({ start: number } & BucketTimes)[] = []
+  for (let t = first; t <= now; t += binMs) bins.push({ start: t, ...none() })
+  for (const r of rows) {
+    const i = Math.floor((r.start - first) / binMs)
+    if (i >= 0 && i < bins.length) bins[i][r.bucket] += r.ms
+  }
+  return bins
 }
 
 /** 75 000 ms → "1 min", 3 725 000 → "1 h 2 min", 20 000 → "20 s". */

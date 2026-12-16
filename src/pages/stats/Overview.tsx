@@ -9,16 +9,20 @@ import type { Card, Result, Session, Settings } from '../../db/types.ts'
 import {
   activeMs,
   type BucketTimes,
+  dayKey,
   formatDuration,
+  type Range,
   setProgress,
   statsByCard,
+  studyBins,
+  studyBinMs,
   studySummary,
   tagProgress,
   timedDurations,
   timedProgress,
   weakestFirst,
 } from '../../lib/stats.ts'
-import { pct, share, shortDate, shortDay } from './format.ts'
+import { pct, share, shortDay, timeOfDay, when } from './format.ts'
 
 const MINUTE = 60_000
 
@@ -32,7 +36,9 @@ export default function Overview({
   data,
   results,
   sessions,
-  startDay,
+  range,
+  start,
+  now,
   settings,
   onOpenCard,
 }: {
@@ -40,7 +46,10 @@ export default function Overview({
   /** Results and sessions in the chosen range. */
   results: Result[]
   sessions: Session[]
-  startDay: string | null
+  range: Range
+  /** When the range starts (ms), or null for all time. */
+  start: number | null
+  now: number
   settings: Settings
   onOpenCard: (id: string) => void
 }) {
@@ -48,7 +57,7 @@ export default function Overview({
   const cardsById = new Map(data.cards.map((c) => [c.id, c]))
 
   // Set: correct % per day. Timed: correct per minute, per session, for one duration.
-  const setDays = setProgress(results, sessions)
+  const setRuns = setProgress(results, sessions)
   const durations = timedDurations(sessions)
   const [chosen, setChosen] = useState<number | null>(null)
   const seconds =
@@ -77,7 +86,18 @@ export default function Overview({
     null,
   )
   // No study time yet: a start after today leaves the per-day chart empty.
-  const study = studySummary(data.study, startDay ?? firstStudyDay ?? '9999-12-31')
+  const study = studySummary(
+    data.study,
+    // No study time yet: a start after today leaves the per-day chart empty.
+    start !== null ? dayKey(start) : (firstStudyDay ?? '9999-12-31'),
+    now,
+  )
+  // Short ranges chart study time in minutes or hours; longer ones per day.
+  const binMs = studyBinMs(range)
+  const studyColumns =
+    binMs && start !== null
+      ? studyBins(data.study, start, now, binMs).map((b) => ({ ...b, label: timeOfDay(b.start) }))
+      : study.days.map((d) => ({ ...d, label: shortDay(d.day) }))
 
   return (
     <div className="stats-overview">
@@ -89,16 +109,16 @@ export default function Overview({
 
       <section className="stats-block">
         <h2>Set drills</h2>
-        <p className="muted small">Correct % per day.</p>
-        {setDays.length ? (
+        <p className="muted small">Correct % in each drill.</p>
+        {setRuns.length ? (
           <LineChart
-            label="Set drills, correct % per day"
+            label="Set drills, correct % per drill"
             valueHead="Correct"
             max={100}
             format={(v) => `${Math.round(v)}%`}
-            points={setDays.map((d) => ({
-              label: shortDay(d.day),
-              at: new Date(`${d.day}T00:00`).getTime(),
+            points={setRuns.map((d) => ({
+              label: when(d.at, now),
+              at: d.at,
               value: d.correctPct,
               note: `${d.total} ${d.total === 1 ? 'card' : 'cards'}`,
             }))}
@@ -135,7 +155,7 @@ export default function Overview({
             valueHead="Correct / min"
             format={(v) => (Number.isInteger(v) ? String(v) : v.toFixed(1))}
             points={timed.map((s) => ({
-              label: shortDate(s.at),
+              label: when(s.at, now),
               at: s.at,
               value: s.perMinute,
               note: `${s.correct} correct in ${seconds} s`,
@@ -199,15 +219,15 @@ export default function Overview({
             note="Days in a row with Drill or Learn"
           />
         </div>
-        {study.days.some((d) => activeMs(d) + d.passive > 0) && (
+        {studyColumns.some((d) => activeMs(d) + d.passive > 0) && (
           <StackedBars
-            label="Study time per day, by Drill, Learn and Passive"
-            columnHead="Day"
+            label={`Study time per ${binMs ? `${binMs / 60_000} min` : 'day'}, by Drill, Learn and Passive`}
+            columnHead={binMs ? 'From' : 'Day'}
             stacks={[...STACKS]}
             // Scaled in minutes, so the axis gets round minute marks.
             format={(min) => formatDuration(min * MINUTE)}
-            columns={study.days.map((d) => ({
-              label: shortDay(d.day),
+            columns={studyColumns.map((d) => ({
+              label: d.label,
               drill: d.drill / MINUTE,
               learn: d.learn / MINUTE,
               passive: d.passive / MINUTE,

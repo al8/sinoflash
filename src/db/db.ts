@@ -33,6 +33,21 @@ export class SinoFlashDB extends Dexie {
       })
     // v3: study time per day and bucket (drill / learn / passive).
     this.version(3).stores({ study: 'id, day' })
+    // v4: study time in 5-minute slots (short Stats ranges chart it). Day totals from v3 become
+    // one slot at the start of their day.
+    this.version(4)
+      .stores({ study: 'id, day, start' })
+      .upgrade(async (tx) => {
+        const study = tx.table('study')
+        const old = await study.toArray()
+        await study.clear()
+        await study.bulkPut(
+          old.map((r) => {
+            const start = new Date(`${r.day}T00:00`).getTime()
+            return { ...r, id: `${start}|${r.bucket}`, start }
+          }),
+        )
+      })
   }
 }
 

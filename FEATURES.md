@@ -148,11 +148,11 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **One result is saved per card shown in a drill** (`correct-fast | correct | correct-manual | incorrect-partial | skip`), with the time taken and timestamp. Learn mode saves nothing.
 - **Per session**: date, filter, total cards, and counts of each result. Headline: **correct (all three correct results) and skipped (including partial), out of the total**.
 - **Per card**: how many times shown, correct %, skip %, fast count, manual count, partial count, last seen.
-- **Stats page: three tabs** (each fits a phone), with a **range** picker for Overview and Cards: 7 / 30 / 90 days / All (default 30 days).
-  - **Overview**: headline numbers (cards shown, correct %, fast %), **two progress charts by mode**: **Set** drills as correct % over time, and **Timed** drills as correct per minute over time, grouped by duration (a 15 s and a 90 s sprint aren't comparable; you pick the duration). Then the **weakest cards** and **per-tag correct %** bars, and the **study time** summary.
+- **Stats page: three tabs** (each fits a phone), with a **range** picker for Overview and Cards: 1 h / 3 h / Today / 3 days / 7 days / All (default Today; the hour ranges are rolling, the day ranges are calendar days including today).
+  - **Overview**: headline numbers (cards shown, correct %, fast %), **two progress charts by mode**: **Set** drills as correct % per drill, and **Timed** drills as correct per minute over time, grouped by duration (a 15 s and a 90 s sprint aren't comparable; you pick the duration). Then the **weakest cards** and **per-tag correct %** bars, and the **study time** summary.
   - **Cards**: a sortable table of every drilled card (times shown, correct %, fast %, skip %, marked correct, partly right, last seen). Tapping a row opens the **card's detail**: its stats, a timeline of every result (date, result, time taken), 🔊 hear it, and **Edit** (the Library editor).
   - **Sessions**: past drills, newest first (date, mode, Set score or Timed "N correct in S s", time spent), each opening to its summary. A session can be **deleted** (e.g. a test run) after a confirmation; its results go with it.
-- **Study time tracker**: time spent studying per day, in **three buckets**, never mixed: **Drill** and **Learn** (active learning) and **Passive** (passive learning playing). Stats shows **today and this week** per bucket (with an active total of Drill + Learn), a **per-day bar chart** stacked by bucket, and a **streak** (days in a row with active study; passive alone doesn't keep it going). Learn records time only, never results.
+- **Study time tracker**: time spent studying per day, in **three buckets**, never mixed: **Drill** and **Learn** (active learning) and **Passive** (passive learning playing). Stats shows **today and this week** per bucket (with an active total of Drill + Learn), a bar chart stacked by bucket (5-minute bars for 1 h, 15-minute for 3 h, hourly for Today, daily for longer; time is stored in 5-minute slots), and a **streak** (days in a row with active study; passive alone doesn't keep it going). Learn records time only, never results.
   - **Drill**: time on the drill screen while not paused (reviewing and Say practice count).
   - **Learn**: **active time only**, meaning the Learn page is on screen, passive learning is _not_ playing, and you did something (tap, key, mouse movement, or the mic hearing you speak) in the last **5 s**. A tab left open doesn't add hours.
   - **Passive**: the whole time passive learning is playing (the screen is kept awake then, so the page is on screen).
@@ -211,7 +211,7 @@ Card    { id, simplified, traditional, pinyin, pinyinTW?, meaning, notes, tags[]
 Session { id, startedAt, endedAt, filter, timedSeconds?, settings }
 Result  { id, cardId, sessionId, outcome, timeMs, startMs?, at, appVersion }
 // outcome: 'correct-fast' | 'correct' | 'correct-manual' | 'incorrect-partial' | 'skip'
-StudyTime { id: 'YYYY-MM-DD|bucket', day, bucket: 'drill' | 'learn' | 'passive', ms }  // schema v3
+StudyTime { id: 'start|bucket', start, day, bucket: 'drill' | 'learn' | 'passive', ms }  // 5-min slots, schema v4
 ```
 
 ---

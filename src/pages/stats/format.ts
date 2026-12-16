@@ -20,3 +20,10 @@ export const share = (part: number, total: number) => (total ? (part / total) * 
 
 export const seconds = (ms: number | null | undefined) =>
   ms === null || ms === undefined ? '–' : `${(ms / 1000).toFixed(1)} s`
+
+export const timeOfDay = (ms: number) =>
+  new Date(ms).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })
+
+/** A time today ("4:31 PM"), or with its date on another day ("Dec 6, 4:31 PM"). */
+export const when = (ms: number, now: number) =>
+  new Date(ms).toDateString() === new Date(now).toDateString() ? timeOfDay(ms) : dateTime(ms)

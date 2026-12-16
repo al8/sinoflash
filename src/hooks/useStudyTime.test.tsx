@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../db/db'
 import { useRecentActivity, useStudyTime } from './useStudyTime'
 
-vi.mock('../db/stats.ts', () => ({ addStudyTime: vi.fn() }))
+vi.mock('../db/stats.ts', () => ({ addStudyTime: vi.fn(() => Promise.resolve()) }))
 const { addStudyTime } = await import('../db/stats.ts')
 /** Moves the clock on a second at a time, letting React run effects as it would live. */
 const wait = (ms: number) => {

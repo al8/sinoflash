@@ -104,12 +104,14 @@ describe('Stats page', () => {
 
     it('Overview: headline, charts with table views, weakest cards, tags, study time', async () => {
       renderPage()
-      expect(await screen.findByText('Cards shown')).toBeInTheDocument()
-      const tiles = screen.getByText('Cards shown').closest('.tiles')!
+      fireEvent.click(await screen.findByRole('button', { name: 'All' }))
+      const tiles = (await screen.findByText('Cards shown')).closest('.tiles')!
       expect(tiles).toHaveTextContent(/Cards shown6/)
       expect(tiles).toHaveTextContent(/Correct83%/) // 5 of 6
       expect(tiles).toHaveTextContent(/Fast17%/)
-      expect(screen.getByRole('img', { name: /Set drills, correct % per day/ })).toBeInTheDocument()
+      expect(
+        screen.getByRole('img', { name: /Set drills, correct % per drill/ }),
+      ).toBeInTheDocument()
       expect(screen.getByRole('img', { name: /Timed 30 s drills/ })).toHaveAccessibleName(
         /4/, // 2 correct in 30 s = 4 a minute
       )
@@ -128,6 +130,7 @@ describe('Stats page', () => {
     it('Cards: sortable table; a row opens the card with its history', async () => {
       renderPage()
       fireEvent.click(await screen.findByRole('tab', { name: 'Cards' }))
+      fireEvent.click(screen.getByRole('button', { name: 'All' }))
       const rows = () => screen.getAllByRole('row').slice(1)
       await waitFor(() => expect(rows()).toHaveLength(2))
       expect(within(rows()[0]).getByText('67%')).toBeInTheDocument() // weakest first
@@ -147,15 +150,31 @@ describe('Stats page', () => {
       expect(await screen.findByRole('dialog', { name: 'Edit word' })).toBeInTheDocument()
     })
 
-    it('the range leaves out older drills', async () => {
+    it('ranges from the last hour to all time; it opens on Today', async () => {
       await drill(Date.now() - 40 * 86_400_000, [[hello, 'skip']])
       renderPage()
       fireEvent.click(await screen.findByRole('tab', { name: 'Cards' }))
-      await waitFor(() => expect(screen.getAllByRole('row')[1]).toHaveTextContent('3'))
-      fireEvent.click(screen.getByRole('button', { name: 'All' }))
-      await waitFor(() =>
-        expect(within(screen.getAllByRole('row')[2]).getByText('4')).toBeInTheDocument(),
-      )
+      expect(screen.getByRole('button', { name: 'Today' })).toHaveAttribute('aria-pressed', 'true')
+      // How many times 你好 was shown.
+      const shown = () =>
+        screen.getByRole('button', { name: '你好 details' }).closest('tr')!.cells[1].textContent
+      for (const [range, n] of [
+        ['1 h', '1'],
+        ['3 h', '2'],
+        ['3 days', '3'],
+        ['All', '4'],
+      ]) {
+        fireEvent.click(screen.getByRole('button', { name: range }))
+        await waitFor(() => expect(shown()).toBe(n))
+      }
+    })
+
+    it('short ranges chart study time in minutes', async () => {
+      renderPage()
+      fireEvent.click(await screen.findByRole('button', { name: '1 h' }))
+      expect(await screen.findByRole('img', { name: /Study time per 5 min/ })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '7 days' }))
+      expect(screen.getByRole('img', { name: /Study time per day/ })).toBeInTheDocument()
     })
 
     it('Sessions: newest first; open one for its summary; delete after confirming', async () => {

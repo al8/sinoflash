@@ -14,16 +14,18 @@ beforeEach(async () => {
 const word = (w: string) => addCard({ simplified: w, traditional: w, pinyin: '', meaning: '' })
 
 describe('stats data', () => {
-  it('adds study time per day and bucket', async () => {
+  it('adds study time per 5-minute slot and bucket', async () => {
     const at = new Date('2026-03-09T10:00').getTime()
     await addStudyTime('learn', 1000, at)
-    await addStudyTime('learn', 500, at)
+    await addStudyTime('learn', 500, at + 4 * 60_000) // same slot
+    await addStudyTime('learn', 700, at + 5 * 60_000) // the next one
     await addStudyTime('passive', 2000, at)
     await addStudyTime('drill', 0, at) // nothing to add
     const rows = await db.study.orderBy('id').toArray()
-    expect(rows.map((r) => [r.id, r.ms])).toEqual([
-      ['2026-03-09|learn', 1500],
-      ['2026-03-09|passive', 2000],
+    expect(rows.map((r) => [r.start - at, r.day, r.bucket, r.ms])).toEqual([
+      [0, '2026-03-09', 'learn', 1500],
+      [0, '2026-03-09', 'passive', 2000],
+      [300_000, '2026-03-09', 'learn', 700],
     ])
   })
 
