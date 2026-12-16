@@ -2,8 +2,16 @@ import type { ReactNode } from 'react'
 import MicMeter from './MicMeter.tsx'
 import type { MicState } from './useMic.ts'
 
-/** Turn-on button, then the input picker and the live level meter. */
-export default function MicPicker({ mic, children }: { mic: MicState; children?: ReactNode }) {
+/** Turn-on button, then the input picker and (with `meter`, the default) the live level meter. */
+export default function MicPicker({
+  mic,
+  meter = true,
+  children,
+}: {
+  mic: MicState
+  meter?: boolean
+  children?: ReactNode
+}) {
   if (mic.error)
     return (
       <p className="err">
@@ -17,11 +25,14 @@ export default function MicPicker({ mic, children }: { mic: MicState; children?:
     return (
       <div className="row">
         <button onClick={mic.enable}>Turn on the microphone</button>
-        <span className="muted small">Lists your inputs and shows the level.</span>
+        <span className="muted small">
+          {meter ? 'Lists your inputs and shows the level.' : 'Lists your inputs by name.'}
+        </span>
       </div>
     )
   const track = mic.stream?.getAudioTracks()[0]
   const chosen = mic.devices.find((d) => d.deviceId === mic.deviceId)
+  const defaultName = (track && !mic.deviceId ? track.label : '') || mic.defaultLabel
   return (
     <>
       <div className="row">
@@ -31,7 +42,7 @@ export default function MicPicker({ mic, children }: { mic: MicState; children?:
           value={chosen ? mic.deviceId : ''}
           onChange={(e) => mic.setDeviceId(e.target.value)}
         >
-          <option value="">Default{track && !mic.deviceId ? ` (${track.label})` : ''}</option>
+          <option value="">Default{defaultName ? ` (${defaultName})` : ''}</option>
           {mic.devices.map((d) => (
             <option key={d.deviceId} value={d.deviceId}>
               {d.label || 'Microphone'}
@@ -40,7 +51,7 @@ export default function MicPicker({ mic, children }: { mic: MicState; children?:
         </select>
         {children}
       </div>
-      <MicMeter stream={mic.stream} />
+      {meter && <MicMeter stream={mic.stream} />}
       {mic.deviceId && !chosen && mic.devices.length > 0 && (
         <p className="warn-text small">The saved microphone isn't connected; using another.</p>
       )}

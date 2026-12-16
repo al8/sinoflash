@@ -5,6 +5,8 @@ import { getSettings, updateSettings } from '../db/settings.ts'
 export interface MicState {
   /** Audio inputs; labels are empty until mic permission is granted. */
   devices: MediaDeviceInfo[]
+  /** The browser's default input, e.g. "MacBook Air Microphone (Built-in)" ('' if unknown). */
+  defaultLabel: string
   /** '' = the browser's default microphone. Saved in settings, shared by every page. */
   deviceId: string
   setDeviceId: (id: string) => void
@@ -13,7 +15,8 @@ export interface MicState {
   /** Live stream from the chosen mic, or null until enabled. */
   stream: MediaStream | null
   error: string | null
-  /** True once the mic has been turned on (stream may briefly be null while switching). */
+  /** True once the mic is allowed and turned on (the stream may still be closed: see `open`,
+   * or briefly null while switching). */
   enabled: boolean
   /** Settled: the stream is open, failed, or the mic won't turn on by itself (no permission
    * yet). Wait for this before listening, so recognition uses the chosen input. */
@@ -25,9 +28,14 @@ export interface MicState {
  * Opens the chosen microphone and keeps it open, so it can feed a level meter
  * and be handed to SpeechRecognition.start(track). If the saved mic is unplugged,
  * the browser falls back to another one.
+ *
+ * With `open: false` the stream stays closed (no mic in use): it only lists the inputs,
+ * e.g. for a picker. Turning it on then just asks for permission. Switch `open` to true
+ * to open the stream, e.g. only while listening.
  */
-export function useMic(): MicState {
+export function useMic({ open = true }: { open?: boolean } = {}): MicState {
   const [devices, setDevices] = useState<MediaDeviceInfo[]>([])
+  const [defaultLabel, setDefaultLabel] = useState('')
   // Undefined until settings load, so the mic isn't opened twice (default, then saved).
   const deviceId = useLiveQuery(async () => (await getSettings()).micDeviceId)
   const setDeviceId = (id: string) => void updateSettings({ micDeviceId: id })
@@ -39,8 +47,13 @@ export function useMic(): MicState {
   const [checked, setChecked] = useState(() => !navigator.mediaDevices || !navigator.permissions)
 
   const refreshDevices = useCallback(async () => {
-    const all = await navigator.mediaDevices.enumerateDevices()
-    setDevices(all.filter((d) => d.kind === 'audioinput' && d.deviceId !== 'default'))
+    const all = (await navigator.mediaDevices.enumerateDevices()).filter(
+      (d) => d.kind === 'audioinput',
+    )
+    setDevices(all.filter((d) => d.deviceId !== 'default'))
+    // Chrome lists the default as "Default - <name>"; Safari doesn't list it.
+    const def = all.find((d) => d.deviceId === 'default')?.label ?? ''
+    setDefaultLabel(def.replace(/^Default\s*-\s*/, ''))
   }, [])
 
   // Turn on automatically if the mic was already allowed for this site.
@@ -48,7 +61,11 @@ export function useMic(): MicState {
     if (!navigator.mediaDevices) return
     navigator.permissions
       ?.query({ name: 'microphone' as PermissionName })
-      .then((p) => p.state === 'granted' && setEnabled(true))
+      .then((p) => {
+        if (p.state !== 'granted') return
+        setEnabled(true)
+        void refreshDevices() // labels are there once allowed, even with no stream open
+      })
       .catch(() => {})
       .finally(() => setChecked(true))
     navigator.mediaDevices.addEventListener('devicechange', refreshDevices)
@@ -57,7 +74,7 @@ export function useMic(): MicState {
 
   // (Re)open the stream whenever the device or echo setting changes.
   useEffect(() => {
-    if (!enabled || deviceId === undefined) return
+    if (!enabled || !open || deviceId === undefined) return
     let cancelled = false
     let opened: MediaStream | null = null
     navigator.mediaDevices
@@ -81,10 +98,23 @@ export function useMic(): MicState {
       opened?.getTracks().forEach((t) => t.stop())
       setStream(null)
     }
-  }, [enabled, deviceId, echoCancellation, refreshDevices])
+  }, [enabled, open, deviceId, echoCancellation, refreshDevices])
+
+  // Turned on while closed: ask for permission (to list the inputs by name), then let go.
+  const allow = () =>
+    navigator.mediaDevices
+      .getUserMedia({ audio: true })
+      .then(async (s) => {
+        s.getTracks().forEach((t) => t.stop())
+        setError(null)
+        setEnabled(true)
+        await refreshDevices()
+      })
+      .catch((e: unknown) => setError(e instanceof Error ? e.message : String(e)))
 
   return {
     devices,
+    defaultLabel,
     deviceId: deviceId ?? '',
     setDeviceId,
     echoCancellation,
@@ -93,6 +123,6 @@ export function useMic(): MicState {
     error,
     enabled,
     ready: error !== null || stream !== null || (checked && !enabled),
-    enable: () => setEnabled(true),
+    enable: () => (open ? setEnabled(true) : void allow()),
   }
 }

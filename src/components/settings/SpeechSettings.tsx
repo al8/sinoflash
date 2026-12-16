@@ -25,11 +25,11 @@ const MODEL_TEXT: Record<ModelStatus, string> = {
 
 const set = (patch: Partial<Settings>) => void updateSettings(patch)
 
-/** Settings → Speech: variant, recognition, microphone and mic check, tones, read-aloud voice. */
+/** Settings → Speech: variant, recognition, microphone and recognition check, tones, read-aloud voice. */
 export default function SpeechSettings() {
   const s = useSettings()
   const model = useOnDeviceModel(s.variant)
-  const mic = useMic()
+  const mic = useMic({ open: false }) // lists the inputs; the check below opens the mic
   const allVoices = useVoices()
   const voices = voicesFor(allVoices, s.variant)
   const best = voices[0]
@@ -149,16 +149,13 @@ export default function SpeechSettings() {
       <div className="setting">
         <span className="setting-name">Microphone</span>
         <div>
-          <MicPicker mic={mic} />
+          <MicPicker mic={mic} meter={false} />
         </div>
       </div>
 
       <div className="setting">
-        <span className="setting-name">Mic check</span>
-        <div>
-          <PronunciationTester settings={s} />
-        </div>
-        <p className="hint">Say Chinese to check if the mic is hearing and understanding you.</p>
+        <span className="setting-name">Recognition check</span>
+        <PronunciationTester settings={s} inline />
       </div>
 
       <div className="setting">

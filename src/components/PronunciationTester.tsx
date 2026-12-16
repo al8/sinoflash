@@ -3,6 +3,7 @@ import type { Card, Settings } from '../db/types.ts'
 import { heardPinyin, matchAnswer, type MatchResult } from '../lib/match.ts'
 import { type VoiceCommand, voiceCommand } from '../lib/voiceCommands.ts'
 import MicChip from '../speech/MicChip.tsx'
+import MicMeter from '../speech/MicMeter.tsx'
 import { type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
 import { useMic } from '../speech/useMic.ts'
 
@@ -27,6 +28,9 @@ const STALL_MS = 5000
  * `hideControls` only the result line shows (with a small listening dot); the button and
  * mic chip come back when something's wrong (stopped, a mic or recognition error, or the
  * mic not capturing within 5 s).
+ *
+ * `inline` is the compact Settings check: a small button with the result beside it, the
+ * mic opened only while listening (with a level bar then), and no mic chip.
  */
 export default function PronunciationTester({
   card,
@@ -38,6 +42,7 @@ export default function PronunciationTester({
   onCommand,
   onCapture,
   onSpeechStart,
+  inline = false,
 }: {
   /** The card to grade against; without one, just show what was heard (mic check). */
   card?: Card
@@ -56,9 +61,11 @@ export default function PronunciationTester({
   onCapture?: () => void
   /** The recognizer heard speech begin (each listen). */
   onSpeechStart?: () => void
+  /** Compact: result beside the button; the mic is open (with a level bar) only while listening. */
+  inline?: boolean
 }) {
-  const mic = useMic()
   const [active, setActive] = useState(autoStart)
+  const mic = useMic({ open: !inline || active })
   const [interim, setInterim] = useState('')
   const [outcome, setOutcome] = useState<Outcome>(null)
   const rec = useRef<Listening | null>(null)
@@ -208,8 +215,30 @@ export default function PronunciationTester({
     return <p className="muted small">Speech recognition isn't available in this browser.</p>
 
   const showControls = !hideControls || !active || !!mic.error || stalled
+  const result = (
+    <p className="tester-result" aria-live="polite">
+      {!showControls && !disabled && (
+        <span className="rec-dot live small-dot" role="img" aria-label="Listening" />
+      )}
+      {active && disabled && <span className="muted small">Paused while audio plays. </span>}
+      {interim ? (
+        <span className="interim">{interim}</span>
+      ) : (
+        <>
+          {outcome?.kind === 'graded' && <Graded result={outcome.result} />}
+          {outcome?.kind === 'heard' && (
+            <span>
+              Heard <span lang="zh">{outcome.text || '…'}</span>{' '}
+              <span className="muted">{outcome.pinyin}</span>
+            </span>
+          )}
+        </>
+      )}
+      {!active && outcome?.kind === 'nothing' && <span className="muted">{outcome.message}</span>}
+    </p>
+  )
   return (
-    <div className="tester">
+    <div className={`tester ${inline ? 'inline' : ''}`}>
       {showControls && (
         <div className="tester-controls">
           <button
@@ -229,34 +258,17 @@ export default function PronunciationTester({
               '🎤 Test the 中文 recognition'
             )}
           </button>
-          <MicChip mic={mic} />
+          {inline ? result : <MicChip mic={mic} />}
         </div>
       )}
+      {inline && active && <MicMeter stream={mic.stream} />}
+      {inline && mic.error && <p className="small err">Microphone error: {mic.error}</p>}
       {stalled && active && (
         <p className="small err">
           The mic hasn't started. Check the input, or tap to stop and start again.
         </p>
       )}
-      <p className="tester-result" aria-live="polite">
-        {!showControls && !disabled && (
-          <span className="rec-dot live small-dot" role="img" aria-label="Listening" />
-        )}
-        {active && disabled && <span className="muted small">Paused while audio plays. </span>}
-        {interim ? (
-          <span className="interim">{interim}</span>
-        ) : (
-          <>
-            {outcome?.kind === 'graded' && <Graded result={outcome.result} />}
-            {outcome?.kind === 'heard' && (
-              <span>
-                Heard <span lang="zh">{outcome.text || '…'}</span>{' '}
-                <span className="muted">{outcome.pinyin}</span>
-              </span>
-            )}
-          </>
-        )}
-        {!active && outcome?.kind === 'nothing' && <span className="muted">{outcome.message}</span>}
-      </p>
+      {!inline && result}
     </div>
   )
 }
