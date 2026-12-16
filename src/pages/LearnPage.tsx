@@ -14,6 +14,7 @@ import { autoPlay } from '../lib/autoPlay.ts'
 import { pinyinFor } from '../lib/display.ts'
 import type { MatchResult } from '../lib/match.ts'
 import { newSeed, shuffled } from '../lib/shuffle.ts'
+import type { VoiceCommand } from '../lib/voiceCommands.ts'
 import { speak, stopSpeaking } from '../speech/tts.ts'
 import { pickVoice, useVoices } from '../speech/voices.ts'
 
@@ -123,9 +124,14 @@ export default function LearnPage() {
   }
 
   // Voice commands arrive from the tester's recognizer callbacks: use the latest state.
-  const goRef = useRef((step: number) => go(at + step))
+  const onCommand = (c: VoiceCommand) => {
+    if (c === 'dont-know')
+      void play(true) // reveals the answer and says it slowly, once
+    else go(at + (c === 'next' ? 1 : -1))
+  }
+  const commandRef = useRef(onCommand)
   useEffect(() => {
-    goRef.current = (step: number) => go(at + step)
+    commandRef.current = onCommand
   })
 
   async function play(slow = false) {
@@ -267,7 +273,7 @@ export default function LearnPage() {
                 setTried(r)
                 if (r?.correct) setRevealed(true)
               }}
-              onCommand={(c) => goRef.current(c === 'next' ? 1 : -1)}
+              onCommand={(c) => commandRef.current(c)}
             />
           )}
           {auto === 'ended' && (

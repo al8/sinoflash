@@ -78,7 +78,7 @@ Mark each checkpoint `[x]` when it is done.
   - **Auto-play** (`src/lib/autoPlay.ts`): Chinese → pause → reveal + English meaning → pause → Chinese → pause → next card. ▶/⏸ or Space; previous/next jump while playing and continue from there. 🔁 **Loop** toggle next to Auto-play: starts over at the end (reshuffles each round when shuffle is on); off, it stops at the end. Wake Lock while playing; tester and mic off. `speak()` now resolves when speech ends (with a watchdog for Chrome's missing `end`).
   - Settings → Learn: pause between cards (0.5–5 s, default 1 s; within a card 60% after the Chinese, 30% after the meaning), English voice (best available or a choice) with Test.
   - Keys: Space auto-play, Enter show/hide, ←/→.
-  - After review: listening starts with each card; a correct answer, Play or Slow reveal the card; "next" / "previous" (or 下一個 / 上一個) navigate by voice (`src/lib/voiceCommands.ts`); prev/next wrap round; card actions centred.
+  - After review: listening starts with each card; a correct answer, Play or Slow reveal the card; "next" / "previous" (or 下一個 / 上一個) navigate by voice (`src/lib/voiceCommands.ts`), and 不知道 reveals the card and plays it slowly once; prev/next wrap round; card actions centred.
   - `TagFilter` shared with the Library.
 
 - [ ] **CP6: Drill**

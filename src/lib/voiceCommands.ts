@@ -1,15 +1,17 @@
-// Spoken navigation in Learn mode. The recognizer runs in Mandarin, so English words may
+// Spoken commands in Learn mode. The recognizer runs in Mandarin, so English words may
 // come back in Latin letters ("Next") or not at all; the Mandarin forms are a fallback.
+// 不知道 ("I don't know") asks for the answer.
 import { toSimplified } from './chinese.ts'
 
-export type VoiceCommand = 'next' | 'previous'
+export type VoiceCommand = 'next' | 'previous' | 'dont-know'
 
 const COMMANDS: Record<VoiceCommand, string[]> = {
   next: ['next', 'nextcard', 'nextone', '下一个', '下一张', '下个', '下一'],
   previous: ['previous', 'previouscard', 'back', 'goback', '上一个', '上一张', '上个', '上一'],
+  'dont-know': ['不知道', '我不知道'],
 }
 
-/** "Next." / "下一個" → 'next'; anything else → null. Checks every alternative. */
+/** "Next." / "下一個" → 'next', "不知道" → 'dont-know'; else null. Checks every alternative. */
 export function voiceCommand(alternatives: readonly string[]): VoiceCommand | null {
   for (const alt of alternatives) {
     const said = toSimplified(alt)
