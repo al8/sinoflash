@@ -147,7 +147,7 @@ function RestoreSetting() {
       </div>
 
       {state.step === 'chosen' && (
-        <div className="restore-box">
+        <div className="restore-box setting-extra">
           <p>
             <strong>{state.file}</strong>
             <br />
@@ -208,14 +208,14 @@ function RestoreSetting() {
         </div>
       )}
       {state.step === 'done' && (
-        <p className="ok small" role="status">
+        <p className="ok small setting-extra" role="status">
           {state.mode === 'replace'
             ? `Restored ${plural(state.summary.cardsAdded, 'word')} and ${plural(state.summary.sessionsAdded, 'drill')}.`
             : mergeMessage(state.summary)}
         </p>
       )}
       {state.step === 'error' && (
-        <p className="err small" role="alert">
+        <p className="err small setting-extra" role="alert">
           {state.message}
         </p>
       )}
