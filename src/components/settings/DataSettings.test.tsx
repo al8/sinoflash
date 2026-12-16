@@ -56,7 +56,7 @@ describe('Settings → Data', () => {
     await chooseFile(backup)
     fireEvent.click(await screen.findByRole('button', { name: 'Replace everything…' }))
     expect(
-      screen.getByText(/This deletes everything here \(2 words, 0 drills\)/),
+      await screen.findByText(/This deletes everything here \(2 words, 0 drills\)/),
     ).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Back' }))
     fireEvent.click(screen.getByRole('button', { name: 'Replace everything…' }))
