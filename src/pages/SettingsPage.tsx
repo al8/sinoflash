@@ -7,7 +7,7 @@ const COMING: [string, string, string][] = [['Data', 'Backup export/import, stor
 
 export default function SettingsPage() {
   return (
-    <section>
+    <section className="settings-page">
       <h1>Settings</h1>
 
       <h2>Speech</h2>

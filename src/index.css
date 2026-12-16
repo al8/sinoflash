@@ -711,6 +711,19 @@ textarea {
 .settings-group {
   border-top: 1px solid var(--line);
 }
+/* Settings sections (Speech, Display, …): clearly above the subgroup headings. */
+.settings-page h2 {
+  margin: 44px 0 12px;
+  padding-bottom: 6px;
+  font-size: 1.45rem;
+  border-bottom: 2px solid var(--fg);
+}
+.settings-page h1 + h2 {
+  margin-top: 20px;
+}
+.settings-page .settings-group {
+  border-top: 0; /* the heading's rule already starts the section */
+}
 /* Subgroups inside a settings section (e.g. Speech → Language / Recognition / Read-aloud). */
 .settings-group:has(> .settings-subgroup) {
   border-top: 0;
