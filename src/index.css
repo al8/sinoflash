@@ -747,6 +747,9 @@ textarea {
   letter-spacing: 0;
   text-transform: none;
 }
+.settings-subgroup .setting > select {
+  justify-self: start; /* as wide as its options, like the other pickers here */
+}
 .settings-subgroup .setting:last-child {
   border-bottom: 0;
 }

@@ -167,7 +167,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 A fifth page in the navigation (Drill · Learn · Library · Stats · Settings). Settings are saved locally and apply everywhere.
 
 - **Speech**, in three subgroups:
-  - **Language** (for recognition and read-aloud): Mandarin variant, Taiwan (zh-TW, default) / Mainland (zh-CN).
+  - **Language** (the Mandarin you're learning): Mandarin variant, Taiwan (zh-TW, default) / Mainland (zh-CN). Characters: Simplified / Traditional / Both (default Both).
   - **Recognition** (how it hears you):
     - **Microphone**: input picker. It lists the inputs by name without opening the mic. The choice is saved and used everywhere; if that mic is unplugged, another one is used.
     - **Recognition check**: a small 🎤 Test the 中文 recognition button with what was heard beside it, ungraded. The mic opens only while it's listening, and the level bar shows then. (Drill setup keeps its larger mic check with the mic chip.)
@@ -175,7 +175,7 @@ A fifth page in the navigation (Drill · Learn · Library · Stats · Settings).
     - Tones: lenient (default) / strict.
   - **Read-aloud** (how it speaks to you): voice (best available, or a chosen voice for the variant) and speed, with a test button.
 - **Learn**: passive-learning pause between cards (default 1 s; within a card 60% / 30% of it); English voice for meanings.
-- **Display**: script set to Simplified / Traditional / Both (default Both).
+- **Display**:
   - **Colours: System / Light / Dark** (Settings → Display, default System). System follows the browser/device setting and switches live. The ◐ / ☀ / ☾ button at the right of the top bar cycles System → Light → Dark. The choice covers native controls, the title bar colour, and readable contrast in both modes, and applies before the first paint (a copy is kept in localStorage), so there is no flash on load.
 - **Drill**: `correct-fast` threshold (default 3 s). Session order and length are chosen on the drill's setup card, which remembers them.
 - **Data**:

@@ -25,7 +25,7 @@ const MODEL_TEXT: Record<ModelStatus, string> = {
 
 const set = (patch: Partial<Settings>) => void updateSettings(patch)
 
-/** Settings → Speech: variant, recognition, microphone and recognition check, tones, read-aloud voice. */
+/** Settings → Speech: variant and characters, recognition, microphone and recognition check, tones, read-aloud voice. */
 export default function SpeechSettings() {
   const s = useSettings()
   const model = useOnDeviceModel(s.variant)
@@ -43,7 +43,7 @@ export default function SpeechSettings() {
     <div className="settings-group">
       <div className="settings-subgroup">
         <h3>
-          Language <span className="muted">· for recognition and read-aloud</span>
+          Language <span className="muted">· the Mandarin you're learning</span>
         </h3>
         <div className="setting">
           <span className="setting-name" id="variant-label">
@@ -68,6 +68,24 @@ export default function SpeechSettings() {
             ))}
           </div>
           <p className="hint">Recognition language, read-aloud voice, and which pinyin is shown.</p>
+        </div>
+
+        <div className="setting">
+          <label className="setting-name" htmlFor="script">
+            Characters
+          </label>
+          <select
+            id="script"
+            value={s.script}
+            onChange={(e) => set({ script: e.target.value as Settings['script'] })}
+          >
+            <option value="both">Both (简 / 繁)</option>
+            <option value="simplified">Simplified</option>
+            <option value="traditional">Traditional</option>
+          </select>
+          <p className="hint">
+            Which forms the cards show. Both shows each form once when they're the same.
+          </p>
         </div>
       </div>
 

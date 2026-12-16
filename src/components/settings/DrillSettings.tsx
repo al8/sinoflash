@@ -1,29 +1,12 @@
 import { updateSettings } from '../../db/settings.ts'
-import type { Settings } from '../../db/types.ts'
 import { useSettings } from '../../hooks/useSettings.ts'
 import { THEMES, THEME_LABEL } from '../../lib/theme.ts'
 
-/** Settings → Display: which script(s) the cards show. */
+/** Settings → Display: the colour theme. */
 export function DisplaySettings() {
   const s = useSettings()
   return (
     <div className="settings-group">
-      <div className="setting">
-        <label className="setting-name" htmlFor="script">
-          Characters
-        </label>
-        <select
-          id="script"
-          value={s.script}
-          onChange={(e) => void updateSettings({ script: e.target.value as Settings['script'] })}
-        >
-          <option value="both">Both (简 / 繁)</option>
-          <option value="simplified">Simplified</option>
-          <option value="traditional">Traditional</option>
-        </select>
-        <p className="hint">Both shows each form once when they're the same.</p>
-      </div>
-
       <div className="setting">
         <span className="setting-name" id="theme-label">
           Colours
