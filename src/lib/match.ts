@@ -109,17 +109,28 @@ function acceptedReadings(card: MatchCard, opts: MatchOptions): string[] {
   return opts.tones === 'lenient' && other ? [own, other] : [own]
 }
 
-/** Does one recognized transcript match the card? */
+/**
+ * Does one recognized transcript match the card? Wrong words *before* the answer are
+ * forgiven (a false start like 嗯…你好 or 我們明…我們明天見): the answer may end it.
+ * Anything after the answer still makes it wrong.
+ */
 export function matchesCard(heard: string, card: MatchCard, opts: MatchOptions): boolean {
   const han = comparableHan(heard)
   if (!han) return false
-  if (han === comparableHan(card.simplified) || han === comparableHan(card.traditional)) return true
+  const simp = comparableHan(card.simplified)
+  const trad = comparableHan(card.traditional)
+  if ((simp && han.endsWith(simp)) || (trad && han.endsWith(trad))) return true
   const tones = opts.tones === 'strict'
   const options = readingOptions(han, tones)
-  return acceptedReadings(card, opts).some((r) => {
-    const target = normalize(r, tones)
-    return target.length > 0 && spells(options, target)
-  })
+  const targets = acceptedReadings(card, opts)
+    .map((r) => normalize(r, tones))
+    .filter(Boolean)
+  // Try the whole transcript, then without its first character, and so on.
+  for (let start = 0; start < options.length; start++) {
+    const tail = options.slice(start)
+    if (targets.some((t) => spells(tail, t))) return true
+  }
+  return false
 }
 
 /**

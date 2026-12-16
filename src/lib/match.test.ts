@@ -44,6 +44,15 @@ describe('matchesCard', () => {
     expect(matchesCard('樂色', LAJI, lenientTW)).toBe(true) // Taiwan reading lè sè
   })
 
+  it('forgives wrong words before the answer, but not after it', () => {
+    expect(matchesCard('嗯你好', NIHAO, lenientTW)).toBe(true)
+    expect(matchesCard('我们明我們明天見', WOMEN, lenientTW)).toBe(true)
+    expect(matchesCard('那个泥好', NIHAO, lenientTW)).toBe(true) // by sound
+    expect(matchesCard('请行', XING, strictTW)).toBe(true)
+    expect(matchesCard('你好吗', NIHAO, lenientTW)).toBe(false) // extra after
+    expect(matchesCard('你好你', NIHAO, lenientTW)).toBe(false)
+  })
+
   it('lenient: every syllable must match', () => {
     expect(matchesCard('请不行', card('行不行', '行不行', 'xíng bù xíng'), lenientTW)).toBe(false)
     expect(matchesCard('你', NIHAO, lenientTW)).toBe(false)

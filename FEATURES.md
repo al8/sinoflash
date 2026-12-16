@@ -119,6 +119,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
     Loopback with the Mac's own voice (cloud): 行 → 醒 (wrong tone), 是 → 戲. So single syllables are unreliable without boosting.
 - **Matching** (`src/lib/match.ts`): recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin** instead:
   - The same characters as the card, in either script, are always correct (so 垃圾 passes even though Taiwan reads it lè sè).
+  - **Wrong words before the answer are forgiven**: a false start like 嗯…你好 or 我們明…我們明天見 counts as correct, as long as the answer comes last. Anything said after the answer still makes it wrong (你好嗎 is not 你好).
   - Otherwise the heard characters' possible readings (from `pinyin-pro`, after Simplified/Traditional normalization with `opencc-js`) must spell the card's pinyin. A character with several readings (行 xíng / háng) may use any of them. Digits count as Chinese numbers (3 → 三).
   - The best guess and its pinyin are shown when the answer is wrong.
   - **Per-character feedback** on a wrong answer (right characters shown green and bold; wrong ones unchanged): heard and card characters are lined up (so one missing or extra character doesn't shift the rest), and each card character is ✓ if it's the same character or one of its readings is the card's syllable there. Among the recognizer's guesses, the one with the most characters right is shown. Any ✓ makes the try _partly right_.
