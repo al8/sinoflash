@@ -507,7 +507,8 @@ textarea {
 /* 🔊 next to the hanzi: shown on row hover or keyboard focus; always shown on touch screens. */
 .card-row .speak,
 .summary-list .speak,
-.stats-table .speak {
+.stats-table .speak,
+.weakest .speak {
   border: none;
   padding: 2px 6px;
   font-size: 1rem;
@@ -520,7 +521,9 @@ textarea {
 .summary-list li:hover .speak,
 .summary-list li:has(:focus-visible) .speak,
 .stats-table tr:hover .speak,
-.stats-table tr:has(:focus-visible) .speak {
+.stats-table tr:has(:focus-visible) .speak,
+.weakest li:hover .speak,
+.weakest li:has(:focus-visible) .speak {
   opacity: 0.75;
 }
 .card-row .speak:hover,
@@ -528,14 +531,17 @@ textarea {
 .summary-list .speak:hover,
 .summary-list .speak:focus-visible,
 .stats-table .speak:hover,
-.stats-table .speak:focus-visible {
+.stats-table .speak:focus-visible,
+.weakest .speak:hover,
+.weakest .speak:focus-visible {
   opacity: 1;
   background: var(--subtle);
 }
 @media (hover: none) {
   .card-row .speak,
   .summary-list .speak,
-  .stats-table .speak {
+  .stats-table .speak,
+  .weakest .speak {
     opacity: 0.75;
   }
 }
@@ -1554,6 +1560,14 @@ kbd {
 }
 .sessions .link-row {
   flex-wrap: wrap;
+}
+.weakest .link-row {
+  align-items: center;
+  cursor: pointer;
+}
+.weakest .link-button {
+  color: var(--fg);
+  text-decoration: none;
 }
 
 .stats-table-wrap {

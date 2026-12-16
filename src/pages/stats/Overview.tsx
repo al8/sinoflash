@@ -22,6 +22,7 @@ import {
   timedProgress,
   weakestFirst,
 } from '../../lib/stats.ts'
+import { useSpeakCard } from '../../speech/useSpeakCard.ts'
 import { pct, share, shortDay, timeOfDay, when } from './format.ts'
 
 const MINUTE = 60_000
@@ -68,6 +69,7 @@ export default function Overview({
         : durations.at(-1)
   const timed = seconds ? timedProgress(results, sessions, seconds) : []
 
+  const speakCard = useSpeakCard()
   const stats = statsByCard(results)
   const weakest = weakestFirst(
     [...stats.keys()].map((id) => cardsById.get(id)).filter((c): c is Card => !!c),
@@ -173,14 +175,35 @@ export default function Overview({
             {weakest.map((c) => {
               const s = stats.get(c.id)!
               return (
-                <li key={c.id}>
-                  <button className="link-row" onClick={() => onOpenCard(c.id)}>
-                    <CardHanzi card={c} script={settings.script} className="hanzi" />
-                    <span className="muted small">{c.meaning}</span>
-                    <span className="small">
-                      {pct(s.correctPct)} of {s.total}
-                    </span>
-                  </button>
+                // The row opens the card; the hanzi is its keyboard-reachable button, 🔊 only plays.
+                <li key={c.id} className="link-row" onClick={() => onOpenCard(c.id)}>
+                  <span className="hanzi-cell">
+                    <button
+                      className="link-button"
+                      aria-label={`${c.simplified} details`}
+                      onClick={(e) => {
+                        e.stopPropagation()
+                        onOpenCard(c.id)
+                      }}
+                    >
+                      <CardHanzi card={c} script={settings.script} className="hanzi" />
+                    </button>
+                    <button
+                      className="speak"
+                      aria-label={`Hear ${c.simplified}`}
+                      title="Hear it"
+                      onClick={(e) => {
+                        e.stopPropagation() // play only; don't open the card
+                        speakCard(c)
+                      }}
+                    >
+                      🔊
+                    </button>
+                  </span>
+                  <span className="muted small">{c.meaning}</span>
+                  <span className="small">
+                    {pct(s.correctPct)} of {s.total}
+                  </span>
                 </li>
               )
             })}

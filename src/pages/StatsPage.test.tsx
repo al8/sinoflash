@@ -48,6 +48,7 @@ async function drill(at: number, outcomes: [string, Outcome, number?][], timedSe
 }
 
 beforeEach(async () => {
+  vi.mocked(speak).mockClear()
   await db.delete()
   await db.open()
 })
@@ -119,6 +120,10 @@ describe('Stats page', () => {
       const weakest = screen.getByRole('heading', { name: 'Weakest cards' }).parentElement!
       expect(within(weakest).getByText('thanks')).toBeInTheDocument()
       expect(within(weakest).queryByText('hello')).not.toBeInTheDocument()
+      // 🔊 plays it without opening the card.
+      fireEvent.click(within(weakest).getByRole('button', { name: 'Hear 谢谢' }))
+      expect(vi.mocked(speak).mock.calls.map(([text]) => text)).toEqual(['謝謝']) // Taiwan reads the Traditional form
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
       const byTag = screen.getByRole('heading', { name: 'By tag' }).parentElement!
       expect(within(byTag).getByText('greet')).toBeInTheDocument()
       // Active time is drill + learn; passive is kept apart.
