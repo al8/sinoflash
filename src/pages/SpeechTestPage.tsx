@@ -107,7 +107,6 @@ export default function SpeechTestPage() {
   const [boostValue, setBoostValue] = useState(5)
   const [onDevice, setOnDevice] = useState(false)
   const [localAvail, setLocalAvail] = useState<string>('checking…')
-  const [availCheck, setAvailCheck] = useState(0)
 
   // Is on-device recognition available for this variant?
   useEffect(() => {
@@ -119,18 +118,56 @@ export default function SpeechTestPage() {
     return () => {
       live = false
     }
-  }, [variant, availCheck])
+  }, [variant])
+
+  const [installWatch, setInstallWatch] = useState<string | null>(null)
+  const installTimer = useRef<number | null>(null)
+  useEffect(
+    () => () => {
+      if (installTimer.current) clearInterval(installTimer.current)
+    },
+    [],
+  )
 
   async function installLocal() {
-    if (!RecognitionCtor?.install) return
-    setLocalAvail('downloading…')
+    const R = RecognitionCtor
+    if (!R?.install || !R.available) return
+    const lang = variant
+    let ok: boolean
     try {
-      const ok = await RecognitionCtor.install({ langs: [variant], processLocally: true })
-      addLog(`on-device model install for ${variant}: ${ok ? 'done' : 'failed'}`)
+      ok = await R.install({ langs: [lang], processLocally: true })
     } catch (e) {
       addLog(`on-device install error: ${String(e)}`)
+      return
     }
-    setAvailCheck((n) => n + 1)
+    addLog(`on-device install request for ${lang}: Chrome answered ${ok}`)
+    if (!ok) {
+      setInstallWatch(`Chrome refused the ${lang} download (install() returned false).`)
+      return
+    }
+    // install() resolves early; the download itself runs in the background.
+    // Poll availability so the real state is visible.
+    if (installTimer.current) clearInterval(installTimer.current)
+    const startedAt = Date.now()
+    const poll = async () => {
+      const a = await R.available!({ langs: [lang], processLocally: true })
+      const secs = Math.round((Date.now() - startedAt) / 1000)
+      setLocalAvail(a)
+      if (a === 'available') {
+        setInstallWatch(`${lang} model installed after ${secs}s.`)
+        addLog(`on-device ${lang} model available`)
+        clearInterval(installTimer.current!)
+      } else if (secs > 600) {
+        setInstallWatch(
+          `Still "${a}" after 10 minutes; gave up watching. Check chrome://components.`,
+        )
+        clearInterval(installTimer.current!)
+      } else {
+        setInstallWatch(`Requested ${lang} model: status "${a}" (${secs}s)…`)
+      }
+    }
+    installTimer.current = window.setInterval(poll, 3000)
+    void poll()
   }
 
   const addLog = (msg: string) =>
@@ -388,6 +425,7 @@ export default function SpeechTestPage() {
         {localAvail === 'downloadable' && (
           <button onClick={installLocal}>Download on-device {variant} model</button>
         )}
+        {installWatch && <span className="muted small">{installWatch}</span>}
         <label title="Bias the recognizer toward the selected target word (Chrome: on-device only)">
           <input
             type="checkbox"
