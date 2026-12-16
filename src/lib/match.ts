@@ -30,6 +30,9 @@ export interface MatchResult {
   matched: boolean[]
   /** Wrong, but at least one character was right. */
   partial: boolean
+  /** Correct only because wrong words before the answer were forgiven. In the drill this
+   * is plain `correct`, never `correct-fast`. */
+  falseStart: boolean
 }
 
 const DIGITS = '零一二三四五六七八九'
@@ -110,28 +113,41 @@ function acceptedReadings(card: MatchCard, opts: MatchOptions): string[] {
 }
 
 /**
- * Does one recognized transcript match the card? Wrong words *before* the answer are
- * forgiven (a false start like 嗯…你好 or 我們明…我們明天見): the answer may end it.
- * Anything after the answer still makes it wrong.
+ * How one recognized transcript matches the card: 'clean', 'false-start', or null (wrong).
+ * For cards of two or more characters, wrong words *before* the answer are forgiven
+ * (a false start like 嗯…你好 or 我們明…我們明天見): the answer may end it. Anything
+ * after it still makes it wrong. Single characters must be said alone (else 不行 would
+ * pass for 行).
  */
-export function matchesCard(heard: string, card: MatchCard, opts: MatchOptions): boolean {
+export function matchKind(
+  heard: string,
+  card: MatchCard,
+  opts: MatchOptions,
+): 'clean' | 'false-start' | null {
   const han = comparableHan(heard)
-  if (!han) return false
+  if (!han) return null
   const simp = comparableHan(card.simplified)
   const trad = comparableHan(card.traditional)
-  if ((simp && han.endsWith(simp)) || (trad && han.endsWith(trad))) return true
+  const forgiving = [...simp].length >= 2
+  if (han === simp || han === trad) return 'clean'
+  if (forgiving && ((simp && han.endsWith(simp)) || (trad && han.endsWith(trad))))
+    return 'false-start'
   const tones = opts.tones === 'strict'
   const options = readingOptions(han, tones)
   const targets = acceptedReadings(card, opts)
     .map((r) => normalize(r, tones))
     .filter(Boolean)
-  // Try the whole transcript, then without its first character, and so on.
-  for (let start = 0; start < options.length; start++) {
+  // Try the whole transcript, then (2+ characters) without its first character, and so on.
+  for (let start = 0; start < (forgiving ? options.length : 1); start++) {
     const tail = options.slice(start)
-    if (targets.some((t) => spells(tail, t))) return true
+    if (targets.some((t) => spells(tail, t))) return start === 0 ? 'clean' : 'false-start'
   }
-  return false
+  return null
 }
+
+/** Does one recognized transcript match the card (see matchKind)? */
+export const matchesCard = (heard: string, card: MatchCard, opts: MatchOptions): boolean =>
+  matchKind(heard, card, opts) !== null
 
 /**
  * The card's syllable for each of its characters. Split by the characters' known readings;
@@ -211,12 +227,23 @@ export function matchAnswer(
   card: MatchCard,
   opts: MatchOptions,
 ): MatchResult {
-  const index = alternatives.findIndex((a) => matchesCard(a, card, opts))
+  // Prefer a clean match among the alternatives over one that needed a false start forgiven.
+  const kinds = alternatives.map((a) => matchKind(a, card, opts))
+  const clean = kinds.indexOf('clean')
+  const index = clean >= 0 ? clean : kinds.indexOf('false-start')
   const size = [...comparableHan(card.simplified)].length
   if (index >= 0) {
     const heard = alternatives[index]
     const matched = new Array<boolean>(size).fill(true)
-    return { correct: true, index, heard, heardPinyin: heardPinyin(heard), matched, partial: false }
+    return {
+      correct: true,
+      index,
+      heard,
+      heardPinyin: heardPinyin(heard),
+      matched,
+      partial: false,
+      falseStart: kinds[index] === 'false-start',
+    }
   }
   // Wrong: report the alternative with the most characters right (the best guess on a tie).
   let heard = alternatives[0] ?? ''
@@ -234,5 +261,6 @@ export function matchAnswer(
     heardPinyin: heardPinyin(heard),
     matched,
     partial: count > 0,
+    falseStart: false,
   }
 }

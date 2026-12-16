@@ -20,13 +20,13 @@ Say each card. All that's scored is **how many were correct and how many skipped
 - **Mic picker** (in Settings): choose the input device; Chrome sends the chosen mic straight to recognition. Speaker output follows the system setting.
 - **Each card ends with exactly one result:**
 
-  | Result              | When                                                                                                                                                                                                  |
-  | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `correct-fast`      | Said correctly on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
-  | `correct`           | Said correctly eventually: after wrong tries, or more slowly                                                                                                                                          |
-  | `correct-manual`    | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try                                                                                            |
-  | `incorrect-partial` | You pressed **Skip** or **Say** after a try that got **some characters right** (but never the whole card). Counts as skipped                                                                          |
-  | `skip`              | You pressed **Skip** or **Say**, and no try got any character right                                                                                                                                   |
+  | Result              | When                                                                                                                                                                                                                                        |
+  | ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `correct-fast`      | Said correctly and cleanly (no forgiven false start) on the **first try**, with the correct result arriving within **3 seconds** of the card appearing (threshold adjustable in Settings; about 1 s of that is the recognizer's processing) |
+  | `correct`           | Said correctly eventually: after wrong tries, more slowly, or after a false start                                                                                                                                                           |
+  | `correct-manual`    | You pressed **I said it right** (the recognizer got it wrong). Available once you've made at least one try                                                                                                                                  |
+  | `incorrect-partial` | You pressed **Skip** or **Say** after a try that got **some characters right** (but never the whole card). Counts as skipped                                                                                                                |
+  | `skip`              | You pressed **Skip** or **Say**, and no try got any character right                                                                                                                                                                         |
 
 - **Moving on is immediate**: a correct result, **I said it right** or **Skip** goes straight to the next card, which appears with the mic already listening.
 - **Say** (the only assist; the card counts as `skip`, or `incorrect-partial` if an earlier try was partly right):
@@ -119,7 +119,7 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
     Loopback with the Mac's own voice (cloud): 行 → 醒 (wrong tone), 是 → 戲. So single syllables are unreliable without boosting.
 - **Matching** (`src/lib/match.ts`): recognizers return characters, which makes homophones ambiguous. So the app compares **pinyin** instead:
   - The same characters as the card, in either script, are always correct (so 垃圾 passes even though Taiwan reads it lè sè).
-  - **Wrong words before the answer are forgiven**: a false start like 嗯…你好 or 我們明…我們明天見 counts as correct, as long as the answer comes last. Anything said after the answer still makes it wrong (你好嗎 is not 你好).
+  - **Wrong words before the answer are forgiven** for cards of **two or more characters**: a false start like 嗯…你好 or 我們明…我們明天見 counts as correct, as long as the answer comes last. Anything said after the answer still makes it wrong (你好嗎 is not 你好). Single characters must be said alone (不行 doesn't pass for 行). In the drill a forgiven false start is plain `correct`, never `correct-fast`; among the recognizer's guesses, a clean match is preferred.
   - Otherwise the heard characters' possible readings (from `pinyin-pro`, after Simplified/Traditional normalization with `opencc-js`) must spell the card's pinyin. A character with several readings (行 xíng / háng) may use any of them. Digits count as Chinese numbers (3 → 三).
   - The best guess and its pinyin are shown when the answer is wrong.
   - **Per-character feedback** on a wrong answer (right characters shown green and bold; wrong ones unchanged): heard and card characters are lined up (so one missing or extra character doesn't shift the rest), and each card character is ✓ if it's the same character or one of its readings is the card's syllable there. Among the recognizer's guesses, the one with the most characters right is shown. Any ✓ makes the try _partly right_.

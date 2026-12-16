@@ -44,11 +44,12 @@ describe('matchesCard', () => {
     expect(matchesCard('樂色', LAJI, lenientTW)).toBe(true) // Taiwan reading lè sè
   })
 
-  it('forgives wrong words before the answer, but not after it', () => {
+  it('forgives wrong words before the answer (2+ characters), but not after it', () => {
     expect(matchesCard('嗯你好', NIHAO, lenientTW)).toBe(true)
     expect(matchesCard('我们明我們明天見', WOMEN, lenientTW)).toBe(true)
     expect(matchesCard('那个泥好', NIHAO, lenientTW)).toBe(true) // by sound
-    expect(matchesCard('请行', XING, strictTW)).toBe(true)
+    expect(matchesCard('请行', XING, strictTW)).toBe(false) // single characters: said alone
+    expect(matchesCard('不行', XING, lenientTW)).toBe(false)
     expect(matchesCard('你好吗', NIHAO, lenientTW)).toBe(false) // extra after
     expect(matchesCard('你好你', NIHAO, lenientTW)).toBe(false)
   })
@@ -112,6 +113,7 @@ describe('matchAnswer', () => {
       heardPinyin: 'xíng bù xíng',
       matched: [true, true, true],
       partial: false,
+      falseStart: false,
     })
   })
 
@@ -126,6 +128,18 @@ describe('matchAnswer', () => {
     })
   })
 
+  it('flags a false start, but prefers a clean alternative', () => {
+    expect(matchAnswer(['嗯你好'], NIHAO, lenientTW)).toMatchObject({
+      correct: true,
+      falseStart: true,
+    })
+    expect(matchAnswer(['嗯你好', '你好'], NIHAO, lenientTW)).toMatchObject({
+      correct: true,
+      index: 1,
+      falseStart: false,
+    })
+  })
+
   it('reports the best guess when nothing is right', () => {
     const r = matchAnswer(['是', '事'], XING, lenientTW)
     expect(r).toEqual({
@@ -135,6 +149,7 @@ describe('matchAnswer', () => {
       heardPinyin: 'shì',
       matched: [false],
       partial: false,
+      falseStart: false,
     })
     expect(matchAnswer([], XING, lenientTW)).toMatchObject({
       correct: false,
