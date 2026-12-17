@@ -253,5 +253,18 @@ describe('Learn page', () => {
       expect(screen.getByRole('button', { name: 'Next card' })).not.toHaveClass('advancing')
       expect(screen.queryByRole('img', { name: 'Listening' })).not.toBeInTheDocument()
     })
+
+    it('passive learning turns it off, and it stays off (disabled) until passive learning stops', async () => {
+      await turnOn()
+      const toggle = screen.getByRole('button', { name: /Say it and advance/ })
+      await waitFor(() => expect(FakeRecognition.last).not.toBeNull()) // listening
+      fireEvent.click(screen.getByRole('button', { name: 'Passive learning' }))
+      expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      expect(toggle).toBeDisabled()
+      expect(screen.queryByRole('img', { name: 'Listening' })).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Stop passive learning' }))
+      expect(toggle).toBeEnabled()
+      expect(toggle).toHaveAttribute('aria-pressed', 'false') // stays off
+    })
   })
 })

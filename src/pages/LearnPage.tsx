@@ -113,6 +113,9 @@ export default function LearnPage() {
     const ctrl = new AbortController()
     run.current = ctrl
     setAuto('playing')
+    // Passive learning and Say it and advance don't mix: it turns listening off.
+    setSayIt(false)
+    setAdvancing(null)
     void autoPlay({
       start: from,
       count: () => deckRef.current.length,
@@ -427,7 +430,12 @@ export default function LearnPage() {
             <button
               className={`toggle say-advance ${sayIt ? 'on' : ''}`}
               aria-pressed={sayIt}
-              title="Listen on each card; after a correct answer, go to the next in 3 seconds (any button or key cancels)"
+              disabled={playing}
+              title={
+                playing
+                  ? 'Not during passive learning'
+                  : 'Listen on each card; after a correct answer, go to the next in 3 seconds (any button or key cancels)'
+              }
               onClick={() => {
                 setSayIt(!sayIt)
                 setAdvancing(null)
