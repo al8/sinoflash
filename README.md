@@ -27,16 +27,29 @@ Export backup, then Restore on the other one.
 
 ### On a phone (same Wi-Fi)
 
+iPhones refuse a self-signed certificate, so the phone server uses one from
+[mkcert](https://github.com/FiloSottile/mkcert) that the phone is told to trust. One-time setup:
+
+1. `brew install mkcert`, then `npm run lan:cert`. This makes a private certificate authority
+   in `$(mkcert -CAROOT)` and a certificate for this Mac in `certs/` (git-ignored). Keep
+   `rootCA-key.pem` private: anything signed with it is trusted by the phone.
+2. AirDrop `rootCA.pem` (from `mkcert -CAROOT`, not the key) to the iPhone and install the
+   profile: Settings → General → VPN & Device Management.
+3. Settings → General → About → Certificate Trust Settings: turn on full trust for it.
+
+Then:
+
 ```sh
-npm run app:lan    # the phone's app over HTTPS with a self-signed cert, port 5175
+npm run app:lan    # the phone's app at https://<mac-name>.local:5175 (alongside 5173)
 npm run dev:lan    # or the dev server over HTTPS, port 5174 (stop plain `dev` first)
 ```
 
-`app:lan` has its own port, so it runs alongside the Mac's app at 5173. Open the
-`https://<mac-ip>:5175` URL Vite prints, accept the certificate warning, then allow the
-microphone. Phone data is separate from the Mac's: restore a backup file to copy it over. The
-address includes the Mac's IP, so if the router gives the Mac a new one, the phone sees an
-empty app until the old IP is back (make a backup).
+Open `https://<mac-name>.local:5175` (e.g. `alans-macbook-air.local`). The name keeps working
+when the router gives the Mac a new IP, so prefer it over the IP: the phone's data is tied to
+the exact address. Phone data is separate from the Mac's: restore a backup to copy it over.
+If the Mac can't reach the phone, allow the terminal app (e.g. VS Code) under System
+Settings → Privacy & Security → Local Network. Without `certs/`, the server falls back to a
+self-signed certificate (fine for desktop browsers, refused by iOS).
 
 ## Scripts
 

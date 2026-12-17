@@ -1,7 +1,8 @@
 /// <reference types="vitest/config" />
 import basicSsl from '@vitejs/plugin-basic-ssl'
+import { existsSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { defineConfig, type Plugin } from 'vite'
+import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
@@ -15,25 +16,22 @@ const APP_PORT = 5173
 const DEV_PORT = 5174
 const LAN_APP_PORT = 5175
 
-// iOS Safari drops HTTP/2 connections to the self-signed LAN server ("the network connection
-// was lost"). Vite always serves HTTPS as HTTP/2 (with HTTP/1.1 allowed), so offer only
-// HTTP/1.1 when each TLS connection is negotiated. ALPN list format: length byte + name.
-function http1Only(): Plugin {
-  const alpn = Buffer.from([8, ...Buffer.from('http/1.1')])
-  return {
-    name: 'sinoflash:lan-http1-only',
-    configurePreviewServer(server) {
-      if (server.httpServer)
-        (server.httpServer as unknown as { ALPNProtocols: Buffer }).ALPNProtocols = alpn
-    },
-  }
-}
+// HTTPS for the phone (`lan` mode). With a certificate from mkcert in certs/ (`npm run
+// lan:cert`; install mkcert's rootCA.pem on the phone once), iOS trusts the server, so the
+// mic and offline mode work. Without one, fall back to basic-ssl's self-signed certificate,
+// which iOS Safari refuses outright ("the network connection was lost").
+const LAN_CERT = 'certs/lan.pem'
+const LAN_KEY = 'certs/lan-key.pem'
+const lanHttps =
+  existsSync(LAN_CERT) && existsSync(LAN_KEY)
+    ? { cert: readFileSync(LAN_CERT), key: readFileSync(LAN_KEY) }
+    : undefined
 
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     // The `lan` mode serves HTTPS on the Wi-Fi so a phone can use the mic.
-    ...(mode === 'lan' ? [basicSsl(), http1Only()] : []),
+    ...(mode === 'lan' && !lanHttps ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -78,10 +76,11 @@ export default defineConfig(({ mode }) => ({
   json: { stringify: true },
   // The phone build gets its own folder, so rebuilding it never disturbs the Mac app's files.
   build: { outDir: mode === 'lan' ? 'dist-lan' : 'dist' },
-  server: { port: DEV_PORT, strictPort: true },
+  server: { port: DEV_PORT, strictPort: true, https: mode === 'lan' ? lanHttps : undefined },
   preview: {
     port: mode === 'lan' ? LAN_APP_PORT : APP_PORT,
     strictPort: true,
+    https: mode === 'lan' ? lanHttps : undefined,
   },
   test: {
     environment: 'jsdom',

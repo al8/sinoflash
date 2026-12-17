@@ -10,6 +10,7 @@
     "preview": "vite preview",
     "app": "npm run build && vite preview",
     "app:lan": "tsc -b && vite build --mode lan && vite preview --host --mode lan",
+    "lan:cert": "mkdir -p certs && mkcert -cert-file certs/lan.pem -key-file certs/lan-key.pem \"$(scutil --get LocalHostName).local\" localhost 127.0.0.1 ::1 $(ipconfig getifaddr en0)",
     "typecheck": "tsc -b",
     "lint": "oxlint",
     "format": "prettier --write .",
