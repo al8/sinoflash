@@ -83,10 +83,24 @@ export const resetRecognizerQueue = () => {
   lastEnd = null
 }
 
+/**
+ * Safari on iPhone and iPad (every iOS browser is Safari underneath). Its recognizer goes deaf
+ * for the rest of the page visit as soon as a listen is stopped or aborted, or anything is
+ * read aloud, and only a page reload brings it back (tested with scripts/speech-lab.html,
+ * Dec 2026). So speech recognition is treated as unavailable there: the 🎤 buttons hide and
+ * drills use Mark correct / Skip. Read-aloud still works.
+ */
+export const isIOS = (): boolean =>
+  typeof navigator !== 'undefined' &&
+  (/iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) // iPadOS reports a Mac
+
 const ctor = (): SpeechRecognitionConstructor | undefined =>
   typeof window === 'undefined'
     ? undefined
-    : (window.SpeechRecognition ?? window.webkitSpeechRecognition)
+    : isIOS()
+      ? undefined
+      : (window.SpeechRecognition ?? window.webkitSpeechRecognition)
 
 /** Which optional features this browser's recognizer has. */
 export function recognitionFeatures() {

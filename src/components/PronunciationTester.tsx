@@ -4,7 +4,7 @@ import { heardPinyin, matchAnswer, type MatchResult } from '../lib/match.ts'
 import { type VoiceCommand, voiceCommand } from '../lib/voiceCommands.ts'
 import MicChip from '../speech/MicChip.tsx'
 import MicMeter from '../speech/MicMeter.tsx'
-import { type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
+import { isIOS, type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
 import { useMic } from '../speech/useMic.ts'
 import { rlog } from '../lib/remoteLog.ts'
 
@@ -218,7 +218,13 @@ export default function PronunciationTester({
   }, [mic.stream])
 
   if (!recognizer.supported)
-    return <p className="muted small">Speech recognition isn't available in this browser.</p>
+    return (
+      <p className="muted small">
+        {isIOS()
+          ? "Speech recognition isn't reliable on iPhone and iPad yet, so it's off here. Use Mark correct, or practise speaking on the Mac."
+          : "Speech recognition isn't available in this browser."}
+      </p>
+    )
 
   const showControls = !hideControls || !active || !!mic.error || stalled
   const result = (

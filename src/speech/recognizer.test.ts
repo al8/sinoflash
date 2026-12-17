@@ -89,6 +89,23 @@ describe('webSpeechRecognizer', () => {
     expect(recognitionFeatures()).toEqual({ supported: true, onDevice: true, boost: true })
   })
 
+  it("is off on iPhone and iPad, where Safari's recognizer breaks after a stop", () => {
+    const ua = vi.spyOn(navigator, 'userAgent', 'get')
+    ua.mockReturnValue(
+      'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15',
+    )
+    expect(r.supported).toBe(false)
+    expect(recognitionFeatures().supported).toBe(false)
+    // iPadOS says it's a Mac; touch gives it away.
+    ua.mockReturnValue('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15')
+    vi.spyOn(navigator, 'platform', 'get').mockReturnValue('MacIntel')
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 5, configurable: true })
+    expect(r.supported).toBe(false)
+    delete (navigator as { maxTouchPoints?: number }).maxTouchPoints
+    vi.restoreAllMocks()
+    expect(r.supported).toBe(true)
+  })
+
   it('sets up one utterance in the chosen language', () => {
     const { rec, l } = listen()
     expect(rec.lang).toBe('zh-TW')

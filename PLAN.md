@@ -14,8 +14,12 @@ Mark each checkpoint `[x]` when it is done.
 ## Where things stand
 
 - **Now:** All V1 checkpoints (CP0–CP8) are done and approved.
-- **Next:** V1 wrap-up: the iPhone and Safari checks still open from CP1.
-- Still open from CP1: the iPhone test (in progress: the app now loads on the phone at `https://alans-macbook-air.local:5175`, after allowing VS Code under macOS Local Network privacy and switching the phone server to a trusted mkcert certificate), and Safari on the Mac (not tried yet).
+- **Next:** V1 wrap-up: the Safari-on-Mac check still open from CP1, and the rest of the iPhone checklist (read-aloud, Learn, library, Home Screen, offline).
+- **iPhone: no speech recognition in V1 (decided Dec 16, 2026).** The app loads on the phone at `https://alans-macbook-air.local:5175` (needed: VS Code allowed under macOS Local Network privacy, and a trusted mkcert certificate, since iOS refuses self-signed ones). But iOS Safari's recognizer can't support the drill, found with the phone diagnostics log and `scripts/speech-lab.html` (served at `/__speech-lab` by `app:lan`):
+  - Stopping or aborting a listen (even after speech) breaks recognition for the whole tab: later listens "start" within ~5–150 ms (live ones take 0.35–2 s) and hear nothing. Waiting (30 s+), new recognizer objects and fresh iframes don't recover it; only a page reload does.
+  - Reading aloud while listening plays silently and also breaks the listener.
+  - What does work: listens that end on their own after speech; one `continuous` listener (a final result per word, ~1.7 s after speech stops; never times out when silent); opening or closing the mic (level meter) during it.
+  - So the app turns recognition off on iPhone and iPad (`isIOS()` in `src/speech/recognizer.ts`): 🎤 buttons hide and drills use Mark correct / Skip. Read-aloud, Learn, the library and backups work. Revisit with a continuous-listener design (no read-aloud while listening) or a cloud speech service.
 
 ## Checkpoints
 
