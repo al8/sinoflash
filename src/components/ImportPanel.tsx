@@ -180,9 +180,9 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
 
   return (
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="panel wide" role="dialog" aria-modal="true" aria-label="Import words">
+      <div className="panel wide" role="dialog" aria-modal="true" aria-label="Add a list of words">
         <div className="panel-head">
-          <h2>Import words</h2>
+          <h2>Add a list of words</h2>
           <button className="icon" onClick={onClose} aria-label="Close">
             ×
           </button>
@@ -260,7 +260,7 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
         ) : (
           <>
             <p className="muted small">
-              Check the rows, fix anything that needs it, then import. Tags for every word:{' '}
+              Check the rows, fix anything that needs it, then add them. Tags for every word:{' '}
               {allTags.length ? allTags.join(', ') : 'none'}.
             </p>
             <div className="table-scroll">

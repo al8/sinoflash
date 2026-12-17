@@ -46,7 +46,7 @@ export default function LibraryPage() {
               : `${total} ${total === 1 ? 'word' : 'words'}`}
         </span>
         <span className="spacer" />
-        <button onClick={() => setPanel({ kind: 'import' })}>Import…</button>
+        <button onClick={() => setPanel({ kind: 'import' })}>Add a list…</button>
         <button className="primary" onClick={() => setPanel({ kind: 'add' })}>
           + Add word
         </button>
@@ -71,8 +71,8 @@ export default function LibraryPage() {
           <p className="hanzi big">字</p>
           <p>Your library is empty.</p>
           <p className="muted">
-            Add words one at a time, or paste a list with <strong>Import</strong>. Pinyin and
-            meanings are filled in from the dictionary.
+            Add words one at a time, or paste or say a list with <strong>Add a list</strong>. Pinyin
+            and meanings are filled in from the dictionary.
           </p>
         </div>
       ) : cards && cards.length === 0 ? (
