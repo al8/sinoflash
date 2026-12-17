@@ -76,6 +76,27 @@ describe('Library: bulk tags', () => {
   })
 })
 
+describe('Library: bulk delete', () => {
+  it('deletes the selected words after confirming, with undo', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Select' }))
+    expect(screen.getByRole('button', { name: 'Delete…' })).toBeDisabled()
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select 一' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select 茶' }))
+    click('Delete…')
+    expect(screen.getByText('Delete 2 words?')).toBeInTheDocument()
+    click('Cancel')
+    expect(await screen.findByText('3 words')).toBeInTheDocument() // nothing deleted
+    click('Delete…')
+    click('Yes, delete')
+    expect(await screen.findByText('Deleted 2 words')).toBeInTheDocument()
+    expect(await screen.findByText('1 word')).toBeInTheDocument()
+    expect(screen.getByText('0 selected')).toBeInTheDocument()
+    click('Undo')
+    expect(await screen.findByText('3 words')).toBeInTheDocument()
+  })
+})
+
 describe('Library: Manage tags', () => {
   it('renames, merges and deletes tags across the library', async () => {
     renderPage()

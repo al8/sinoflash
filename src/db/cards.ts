@@ -149,6 +149,24 @@ export function undoTags(undo: TagUndo): Promise<void> {
 export const deleteCard = (id: string) => updateCard(id, { deletedAt: Date.now() })
 export const restoreCard = (id: string) => updateCard(id, { deletedAt: undefined })
 
+/** Soft-delete many cards at once; returns the IDs it deleted (for undo). */
+export function deleteCards(ids: string[]): Promise<string[]> {
+  return db.transaction('rw', db.cards, async () => {
+    const live = (await db.cards.bulkGet(ids)).filter((c): c is Card => !!c && !c.deletedAt)
+    const now = Date.now()
+    for (const c of live) await db.cards.update(c.id, { deletedAt: now, updatedAt: now })
+    return live.map((c) => c.id)
+  })
+}
+
+/** Undo deleteCards: the words come back in their old places. */
+export function restoreCards(ids: string[]): Promise<void> {
+  return db.transaction('rw', db.cards, async () => {
+    const now = Date.now()
+    for (const id of ids) await db.cards.update(id, { deletedAt: undefined, updatedAt: now })
+  })
+}
+
 export function matchesFilter(card: Card, filter: CardFilter): boolean {
   if (card.deletedAt) return false
   if (filter.tags?.length && !filter.tags.every((t) => card.tags.includes(normTag(t)))) return false

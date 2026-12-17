@@ -1,6 +1,17 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { addCard, deleteCard, deleteTag, editTags, renameTag, tagCounts, undoTags } from './cards'
+import {
+  addCard,
+  deleteCard,
+  deleteCards,
+  deleteTag,
+  editTags,
+  listCards,
+  renameTag,
+  restoreCards,
+  tagCounts,
+  undoTags,
+} from './cards'
 import { db } from './db'
 
 beforeEach(async () => {
@@ -65,5 +76,17 @@ describe('bulk tag edits', () => {
     expect(await tagsOf()).toEqual({ 一: 'a', 二: '' })
     await undoTags(undo)
     expect(await tagsOf()).toEqual({ 一: 'a b', 二: 'b' })
+  })
+})
+
+describe('bulk delete', () => {
+  it('deletes the chosen live words, and undo brings them back in their places', async () => {
+    const [a, , c] = [await word('一', []), await word('二', []), await word('三', [])]
+    await deleteCard(c.id)
+    const ids = await deleteCards([a.id, c.id])
+    expect(ids).toEqual([a.id]) // 三 was already deleted
+    expect((await listCards()).map((x) => x.simplified)).toEqual(['二'])
+    await restoreCards(ids)
+    expect((await listCards()).map((x) => x.simplified)).toEqual(['一', '二'])
   })
 })

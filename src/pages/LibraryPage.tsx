@@ -6,7 +6,15 @@ import ImportPanel from '../components/ImportPanel.tsx'
 import TagFilter from '../components/TagFilter.tsx'
 import TagManager from '../components/TagManager.tsx'
 import CardNumber from '../components/CardNumber.tsx'
-import { cardNumbers, listCards, restoreCard, tagCounts, undoTags } from '../db/cards.ts'
+import {
+  cardNumbers,
+  deleteCards,
+  listCards,
+  restoreCard,
+  restoreCards,
+  tagCounts,
+  undoTags,
+} from '../db/cards.ts'
 import type { Card } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { hanziText, pinyinFor } from '../lib/display.ts'
@@ -30,6 +38,7 @@ export default function LibraryPage() {
   // Select mode: checkboxes on the rows, for editing the tags of many words at once.
   const [selecting, setSelecting] = useState(false)
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [confirmDelete, setConfirmDelete] = useState(false)
 
   const counts = useLiveQuery(tagCounts, [])
   // A tag that's no longer used (renamed, deleted) drops out of the filter.
@@ -57,6 +66,14 @@ export default function LibraryPage() {
   const stopSelecting = () => {
     setSelecting(false)
     setSelected(new Set())
+    setConfirmDelete(false)
+  }
+  async function deleteSelected() {
+    const ids = await deleteCards([...selected])
+    setSelected(new Set())
+    setConfirmDelete(false)
+    const n = ids.length
+    setToast({ msg: `Deleted ${n} ${n === 1 ? 'word' : 'words'}`, undo: () => restoreCards(ids) })
   }
   const openRow = (c: Card) =>
     selecting ? toggleSelected(c.id) : setPanel({ kind: 'edit', card: c })
@@ -106,14 +123,35 @@ export default function LibraryPage() {
                 : `Select all (${shown.length})`}
           </button>
           <span className="spacer" />
-          <button
-            className="primary"
-            disabled={selected.size === 0}
-            onClick={() => setPanel({ kind: 'bulk-tags' })}
-          >
-            Edit tags…
-          </button>
-          <button onClick={stopSelecting}>Done</button>
+          {confirmDelete ? (
+            <>
+              <span className="warn-text small">
+                Delete {selected.size} {selected.size === 1 ? 'word' : 'words'}?
+              </span>
+              <button className="danger" onClick={() => void deleteSelected()}>
+                Yes, delete
+              </button>
+              <button onClick={() => setConfirmDelete(false)}>Cancel</button>
+            </>
+          ) : (
+            <>
+              <button
+                className="danger"
+                disabled={selected.size === 0}
+                onClick={() => setConfirmDelete(true)}
+              >
+                Delete…
+              </button>
+              <button
+                className="primary"
+                disabled={selected.size === 0}
+                onClick={() => setPanel({ kind: 'bulk-tags' })}
+              >
+                Edit tags…
+              </button>
+              <button onClick={stopSelecting}>Done</button>
+            </>
+          )}
         </div>
       )}
 
