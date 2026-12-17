@@ -1,5 +1,6 @@
 // JSON backup of everything: the library, drill history, study time and settings.
 // Restoring either merges into what's here (default) or replaces it all.
+// A library file holds just the words; it can only be merged.
 import { type SettingRow, db } from './db.ts'
 import type { Card, Result, Session, Settings, StudyTime } from './types.ts'
 
@@ -17,6 +18,8 @@ export const DEVICE_SETTINGS: readonly (keyof Settings)[] = [
 export interface Backup {
   app: 'sinoflash'
   format: number
+  /** 'library' = words only (no drills, results, study time or settings). Absent = full. */
+  kind?: 'full' | 'library'
   exportedAt: number
   appVersion: string
   cards: Card[]
@@ -50,15 +53,35 @@ export async function createBackup(): Promise<Backup> {
   )
 }
 
-const pad = (n: number) => String(n).padStart(2, '0')
-
-/** e.g. sinoflash-backup-2026-12-16.json (local date). */
-export function backupFileName(at: number): string {
-  const d = new Date(at)
-  return `sinoflash-backup-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`
+/**
+ * The library alone: the words you have (deleted ones left out), with all their fields and
+ * numbers. The file has no drills, results or settings arrays at all, so an app version
+ * that doesn't know library files refuses it rather than restoring it as an empty backup.
+ */
+export async function createLibraryExport() {
+  return {
+    app: 'sinoflash' as const,
+    format: BACKUP_FORMAT,
+    kind: 'library' as const,
+    exportedAt: Date.now(),
+    appVersion: __APP_VERSION__,
+    cards: (await db.cards.orderBy('position').toArray()).filter((c) => !c.deletedAt),
+  }
 }
 
-/** Read a backup file's text; throws an Error with a message for people if it isn't one. */
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** e.g. sinoflash-backup-2026-12-16.json, or sinoflash-library-… (local date). */
+export function backupFileName(at: number, kind: 'full' | 'library' = 'full'): string {
+  const d = new Date(at)
+  const name = kind === 'library' ? 'library' : 'backup'
+  return `sinoflash-${name}-${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}.json`
+}
+
+/**
+ * Read a backup or library file's text; throws an Error with a message for people if it
+ * isn't one. A library file comes back as a Backup with kind 'library' and nothing but cards.
+ */
 export function parseBackup(text: string): Backup {
   let data: unknown
   try {
@@ -70,6 +93,15 @@ export function parseBackup(text: string): Backup {
   if (!b || typeof b !== 'object' || b.app !== 'sinoflash')
     throw new Error("This file isn't a SinoFlash backup.")
   if (typeof b.format !== 'number' || b.format > BACKUP_FORMAT)
+    throw new Error('This backup is from a newer version of SinoFlash. Update the app first.')
+  if (b.kind === 'library') {
+    if (!Array.isArray(b.cards))
+      throw new Error('This library file is damaged: "cards" is missing.')
+    b.sessions = []
+    b.results = []
+    b.study = []
+    b.settings = {}
+  } else if (b.kind !== undefined && b.kind !== 'full')
     throw new Error('This backup is from a newer version of SinoFlash. Update the app first.')
   for (const key of ['cards', 'sessions', 'results', 'study'] as const)
     if (!Array.isArray(b[key])) throw new Error(`This backup is damaged: "${key}" is missing.`)
@@ -98,6 +130,8 @@ export async function restoreBackup(
   backup: Backup,
   mode: 'merge' | 'replace',
 ): Promise<RestoreSummary> {
+  if (backup.kind === 'library' && mode === 'replace')
+    throw new Error('A library file can only be merged.')
   return db.transaction(
     'rw',
     [db.cards, db.sessions, db.results, db.study, db.settings],

@@ -5,6 +5,7 @@ import {
   type RestoreSummary,
   backupFileName,
   createBackup,
+  createLibraryExport,
   dataCounts,
   parseBackup,
   restoreBackup,
@@ -30,11 +31,22 @@ function ago(ms: number, now: number): string {
   return days <= 0 ? 'today' : days === 1 ? 'yesterday' : `${days} days ago`
 }
 
-/** Settings → Data: backup to a file, restore from one, and where the data is kept. */
+/** Download `data` as a JSON file. */
+function download(data: unknown, fileName: string) {
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }))
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  a.click()
+  setTimeout(() => URL.revokeObjectURL(url), 10_000)
+}
+
+/** Settings → Data: backup to a file, the library alone, restore, and where data is kept. */
 export default function DataSettings() {
   return (
     <div className="settings-group">
       <BackupSetting />
+      <LibrarySetting />
       <RestoreSetting />
       <StorageSetting />
     </div>
@@ -52,14 +64,7 @@ function BackupSetting() {
     setBusy(true)
     try {
       const backup = await createBackup()
-      const url = URL.createObjectURL(
-        new Blob([JSON.stringify(backup)], { type: 'application/json' }),
-      )
-      const a = document.createElement('a')
-      a.href = url
-      a.download = backupFileName(backup.exportedAt)
-      a.click()
-      setTimeout(() => URL.revokeObjectURL(url), 10_000)
+      download(backup, backupFileName(backup.exportedAt))
       await updateSettings({ lastBackupAt: backup.exportedAt })
     } finally {
       setBusy(false)
@@ -86,6 +91,37 @@ function BackupSetting() {
           : ''}
         . Keep it somewhere safe, like iCloud Drive. Your words live only in this browser, so this
         is the way to keep them, or to move them to another browser or computer.
+      </p>
+    </div>
+  )
+}
+
+function LibrarySetting() {
+  const counts = useLiveQuery(dataCounts)
+  const [busy, setBusy] = useState(false)
+
+  async function exportLibrary() {
+    setBusy(true)
+    try {
+      const library = await createLibraryExport()
+      download(library, backupFileName(library.exportedAt, 'library'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="setting">
+      <span className="setting-name">Library</span>
+      <div className="row">
+        <button onClick={() => void exportLibrary()} disabled={busy || counts?.cards === 0}>
+          ⬇ Export library
+        </button>
+      </div>
+      <p className="hint">
+        Saves just your words{counts ? ` (${plural(counts.cards, 'word')})` : ''}, with their
+        pinyin, meanings, notes, tags and numbers: no drill history, study time or settings. To
+        bring them in, choose the file under Restore; it's merged with the words already there.
       </p>
     </div>
   )
@@ -134,7 +170,7 @@ function RestoreSetting() {
       <span className="setting-name">Restore</span>
       <div className="row">
         <button onClick={() => input.current?.click()} disabled={busy}>
-          ⬆ Choose backup file…
+          ⬆ Choose backup or library file…
         </button>
         <input
           ref={input}
@@ -152,13 +188,35 @@ function RestoreSetting() {
             <strong>{state.file}</strong>
             <br />
             <span className="small muted">
-              Backed up {dateText(state.backup.exportedAt)} ·{' '}
-              {plural(state.backup.cards.filter((c) => !c.deletedAt).length, 'word')} ·{' '}
-              {plural(state.backup.sessions.length, 'drill')} ·{' '}
-              {plural(state.backup.results.length, 'result')}
+              {state.backup.kind === 'library' ? (
+                <>
+                  Library only, exported {dateText(state.backup.exportedAt)} ·{' '}
+                  {plural(state.backup.cards.filter((c) => !c.deletedAt).length, 'word')}
+                </>
+              ) : (
+                <>
+                  Backed up {dateText(state.backup.exportedAt)} ·{' '}
+                  {plural(state.backup.cards.filter((c) => !c.deletedAt).length, 'word')} ·{' '}
+                  {plural(state.backup.sessions.length, 'drill')} ·{' '}
+                  {plural(state.backup.results.length, 'result')}
+                </>
+              )}
             </span>
           </p>
-          {!state.confirmReplace ? (
+          {state.backup.kind === 'library' ? (
+            <div className="row">
+              <button
+                className="primary"
+                disabled={busy}
+                onClick={() => void restore(state.backup, 'merge')}
+              >
+                Merge words into this app
+              </button>
+              <button disabled={busy} onClick={() => setState({ step: 'idle' })}>
+                Cancel
+              </button>
+            </div>
+          ) : !state.confirmReplace ? (
             <div className="row">
               <button
                 className="primary"
@@ -222,7 +280,8 @@ function RestoreSetting() {
       <p className="hint">
         <strong>Merge</strong> adds what's missing here and keeps the newer edit of each word;
         nothing is deleted and your settings stay. <strong>Replace</strong> makes this app an exact
-        copy of the backup. Either way, this computer's microphone and voices stay.
+        copy of the backup. Either way, this computer's microphone and voices stay. A library file
+        can only be merged.
       </p>
     </div>
   )

@@ -1,6 +1,12 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { backupFileName, createBackup, parseBackup, restoreBackup } from './backup'
+import {
+  backupFileName,
+  createBackup,
+  createLibraryExport,
+  parseBackup,
+  restoreBackup,
+} from './backup'
 import { addCard, listCards, updateCard } from './cards'
 import { db } from './db'
 import { recordResult, startSession } from './results'
@@ -109,5 +115,58 @@ describe('backup', () => {
     expect(await words()).toBe('一甲二')
     const positions = (await db.cards.toArray()).map((c) => c.position).sort()
     expect(positions).toEqual([1, 2, 3])
+  })
+})
+
+describe('library file', () => {
+  const libraryRoundTrip = async () => parseBackup(JSON.stringify(await createLibraryExport()))
+
+  it('names the file by local date', () => {
+    expect(backupFileName(new Date('2026-03-09T23:30').getTime(), 'library')).toBe(
+      'sinoflash-library-2026-03-09.json',
+    )
+  })
+
+  it('holds just the live words: no deleted ones, drills, results, study time or settings', async () => {
+    await sample()
+    const raw = await createLibraryExport()
+    expect(Object.keys(raw)).not.toContain('sessions') // older apps refuse it, not "restore" it
+    const b = await libraryRoundTrip()
+    expect(b.kind).toBe('library')
+    expect(b.cards.map((c) => c.simplified)).toEqual(['一', '三'])
+    expect([b.sessions, b.results, b.study, b.settings]).toEqual([[], [], [], {}])
+  })
+
+  it('merges words in and leaves drills, study time and settings alone', async () => {
+    await sample()
+    const b = await libraryRoundTrip()
+    await db.delete()
+    await db.open()
+    await word('別')
+    const s = await startSession({}, DEFAULT_SETTINGS)
+    await updateSettings({ variant: 'zh-TW' })
+    expect(await restoreBackup(b, 'merge')).toEqual({
+      cardsAdded: 2,
+      cardsUpdated: 0,
+      sessionsAdded: 0,
+      resultsAdded: 0,
+    })
+    expect(await words()).toBe('一別三') // 一 and 別 share number 1: the older one goes first
+    expect((await db.sessions.toArray()).map((r) => r.id)).toEqual([s.id])
+    expect((await getSettings()).variant).toBe('zh-TW')
+  })
+
+  it('cannot replace', async () => {
+    await word('一')
+    await expect(restoreBackup(await libraryRoundTrip(), 'replace')).rejects.toThrow(
+      /only be merged/,
+    )
+    expect(await words()).toBe('一')
+  })
+
+  it('rejects a damaged library file, or a kind from a newer version', () => {
+    const head = '"app":"sinoflash","format":1'
+    expect(() => parseBackup(`{${head},"kind":"library"}`)).toThrow(/library file is damaged/)
+    expect(() => parseBackup(`{${head},"kind":"deck","cards":[]}`)).toThrow(/newer version/)
   })
 })

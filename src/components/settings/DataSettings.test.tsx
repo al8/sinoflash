@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createBackup } from '../../db/backup'
+import { createBackup, createLibraryExport } from '../../db/backup'
 import { addCard, listCards } from '../../db/cards'
 import { db } from '../../db/db'
 import { getSettings } from '../../db/settings'
@@ -63,6 +63,35 @@ describe('Settings → Data', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Yes, replace everything' }))
     expect(await screen.findByText('Restored 1 word and 0 drills.')).toBeInTheDocument()
     await waitFor(async () => expect((await listCards()).map((c) => c.simplified)).toEqual(['一']))
+  })
+
+  it('exports the library alone, without touching the backup date', async () => {
+    const createObjectURL = vi.fn<(blob: Blob) => string>(() => 'blob:x')
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    render(<DataSettings />)
+    await screen.findByText(/Saves just your words \(1 word\)/)
+    fireEvent.click(screen.getByRole('button', { name: /Export library/ }))
+    await waitFor(() => expect(click).toHaveBeenCalled())
+    const a = click.mock.contexts[0] as HTMLAnchorElement
+    expect(a.download).toMatch(/^sinoflash-library-\d{4}-\d\d-\d\d\.json$/)
+    const file = JSON.parse(await createObjectURL.mock.calls[0][0].text())
+    expect(file).toMatchObject({ kind: 'library', cards: [{ simplified: '一' }] })
+    expect((await getSettings()).lastBackupAt).toBeNull()
+    click.mockRestore()
+  })
+
+  it('merges a library file, with no option to replace', async () => {
+    const library = await createLibraryExport()
+    await db.cards.clear()
+    await addCard({ simplified: '二', traditional: '二', pinyin: 'èr', meaning: 'two' })
+    render(<DataSettings />)
+    await chooseFile(library, 'sinoflash-library.json')
+    expect(await screen.findByText(/Library only, exported .* · 1 word$/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Replace/ })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Merge words into this app' }))
+    expect(await screen.findByText('Merged: 1 word added.')).toBeInTheDocument()
+    expect((await listCards()).map((c) => c.simplified).sort()).toEqual(['一', '二'])
   })
 
   it('explains a file that is not a backup', async () => {
