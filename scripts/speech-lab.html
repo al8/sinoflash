@@ -15,7 +15,7 @@
     </style>
   </head>
   <body>
-    <p>Tap a test, then say 3 different words with a 2–3 s pause after each. Tap it again to stop (or it stops after 40 s).</p>
+    <p>Run G, J, H, J, I, J in that order. Each runs by itself; wait for “done” in the log before the next. Speak only in J (one word).</p>
     <div id="buttons"></div>
     <div id="heard"></div>
     <div id="log"></div>
@@ -35,75 +35,96 @@
         queue.push(line); timer ??= setTimeout(send, 250)
       }
 
+      // Start latency tells a live session from a dead one: live ones take 0.35 s or more to
+      // fire 'start'; dead ones (hear nothing) fire it within ~150 ms.
+      const verdict = (ms) => (ms < 200 ? 'DEAD? (fast start)' : 'live (slow start)')
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
       const tests = {
-        A: ['New recognizer each time, 0.1 s gap (what the app does now)', { gap: 100 }],
-        B: ['New recognizer each time, 1.5 s gap', { gap: 1500 }],
-        C: ['Same recognizer object, restarted', { reuse: true, gap: 100 }],
-        D: ['One continuous recognizer', { continuous: true }],
-        E: ['One continuous recognizer + mic open (level meter)', { continuous: true, mic: true }],
-        F: ['New each time, 0.1 s gap + mic open (level meter)', { gap: 100, mic: true }],
+        G: ['stop() 4 times in a row — don\'t speak', { cycles: 4, end: 'stop' }],
+        H: ['abort() 4 times in a row — don\'t speak', { cycles: 4, end: 'abort' }],
+        I: ['abort(), then wait 3 / 8 / 15 / 30 s — don\'t speak (~1 min)', { recovery: [3000, 8000, 15000, 30000] }],
+        J: ['Speak: say one word now', { speak: true }],
       }
-      let run = null // { key, stop() }
+      let run = null
+      let n = 0
 
-      function makeRec(opts) {
+      function makeRec() {
         const rec = new R()
         rec.lang = 'zh-TW'
         rec.interimResults = true
-        rec.continuous = !!opts.continuous
         rec.maxAlternatives = 3
         return rec
       }
 
-      function wire(rec, n, onEnd) {
+      // One session: resolves with its start latency once 'start' fires (or 3 s timeout),
+      // and exposes ended (a promise) for when 'end' fires.
+      function session() {
+        const id = ++n
+        const rec = makeRec()
         const s0 = performance.now()
         const at = () => Math.round(performance.now() - s0)
-        for (const ev of ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend', 'nomatch'])
-          rec.addEventListener(ev, () => log(`#${n} ${ev} @${at()}`))
+        let resolveEnd
+        const ended = new Promise((r) => (resolveEnd = r))
+        rec.addEventListener('speechstart', () => log(`#${id} speechstart @${at()}`))
         rec.addEventListener('result', (e) => {
           const r = e.results[e.results.length - 1]
-          log(`#${n} ${r.isFinal ? 'FINAL' : 'interim'} @${at()} "${r[0].transcript}" (results=${e.results.length}, index=${e.resultIndex})`)
+          log(`#${id} ${r.isFinal ? 'FINAL' : 'interim'} @${at()} "${r[0].transcript}"`)
           if (r.isFinal) heardEl.textContent += ' ' + r[0].transcript
         })
-        rec.addEventListener('error', (e) => log(`#${n} error @${at()} ${e.error} ${e.message || ''}`))
-        rec.addEventListener('end', () => { log(`#${n} end @${at()}`); onEnd() })
+        rec.addEventListener('error', (e) => log(`#${id} error @${at()} ${e.error} ${e.message || ''}`))
+        rec.addEventListener('end', () => { log(`#${id} end @${at()}`); resolveEnd() })
+        const started = new Promise((res) => {
+          rec.addEventListener('start', () => {
+            const ms = at()
+            log(`#${id} start @${ms} → ${verdict(ms)}`)
+            res(ms)
+          })
+          setTimeout(() => res(null), 3000)
+        })
+        log(`#${id} start()`)
+        try { rec.start() } catch (e) { log(`#${id} start() threw ${e.message}`) }
+        return { id, rec, started, ended, at }
+      }
+
+      async function finish(s, how) {
+        log(`#${s.id} ${how}() @${s.at()}`)
+        s.rec[how]()
+        await Promise.race([s.ended, sleep(3000)])
       }
 
       async function startTest(key) {
         const [name, opts] = tests[key]
         label = key; t0 = performance.now(); heardEl.textContent = ''
-        log(`=== ${name}`)
-        let stopped = false, rec = null, stream = null, n = 0
-        if (opts.mic) {
-          try {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: true })
-            log(`mic open: ${stream.getAudioTracks()[0].label}`)
-          } catch (e) { log(`mic failed: ${e.message}`) }
-        }
-        const shared = opts.reuse ? makeRec(opts) : null
-        const next = () => {
-          if (stopped) return
-          rec = shared || makeRec(opts)
-          n++
-          if (!shared || n === 1) wire(rec, shared ? 'same' : n, () => {
-            if (opts.continuous) { log('continuous recognizer ended; restarting'); }
-            setTimeout(next, opts.gap ?? 100)
-          })
-          log(`#${shared ? 'same' : n} start() (run ${n})`)
-          try { rec.start() } catch (e) { log(`start() threw ${e.message}`) }
-        }
-        next()
-        const auto = setTimeout(() => stop(), 40000)
-        function stop() {
-          if (stopped) return
-          stopped = true; clearTimeout(auto)
-          try { rec && rec.abort() } catch {}
-          stream && stream.getTracks().forEach((t) => t.stop())
-          log('=== stopped')
-          run = null; render()
-        }
-        run = { key, stop }
+        let stopped = false
+        run = { key, stop: () => { stopped = true; cur && cur.rec.abort(); log('=== cancelled'); run = null; render() } }
         render()
+        log(`=== ${name}`)
+        let cur = null
+        if (opts.cycles) {
+          for (let i = 0; i < opts.cycles && !stopped; i++) {
+            cur = session(); await cur.started; await sleep(2000)
+            if (stopped) break
+            await finish(cur, opts.end); await sleep(300)
+          }
+        } else if (opts.recovery) {
+          cur = session(); await cur.started; await sleep(1500); await finish(cur, 'abort')
+          for (const wait of opts.recovery) {
+            if (stopped) break
+            log(`waiting ${wait / 1000} s`); await sleep(wait)
+            if (stopped) break
+            cur = session(); await cur.started; await sleep(1500)
+            // End probes with stop() so the probe itself is gentle.
+            await finish(cur, 'stop')
+          }
+        } else if (opts.speak) {
+          cur = session(); await cur.started
+          await Promise.race([cur.ended, sleep(10000)])
+          if (!stopped) await finish(cur, 'stop')
+        }
+        if (!stopped) { log('=== done'); run = null; render() }
       }
+
+      document.addEventListener('visibilitychange', () => log(`visibility ${document.visibilityState}`))
 
       function render() {
         const box = document.getElementById('buttons')
