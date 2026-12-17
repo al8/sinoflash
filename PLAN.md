@@ -13,7 +13,7 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** CP8 (Backup and PWA) built; waiting for review.
+- **Now:** All V1 checkpoints (CP0–CP8) are done and approved.
 - **Next:** V1 wrap-up: the iPhone and Safari checks still open from CP1.
 - Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
 
@@ -110,7 +110,7 @@ Mark each checkpoint `[x]` when it is done.
   - Built: `src/lib/stats.ts` (pure stats: per-card, flags, weakest first, progress, study summary), `src/db/stats.ts` (study time, loading, delete session, flag counts), `src/hooks/useStudyTime.ts`, `src/components/FlagFilter.tsx`, `src/components/charts/Charts.tsx` (line chart, stacked bars, percent bars; hover tooltips + table views; validated 3-colour palette per mode), `src/pages/stats/*`. Line charts place points by date, so gaps show.
   - 178 tests.
 
-- [x] **CP8: Backup and PWA** (built, awaiting review)
+- [x] **CP8: Backup and PWA** — approved
   - JSON export/import of the full library and history (cards incl. deleted, drills, results, study time, settings).
     - Settings in the backup leave out the ones tied to one computer (microphone, chosen voices) and the last-backup date; those keep their current values on restore.
     - **Merge** (default): records matched by ID; a card's newer edit wins; drills, results and study time missing here are added (a study slot in both keeps the larger time); nothing is deleted; current settings are kept. Card numbers follow the backup's order; cards new here slot in by their number.
