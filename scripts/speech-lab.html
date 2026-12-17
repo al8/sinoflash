@@ -15,7 +15,7 @@
     </style>
   </head>
   <body>
-    <p><b>Round 4:</b> reload this page before each test. Run N, P, Q. Follow the big prompt; never tap a running test.</p>
+    <p><b>Round 4:</b> reload this page before each test. Round 5: run T. Follow the big prompt; never tap a running test.</p>
     <div id="buttons"></div>
     <div id="prompt" style="font-size:26px;font-weight:700;min-height:1.4em"></div>
     <div id="heard"></div>
@@ -44,6 +44,7 @@
         N: ['Silence: don\'t speak until it says SAY A WORD (up to 3 min)', { silent: true }],
         P: ['Stop early: say a word each time it says SAY A WORD', { early: true }],
         Q: ['Continuous: say 3 words, 4 s apart', { continuous: true }],
+        T: ['Continuous + read-aloud + mic meter: follow the prompts (~40 s)', { combo: true }],
       }
       const prompt = (t) => { document.getElementById('prompt').textContent = t; log(`prompt: ${t}`) }
       let run = null
@@ -136,7 +137,37 @@
             await Promise.race([cur.ended, sleep(15000)])
             await sleep(300)
           }
-        } else if (opts.continuous) {
+        } else if (opts.combo) {
+          cur = session({ continuous: true }); await cur.started
+          const finals = () => heardEl.textContent.trim().split(/\s+/).filter(Boolean).length
+          const waitFinal = async (ms) => { const k = finals(); const t = performance.now(); while (finals() === k && performance.now() - t < ms) await sleep(200); return finals() > k }
+          prompt('SAY A WORD (1: baseline)')
+          log(`1 baseline heard: ${await waitFinal(10000)}`)
+          prompt('Listen… (phone reads 你好 aloud)')
+          await new Promise((res) => {
+            const u = new SpeechSynthesisUtterance('你好'); u.lang = 'zh-TW'
+            u.onstart = () => log('tts start'); u.onend = () => { log('tts end'); res() }; u.onerror = (e) => { log(`tts error ${e.error}`); res() }
+            speechSynthesis.speak(u); setTimeout(res, 5000)
+          })
+          await sleep(2500) // let any echo of the read-aloud come through and be logged
+          prompt('SAY A WORD (2: after read-aloud)')
+          log(`2 after tts heard: ${await waitFinal(10000)}`)
+          prompt('Wait… (opening and closing the mic 3 times)')
+          for (let i = 0; i < 3; i++) {
+            try {
+              const st = await navigator.mediaDevices.getUserMedia({ audio: true })
+              log(`mic open ${st.getAudioTracks()[0].label}`); await sleep(1500)
+              st.getTracks().forEach((t) => t.stop()); log('mic closed'); await sleep(500)
+            } catch (e) { log(`mic failed ${e.message}`) }
+          }
+          prompt('SAY A WORD (3: after mic open/close)')
+          log(`3 after mic heard: ${await waitFinal(10000)}`)
+          const st = await navigator.mediaDevices.getUserMedia({ audio: true }).catch(() => null)
+          log(`mic held open: ${st?.getAudioTracks()[0].label}`)
+          prompt('SAY A WORD (4: mic held open)')
+          log(`4 with mic open heard: ${await waitFinal(10000)}`)
+          st?.getTracks().forEach((t) => t.stop())
+                } else if (opts.continuous) {
           cur = session({ continuous: true }); await cur.started
           prompt('SAY 3 WORDS, 4 s apart, then stay quiet')
           const t = await Promise.race([cur.ended.then(() => 'ended'), sleep(60000).then(() => 'timeout')])
