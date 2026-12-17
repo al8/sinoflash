@@ -1,7 +1,7 @@
 /// <reference types="vitest/config" />
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
@@ -15,11 +15,25 @@ const APP_PORT = 5173
 const DEV_PORT = 5174
 const LAN_APP_PORT = 5175
 
+// iOS Safari drops HTTP/2 connections to the self-signed LAN server ("the network connection
+// was lost"). Vite always serves HTTPS as HTTP/2 (with HTTP/1.1 allowed), so offer only
+// HTTP/1.1 when each TLS connection is negotiated. ALPN list format: length byte + name.
+function http1Only(): Plugin {
+  const alpn = Buffer.from([8, ...Buffer.from('http/1.1')])
+  return {
+    name: 'sinoflash:lan-http1-only',
+    configurePreviewServer(server) {
+      if (server.httpServer)
+        (server.httpServer as unknown as { ALPNProtocols: Buffer }).ALPNProtocols = alpn
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     // The `lan` mode serves HTTPS on the Wi-Fi so a phone can use the mic.
-    ...(mode === 'lan' ? [basicSsl()] : []),
+    ...(mode === 'lan' ? [basicSsl(), http1Only()] : []),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],
@@ -65,7 +79,10 @@ export default defineConfig(({ mode }) => ({
   // The phone build gets its own folder, so rebuilding it never disturbs the Mac app's files.
   build: { outDir: mode === 'lan' ? 'dist-lan' : 'dist' },
   server: { port: DEV_PORT, strictPort: true },
-  preview: { port: mode === 'lan' ? LAN_APP_PORT : APP_PORT, strictPort: true },
+  preview: {
+    port: mode === 'lan' ? LAN_APP_PORT : APP_PORT,
+    strictPort: true,
+  },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],
