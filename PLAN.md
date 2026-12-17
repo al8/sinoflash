@@ -15,7 +15,7 @@ Mark each checkpoint `[x]` when it is done.
 
 - **Now:** All V1 checkpoints (CP0–CP8) are done and approved.
 - **Next:** V1 wrap-up: the iPhone and Safari checks still open from CP1.
-- Still open from CP1: the iPhone test, and Safari on the Mac (not tried yet).
+- Still open from CP1: the iPhone test (in progress: the app now loads on the phone at `https://alans-macbook-air.local:5175`, after allowing VS Code under macOS Local Network privacy and switching the phone server to a trusted mkcert certificate), and Safari on the Mac (not tried yet).
 
 ## Checkpoints
 
