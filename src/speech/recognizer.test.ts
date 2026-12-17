@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
+  type Listening,
   type ListenOutcome,
   recognitionFeatures,
   resetRecognizerQueue,
@@ -155,6 +156,18 @@ describe('webSpeechRecognizer', () => {
     // Nothing running: the next one starts at once.
     b.rec.emit('end')
     expect(listen().rec.startedWith).toBeUndefined()
+  })
+
+  it('never calls a handler before listen() returns, even while waiting for the previous', async () => {
+    listen() // still running, so the next listen waits for it
+    const seen: string[] = []
+    // Like the tester: handlers compare against the Listening that listen() returns.
+    const l: Listening = r.listen(
+      { lang: 'zh-TW' },
+      { onEvent: (ev) => seen.push(`${ev} ${l ? 'ok' : 'none'}`) },
+    )
+    expect(seen).toEqual([])
+    await vi.waitFor(() => expect(seen).toContain('waiting for the previous recognizer to end ok'))
   })
 
   it('a listen cancelled before it starts never starts', async () => {

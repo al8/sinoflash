@@ -282,9 +282,14 @@ export const webSpeechRecognizer: SpeechRecognizer = {
         )
       }
     }
+    // Never call a handler before listen() has returned: callers compare the returned
+    // Listening against the current one, and reading it early is a ReferenceError (seen in
+    // Safari, whose previous recognizer is often still ending when the next card listens).
     if (!previous) begin()
     else {
-      handlers.onEvent?.('waiting for the previous recognizer to end', since())
+      queueMicrotask(() =>
+        handlers.onEvent?.('waiting for the previous recognizer to end', since()),
+      )
       void Promise.race([previous, sleep(1500)])
         .then(() => sleep(50))
         .then(begin)
