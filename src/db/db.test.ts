@@ -73,7 +73,11 @@ describe('cards', () => {
     const words = async (f: Parameters<typeof listCards>[0]) =>
       (await listCards(f)).map((c) => c.simplified).sort()
     expect(await words({ tags: ['hsk1'] })).toEqual(['谢谢'])
-    expect(await words({ tags: ['hsk1', 'home'] })).toEqual([])
+    // Several tags: any of them, unless tagMatch is 'all'; text still narrows.
+    expect(await words({ tags: ['hsk1', 'home'] })).toEqual(['垃圾', '谢谢'])
+    expect(await words({ tags: ['hsk1', 'home'], tagMatch: 'all' })).toEqual([])
+    expect(await words({ tags: ['hsk1', 'greetings'], tagMatch: 'all' })).toEqual(['谢谢'])
+    expect(await words({ tags: ['hsk1', 'home'], text: 'garbage' })).toEqual(['垃圾'])
     expect(await words({ text: '謝' })).toEqual(['谢谢'])
     expect(await words({ text: 'xie' })).toEqual(['谢谢'])
     expect(await words({ text: 'lā jī' })).toEqual(['垃圾'])

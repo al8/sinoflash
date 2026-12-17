@@ -26,8 +26,11 @@ export type NewCard = Pick<Card, 'simplified' | 'traditional' | 'pinyin' | 'mean
 
 /** What a drill (or Learn mode) draws its cards from. */
 export interface CardFilter {
-  /** Cards having all of these tags. */
+  /** Cards having any of these tags (all of them with tagMatch 'all'). */
   tags?: string[]
+  /** How several tags combine: 'any' (default; also in drills saved before Dec 17, 2026 the
+   * rule was 'all', but saved filters are only a record) or 'all' (Library's Match switch). */
+  tagMatch?: 'any' | 'all'
   /** Matches hanzi (either script), pinyin (tones optional) or meaning. */
   text?: string
   /** Cards with all of these result-based flags (from drill history). */

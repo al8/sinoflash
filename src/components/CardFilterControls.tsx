@@ -31,7 +31,7 @@ export function FilterToggle({
       {filtering
         ? [
             filter.text.trim() && `“${filter.text.trim()}”`,
-            ...filter.tags,
+            filter.tags.join(' or '),
             ...filter.flags.map((f) => FLAG_LABEL[f]),
           ]
             .filter(Boolean)

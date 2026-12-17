@@ -89,6 +89,8 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
 - **Card fields**: simplified, traditional, pinyin (Mainland), pinyin (Taiwan, if different), English meaning, notes, tags.
 - **Card length**: single characters, words, and short phrases (up to ~8 characters).
 - **Tags** (e.g. `HSK1`, `food`, `lesson-3`). Filter by tag, text, and performance, and start a drill from the current filter.
+  - **Picking several tags shows words with any of them** (e.g. two lessons together), everywhere: Library, Learn, Drill setup and Stats. Search and result chips still narrow it further. The 🔍 summary says so ("unit-1-lesson-1 or unit-1-lesson-2"). Until Dec 17, 2026 several tags meant words with all of them.
+  - **Library only: Match Any · All.** With 2+ tags picked, a small switch appears in the tag row; **All** shows only words with every picked tag (e.g. `unit-1` + `polite`). It's Any again when the page opens.
 - **List**: each row shows the card's **number**, the hanzi, pinyin (for the selected variant), meaning and tags, in number order. Click a row to edit it.
 - **Bulk tag editing**:
   - **Select** (beside Add a list…) turns on select mode: each row gets a checkbox, and clicking a row selects it instead of opening it. A bar under the heading shows "N selected", **Select all (N)** (**Select all shown (N)** when searching or filtering; it adds to the selection, and reads Unselect shown once they're all in), **Delete…**, **Edit tags…** and **Done** (leaves select mode and clears the selection). The selection survives changing the search or tag filter.

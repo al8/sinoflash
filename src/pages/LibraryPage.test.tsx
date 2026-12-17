@@ -76,6 +76,24 @@ describe('Library: bulk tags', () => {
   })
 })
 
+describe('Library: tag filter', () => {
+  it('shows words with any picked tag; Match All narrows to words with every one', async () => {
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: /^num/ }))
+    expect(await screen.findByText('2 of 3')).toBeInTheDocument()
+    expect(screen.queryByRole('radiogroup', { name: 'Match tags' })).toBeNull() // one tag
+    click(/^food/)
+    expect(await screen.findByText('3 of 3')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('radio', { name: 'All' }))
+    expect(await screen.findByText('0 of 3')).toBeInTheDocument()
+    click(/^food/)
+    click(/^hsk1/)
+    expect(await screen.findByText('1 of 3')).toBeInTheDocument() // num + hsk1, all: 一
+    fireEvent.click(screen.getByRole('radio', { name: 'Any' }))
+    expect(await screen.findByText('2 of 3')).toBeInTheDocument()
+  })
+})
+
 describe('Library: bulk delete', () => {
   it('deletes the selected words after confirming, with undo', async () => {
     renderPage()

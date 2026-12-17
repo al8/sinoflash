@@ -1,4 +1,4 @@
-/** Tag chips with counts; selecting several narrows to cards with all of them. */
+/** Tag chips with counts; selecting several shows cards with any of them. */
 export default function TagFilter({
   counts,
   selected,

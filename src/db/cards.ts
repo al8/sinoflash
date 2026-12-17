@@ -169,7 +169,10 @@ export function restoreCards(ids: string[]): Promise<void> {
 
 export function matchesFilter(card: Card, filter: CardFilter): boolean {
   if (card.deletedAt) return false
-  if (filter.tags?.length && !filter.tags.every((t) => card.tags.includes(normTag(t)))) return false
+  if (filter.tags?.length) {
+    const has = (t: string) => card.tags.includes(normTag(t))
+    if (filter.tagMatch === 'all' ? !filter.tags.every(has) : !filter.tags.some(has)) return false
+  }
   const q = filter.text?.trim().toLowerCase()
   if (q) {
     const plainQ = stripTones(q).replace(/\s+/g, '')

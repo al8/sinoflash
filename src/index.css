@@ -632,6 +632,39 @@ textarea {
 .tag-filter .manage-tags {
   margin-left: auto;
 }
+/* Library: Match Any · All, with 2+ tags picked. */
+.tag-match {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 6px;
+}
+.tag-match label {
+  padding: 1px 10px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.tag-match label:first-of-type {
+  border-radius: 999px 0 0 999px;
+}
+.tag-match label:last-of-type {
+  border-radius: 0 999px 999px 0;
+  margin-left: -7px; /* the two halves share one border */
+}
+.tag-match input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.tag-match label:has(input:checked) {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.tag-match label:has(input:focus-visible) {
+  outline: 2px solid var(--link);
+  outline-offset: 1px;
+}
 /* Edit tags: a tag picked for removal. */
 .chip.toggle.removing.on {
   background: var(--subtle);

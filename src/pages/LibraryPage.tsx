@@ -33,6 +33,8 @@ export default function LibraryPage() {
   const speakCard = useSpeakCard()
   const [text, setText] = useState('')
   const [chosenTags, setTags] = useState<string[]>([])
+  // With 2+ tags picked: words with any of them (default) or all of them.
+  const [tagMatch, setTagMatch] = useState<'any' | 'all'>('any')
   const [panel, setPanel] = useState<Panel>(null)
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null)
   // Select mode: checkboxes on the rows, for editing the tags of many words at once.
@@ -43,7 +45,10 @@ export default function LibraryPage() {
   const counts = useLiveQuery(tagCounts, [])
   // A tag that's no longer used (renamed, deleted) drops out of the filter.
   const tags = chosenTags.filter((t) => !counts || counts.has(t))
-  const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
+  const cards = useLiveQuery(
+    () => listCards({ text, tags, tagMatch }),
+    [text, tags.join('|'), tagMatch],
+  )
   const numbers = useLiveQuery(cardNumbers, [])
   const allCards = useLiveQuery(() => listCards(), [])
   const total = allCards?.length
@@ -166,6 +171,29 @@ export default function LibraryPage() {
             onChange={(e) => setText(e.target.value)}
           />
           <TagFilter counts={counts} selected={tags} onChange={setTags}>
+            {tags.length >= 2 && (
+              <div
+                role="radiogroup"
+                aria-label="Match tags"
+                className="tag-match small"
+                title="Any: words with any of these tags. All: words with every one of them."
+              >
+                <span className="muted" aria-hidden="true">
+                  Match
+                </span>
+                {(['any', 'all'] as const).map((m) => (
+                  <label key={m}>
+                    <input
+                      type="radio"
+                      name="tag-match"
+                      checked={tagMatch === m}
+                      onChange={() => setTagMatch(m)}
+                    />
+                    {m === 'any' ? 'Any' : 'All'}
+                  </label>
+                ))}
+              </div>
+            )}
             <button
               className="link-button small manage-tags"
               onClick={() => setPanel({ kind: 'manage-tags' })}
