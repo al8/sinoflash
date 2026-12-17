@@ -16,6 +16,10 @@ const APP_PORT = 5173
 const DEV_PORT = 5174
 const LAN_APP_PORT = 5175
 
+// GitHub Pages (`npm run build:pages`, deployed by .github/workflows/pages.yml) serves the app
+// from https://<user>.github.io/<repo>/, so that build lives under the repo's path.
+const PAGES_BASE = `/${process.env.PAGES_REPO ?? 'sinoflash'}/`
+
 // HTTPS for the phone (`lan` mode). With a certificate from mkcert in certs/ (`npm run
 // lan:cert`; install mkcert's rootCA.pem on the phone once), iOS trusts the server, so the
 // mic and offline mode work. Without one, fall back to basic-ssl's self-signed certificate,
@@ -53,6 +57,7 @@ function phoneLog(): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
+  base: mode === 'pages' ? PAGES_BASE : '/',
   plugins: [
     react(),
     // The `lan` mode serves HTTPS on the Wi-Fi so a phone can use the mic.
@@ -69,7 +74,7 @@ export default defineConfig(({ mode }) => ({
         theme_color: '#fffaf5', // index.html overrides per light/dark mode
         background_color: '#fffaf5',
         display: 'standalone',
-        start_url: '/',
+        // start_url and scope default to `base`, so the installed app opens at the right path.
         icons: [
           { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
           { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
@@ -102,8 +107,9 @@ export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Large JSON (the dictionary) parses much faster as JSON.parse('…') than as a JS literal.
   json: { stringify: true },
-  // The phone build gets its own folder, so rebuilding it never disturbs the Mac app's files.
-  build: { outDir: mode === 'lan' ? 'dist-lan' : 'dist' },
+  // The phone and GitHub Pages builds get their own folders, so rebuilding them never disturbs
+  // the Mac app's files.
+  build: { outDir: mode === 'lan' ? 'dist-lan' : mode === 'pages' ? 'dist-pages' : 'dist' },
   server: { port: DEV_PORT, strictPort: true, https: mode === 'lan' ? lanHttps : undefined },
   preview: {
     port: mode === 'lan' ? LAN_APP_PORT : APP_PORT,

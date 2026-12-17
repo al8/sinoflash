@@ -2,7 +2,7 @@
 
 SinoFlash is a speaking-practice flashcard app for Mandarin. It shows a character or phrase, listens to you say it, and checks your answer. It keeps a tagged library of your words and a history of how you did on each one, plus an untracked Learn mode for studying.
 
-V1 is a **Progressive Web App (PWA)**: a website that can also be installed like an app. It runs locally on a MacBook at `localhost`, with no cloud hosting and no hosted database.
+V1 is a **Progressive Web App (PWA)**: a website that can also be installed like an app. It runs locally on a MacBook at `localhost`, or as static files on GitHub Pages; either way there is no server code and no hosted database, and your words stay in the browser.
 
 ---
 
