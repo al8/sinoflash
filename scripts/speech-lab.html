@@ -15,9 +15,10 @@
     </style>
   </head>
   <body>
-    <p><b>Round 4:</b> reload this page before each test. Round 5: run T. Follow the big prompt; never tap a running test.</p>
+    <p><b>Round 4:</b> reload this page before each test. Round 6: run U. Follow the big prompt; never tap a running test.</p>
     <div id="buttons"></div>
     <div id="prompt" style="font-size:26px;font-weight:700;min-height:1.4em"></div>
+    <button id="tts" style="display:none;background:#36c;color:#fff">🔊 Read 你好 aloud</button>
     <div id="heard"></div>
     <div id="log"></div>
     <script>
@@ -45,6 +46,7 @@
         P: ['Stop early: say a word each time it says SAY A WORD', { early: true }],
         Q: ['Continuous: say 3 words, 4 s apart', { continuous: true }],
         T: ['Continuous + read-aloud + mic meter: follow the prompts (~40 s)', { combo: true }],
+        U: ['Continuous + tap to read aloud: follow the prompts', { tapTts: true }],
       }
       const prompt = (t) => { document.getElementById('prompt').textContent = t; log(`prompt: ${t}`) }
       let run = null
@@ -137,7 +139,27 @@
             await Promise.race([cur.ended, sleep(15000)])
             await sleep(300)
           }
-        } else if (opts.combo) {
+        } else if (opts.tapTts) {
+          cur = session({ continuous: true }); await cur.started
+          const finals = () => heardEl.textContent.trim().split(/\s+/).filter(Boolean).length
+          const waitFinal = async (ms) => { const k = finals(); const t = performance.now(); while (finals() === k && performance.now() - t < ms) await sleep(200); return finals() > k }
+          prompt('SAY A WORD (1: baseline)')
+          log(`1 baseline heard: ${await waitFinal(10000)}`)
+          const btn = document.getElementById('tts')
+          btn.style.display = 'block'
+          prompt('TAP “Read 你好 aloud” below — do you hear it?')
+          await new Promise((res) => {
+            btn.onclick = () => {
+              const u = new SpeechSynthesisUtterance('你好'); u.lang = 'zh-TW'
+              u.onstart = () => log('tts start'); u.onend = () => { log('tts end'); res() }; u.onerror = (e) => { log(`tts error ${e.error}`); res() }
+              log('tts tapped'); speechSynthesis.speak(u); setTimeout(res, 6000)
+            }
+          })
+          btn.style.display = 'none'
+          await sleep(2500)
+          prompt('SAY A WORD (2: after read-aloud)')
+          log(`2 after tts heard: ${await waitFinal(12000)}`)
+                } else if (opts.combo) {
           cur = session({ continuous: true }); await cur.started
           const finals = () => heardEl.textContent.trim().split(/\s+/).filter(Boolean).length
           const waitFinal = async (ms) => { const k = finals(); const t = performance.now(); while (finals() === k && performance.now() - t < ms) await sleep(200); return finals() > k }
