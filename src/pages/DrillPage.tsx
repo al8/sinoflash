@@ -16,7 +16,7 @@ import DrillSummary from './drill/DrillSummary.tsx'
 
 type Phase =
   | { kind: 'setup' }
-  | { kind: 'run'; session: Session; cards: Card[]; plan: Plan }
+  | { kind: 'run'; session: Session; cards: Card[]; plan: Plan; countdown: boolean }
   | {
       kind: 'done'
       cards: Card[]
@@ -61,13 +61,13 @@ export default function DrillPage() {
   }
 
   /** Start a drill: a set drill uses `plan.set` (reordered), a timed one the shuffled pool. */
-  async function begin(plan: Plan) {
+  async function begin(plan: Plan, countdown = false) {
     const timed = plan.timedSeconds !== undefined
     const cards = timed
       ? drillDeck(plan.pool, 'random', 0, newSeed())
       : await deck(plan.set ?? plan.pool, 0)
     const session = await startSession(plan.filter, settings, plan.timedSeconds)
-    setPhase({ kind: 'run', session, cards, plan })
+    setPhase({ kind: 'run', session, cards, plan, countdown })
   }
 
   if (total === 0)
@@ -93,6 +93,7 @@ export default function DrillPage() {
         pool={phase.plan.pool}
         timedSeconds={phase.plan.timedSeconds}
         settings={settings}
+        countdown={phase.countdown}
         onEnd={(cards, outcomes, times, expired) => {
           void endSession(phase.session.id)
           setPhase({ kind: 'done', cards, outcomes, times, expired, plan: phase.plan })
@@ -121,10 +122,10 @@ export default function DrillPage() {
         settings={settings}
         onStart={(matching, filter) => {
           if (settings.drillMode === 'timed')
-            return void begin({ pool: matching, filter, timedSeconds: settings.drillSeconds })
+            return void begin({ pool: matching, filter, timedSeconds: settings.drillSeconds }, true)
           // A set drill picks its cards once; Try again repeats the same ones.
           void deck(matching, settings.sessionLength).then((set) =>
-            begin({ pool: matching, set, filter }),
+            begin({ pool: matching, set, filter }, true),
           )
         }}
       />

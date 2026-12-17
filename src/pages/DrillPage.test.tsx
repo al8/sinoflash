@@ -7,6 +7,7 @@ import { db } from '../db/db'
 import { updateSettings } from '../db/settings'
 import { resetRecognizerQueue } from '../speech/recognizer'
 import DrillPage from './DrillPage'
+import { countdownTiming } from '../lib/drill'
 
 /** Just enough of Chrome's SpeechRecognition: captures audio, then hears what we say. */
 class FakeRecognition extends EventTarget {
@@ -61,6 +62,12 @@ async function say(text: string, startedMs?: number) {
   act(() => rec.say(text))
 }
 
+/** Start drill, then wait out Ready · Set · Go (shortened in these tests). */
+async function clickStart() {
+  fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+  await waitFor(() => expect(document.querySelector('.learn-hanzi')).not.toBeNull())
+}
+
 const outcomes = async () => (await db.results.orderBy('at').toArray()).map((r) => r.outcome)
 
 beforeEach(async () => {
@@ -69,6 +76,7 @@ beforeEach(async () => {
   resetRecognizerQueue()
   FakeRecognition.last = null
   vi.stubGlobal('SpeechRecognition', FakeRecognition)
+  countdownTiming.stepMs = 1
 })
 afterEach(() => vi.unstubAllGlobals())
 
@@ -89,9 +97,25 @@ describe('Drill page', () => {
     const start = async () => {
       renderPage()
       await screen.findByText(/matching cards/) // cards loaded: Start is enabled
-      fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+      await clickStart()
       await screen.findByText('1 of 3')
     }
+
+    it('counts Ready · Set · Go before the first card, with the mic open but not listening', async () => {
+      countdownTiming.stepMs = 200
+      renderPage()
+      await screen.findByText(/matching cards/)
+      fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+      expect(await screen.findByText('Ready…')).toBeInTheDocument()
+      expect(document.querySelector('.learn-hanzi')).toBeNull() // the card is hidden
+      expect(screen.getByRole('button', { name: /Skip/ })).toBeDisabled()
+      expect(FakeRecognition.last).toBeNull() // not listening yet
+      expect(await screen.findByText('Set…')).toBeInTheDocument()
+      expect(await screen.findByText('Go!')).toBeInTheDocument()
+      await waitFor(() => expect(document.querySelector('.learn-hanzi')).not.toBeNull())
+      expect(screen.queryByText('Go!')).not.toBeInTheDocument()
+      await waitFor(() => expect(FakeRecognition.last).not.toBeNull()) // listening now
+    })
 
     it('sets up: order and length are remembered, the count follows the filter', async () => {
       renderPage()
@@ -233,7 +257,7 @@ describe('Drill page', () => {
       expect(await screen.findByRole('button', { name: /Start drill/ })).toBeInTheDocument()
     })
 
-    it('Try again runs the same cards as a new session', async () => {
+    it('Try again runs the same cards as a new session, without the countdown', async () => {
       await updateSettings({ sessionLength: 10 })
       await start()
       await say('再見')
@@ -243,7 +267,8 @@ describe('Drill page', () => {
       expect(screen.getByText('✓ Marked correct')).toBeInTheDocument()
       fireEvent.click(screen.getByRole('button', { name: /Try again/ }))
       expect(await screen.findByText('1 of 3')).toBeInTheDocument()
-      expect(screen.getByText('你好')).toBeInTheDocument()
+      expect(screen.getByText('你好')).toBeInTheDocument() // straight in: no countdown
+      expect(screen.queryByText('Ready…')).not.toBeInTheDocument()
       expect(await db.sessions.count()).toBe(2)
     })
 
@@ -267,7 +292,7 @@ describe('Drill page', () => {
         await updateSettings({ drillMode: 'timed', drillSeconds: 2 })
         renderPage()
         await screen.findByText(/matching cards/)
-        fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+        await clickStart()
         expect(await screen.findByRole('timer')).toHaveTextContent('0:02')
         const answer = () => document.querySelector('.learn-hanzi')!.textContent!
         for (let i = 0; i < 4; i++) await say(answer()) // 3 cards, then a 4th: reshuffled
@@ -284,7 +309,7 @@ describe('Drill page', () => {
         await updateSettings({ drillMode: 'timed', drillSeconds: 1 })
         renderPage()
         await screen.findByText(/matching cards/)
-        fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+        await clickStart()
         expect(await screen.findByText('Drill done', {}, { timeout: 3000 })).toBeInTheDocument()
         expect(screen.getByText('⏱ Expired (not counted)')).toBeInTheDocument()
         expect(screen.getByText(/correct in 1 s/)).toBeInTheDocument()
@@ -295,7 +320,7 @@ describe('Drill page', () => {
         await updateSettings({ drillMode: 'timed', drillSeconds: 1 })
         renderPage()
         await screen.findByText(/matching cards/)
-        fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+        await clickStart()
         await screen.findByRole('timer')
         fireEvent.keyDown(window, { key: ' ' })
         await new Promise((r) => setTimeout(r, 1300))

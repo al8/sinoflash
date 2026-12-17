@@ -10,7 +10,14 @@ import { CORRECT_OUTCOMES, SKIPPED_OUTCOMES } from '../../db/types.ts'
 import { useStudyTime } from '../../hooks/useStudyTime.ts'
 import { useWakeLock } from '../../hooks/useWakeLock.ts'
 import { pinyinFor } from '../../lib/display.ts'
-import { CardClock, correctOutcome, giveUpOutcome, OUTCOME_LABEL } from '../../lib/drill.ts'
+import {
+  CardClock,
+  correctOutcome,
+  COUNTDOWN,
+  countdownTiming,
+  giveUpOutcome,
+  OUTCOME_LABEL,
+} from '../../lib/drill.ts'
 import { newSeed, shuffled } from '../../lib/shuffle.ts'
 import type { MatchResult } from '../../lib/match.ts'
 import type { VoiceCommand } from '../../lib/voiceCommands.ts'
@@ -45,6 +52,7 @@ export default function DrillRun({
   pool,
   timedSeconds,
   settings,
+  countdown = false,
   onEnd,
 }: {
   session: Session
@@ -54,6 +62,9 @@ export default function DrillRun({
   /** Timed drill: its length; the session ends when this much card time is used. */
   timedSeconds?: number
   settings: Settings
+  /** Ready · Set · Go before the first card. The mic opens meanwhile, so the first card is
+   * heard at once; nothing is shown, timed or graded until it's over. */
+  countdown?: boolean
   /** The session is over (all cards done, or End): the results so far. */
   onEnd: (
     cards: Card[],
@@ -72,7 +83,17 @@ export default function DrillRun({
   const [current, setCurrent] = useState(0) // the first unfinished card
   const [view, setView] = useState(0) // the card on screen (< current while reviewing)
   const [paused, setPaused] = useState(false)
-  useStudyTime('drill', !paused) // reviewing and Say practice count
+  const [step, setStep] = useState<number | null>(countdown ? 0 : null) // COUNTDOWN index
+  const counting = step !== null
+  useEffect(() => {
+    if (step === null) return
+    const t = setTimeout(
+      () => setStep(step + 1 < COUNTDOWN.length ? step + 1 : null),
+      countdownTiming.stepMs,
+    )
+    return () => clearTimeout(t)
+  }, [step])
+  useStudyTime('drill', !paused && !counting) // reviewing and Say practice count
   const [tried, setTried] = useState<MatchResult | null>(null) // latest try on the live card
   const [practice, setPractice] = useState<MatchResult | null>(null) // latest try in review
   const [tries, setTries] = useState(0)
@@ -219,7 +240,7 @@ export default function DrillRun({
     keys.current = (e: KeyboardEvent) => {
       const el = e.target instanceof Element ? e.target : null
       if (el?.closest('input, textarea, select, [contenteditable]')) return
-      if (e.metaKey || e.ctrlKey || e.altKey) return
+      if (e.metaKey || e.ctrlKey || e.altKey || counting) return
       if (e.key === ' ' && !el?.closest('button')) togglePause()
       else if (e.key === 'ArrowLeft') goTo(view - 1)
       else if (e.key === 'ArrowRight' && reviewing) goTo(view + 1)
@@ -293,7 +314,17 @@ export default function DrillRun({
         </button>
       </div>
 
-      {card && (
+      {counting && (
+        <div className="card-stage">
+          <div className="learn-card drill-card countdown-card">
+            <p key={step} className={`ready-step ${step === COUNTDOWN.length - 1 ? 'go' : ''}`}>
+              {COUNTDOWN[step]}
+            </p>
+          </div>
+        </div>
+      )}
+
+      {card && !counting && (
         <div
           className="card-stage"
           onPointerDown={(e) => {
@@ -384,19 +415,23 @@ export default function DrillRun({
         </div>
       )}
 
+      {/* During the countdown it's mounted but held (disabled, hidden): the mic opens, and
+          listening starts the moment the card shows. */}
       {card && !(live && paused) && (
-        <PronunciationTester
-          key={`${view}-${reviewing ? 'review' : 'live'}`}
-          card={card}
-          settings={settings}
-          disabled={speaking}
-          autoStart
-          hideControls
-          onResult={reviewing ? setPractice : onResult}
-          onCommand={live ? onCommand : undefined}
-          onCapture={live ? onCapture : undefined}
-          onSpeechStart={live ? onSpeechStart : undefined}
-        />
+        <div hidden={counting}>
+          <PronunciationTester
+            key={`${view}-${reviewing ? 'review' : 'live'}`}
+            card={card}
+            settings={settings}
+            disabled={speaking || counting}
+            autoStart
+            hideControls
+            onResult={reviewing ? setPractice : onResult}
+            onCommand={live ? onCommand : undefined}
+            onCapture={live ? onCapture : undefined}
+            onSpeechStart={live ? onSpeechStart : undefined}
+          />
+        </div>
       )}
       {live && tries > 0 && !paused && (
         <p className="said-right">
@@ -408,19 +443,20 @@ export default function DrillRun({
 
       {/* Pinned to the bottom of the screen on a phone, within thumb reach. */}
       <div className="transport" role="toolbar" aria-label="Drill">
-        <button onClick={skip} disabled={!live || paused}>
+        <button onClick={skip} disabled={!live || paused || counting}>
           <span aria-hidden="true">↷</span>
           Skip
         </button>
         <button
           className={`main ${paused || reviewing ? '' : 'on'}`}
           onClick={togglePause}
+          disabled={counting}
           aria-label={paused || reviewing ? 'Resume' : 'Pause'}
         >
           <span aria-hidden="true">{paused || reviewing ? '▶' : '⏸'}</span>
           {paused || reviewing ? 'Resume' : 'Pause'}
         </button>
-        <button onClick={say} disabled={!live || paused}>
+        <button onClick={say} disabled={!live || paused || counting}>
           <span aria-hidden="true">🔊</span>
           Say
         </button>

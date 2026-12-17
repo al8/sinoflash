@@ -79,3 +79,7 @@ export class CardClock {
     this.since = null
   }
 }
+
+/** Drill: the countdown before the first card, one step per `countdownTiming.stepMs`. */
+export const COUNTDOWN = ['Ready…', 'Set…', 'Go!'] as const
+export const countdownTiming = { stepMs: 800 } // tests shorten it

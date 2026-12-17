@@ -1304,6 +1304,36 @@ kbd {
   font-size: 1.4rem;
   margin: 24px 0;
 }
+/* Ready · Set · Go before the first card: each word pops in where the card will be. */
+.ready-step {
+  font-size: 2.6rem;
+  font-weight: 700;
+  margin: 24px 0;
+  color: var(--muted);
+  animation: ready-pop 0.8s ease-out both;
+}
+.ready-step.go {
+  color: var(--accent-text);
+}
+@keyframes ready-pop {
+  from {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  30% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ready-step {
+    animation: none;
+  }
+}
 .result-badge {
   margin-top: 4px;
   font-weight: 600;
