@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useCallback, useEffect, useState } from 'react'
 import { getSettings, updateSettings } from '../db/settings.ts'
+import { rlog } from '../lib/remoteLog.ts'
 
 export interface MicState {
   /** Audio inputs; labels are empty until mic permission is granted. */
@@ -87,6 +88,7 @@ export function useMic({ open = true }: { open?: boolean } = {}): MicState {
       })
       .then(async (s) => {
         if (cancelled) return s.getTracks().forEach((t) => t.stop())
+        rlog(`mic opened: ${s.getAudioTracks()[0]?.label ?? '?'}`)
         opened = s
         setStream(s)
         setError(null)
@@ -95,6 +97,7 @@ export function useMic({ open = true }: { open?: boolean } = {}): MicState {
       .catch((e: unknown) => !cancelled && setError(e instanceof Error ? e.message : String(e)))
     return () => {
       cancelled = true
+      if (opened) rlog('mic closed')
       opened?.getTracks().forEach((t) => t.stop())
       setStream(null)
     }

@@ -6,6 +6,7 @@ import MicChip from '../speech/MicChip.tsx'
 import MicMeter from '../speech/MicMeter.tsx'
 import { type Listening, webSpeechRecognizer as recognizer } from '../speech/recognizer.ts'
 import { useMic } from '../speech/useMic.ts'
+import { rlog } from '../lib/remoteLog.ts'
 
 type Outcome =
   | { kind: 'graded'; result: MatchResult }
@@ -100,6 +101,7 @@ export default function PronunciationTester({
     if (!recognizer.supported) return
     const word = card ? (settings.variant === 'zh-TW' ? card.traditional : card.simplified) : ''
     usedStream.current = mic.stream
+    rlog(`tester: listen for ${word || '(mic check)'}`)
     if (!captured.current) {
       clearTimeout(stall.current)
       stall.current = setTimeout(() => setStalled(true), STALL_MS)
@@ -194,6 +196,9 @@ export default function PronunciationTester({
   // Start once the mic is ready (autoStart); pause while audio plays and carry on after.
   useEffect(() => {
     disabledRef.current = disabled
+    rlog(
+      `tester: ${disabled ? 'paused (audio)' : 'unpaused'} active=${activeRef.current} micReady=${mic.ready}`,
+    )
     if (!activeRef.current || !mic.ready) return
     if (disabled) {
       clearTimeout(restart.current)
@@ -207,6 +212,7 @@ export default function PronunciationTester({
     if (!mic.stream || usedStream.current === mic.stream) return
     const old = rec.current
     rec.current = null
+    rlog('tester: mic stream changed, restarting')
     old.abort()
     listen.current()
   }, [mic.stream])

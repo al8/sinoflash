@@ -2,7 +2,7 @@
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import { existsSync, readFileSync } from 'node:fs'
 import react from '@vitejs/plugin-react'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 import pkg from './package.json' with { type: 'json' }
 
@@ -27,11 +27,31 @@ const lanHttps =
     ? { cert: readFileSync(LAN_CERT), key: readFileSync(LAN_KEY) }
     : undefined
 
+// Phone diagnostics: the LAN build POSTs log lines to /__log (src/lib/remoteLog.ts); print
+// them here, so speech problems on the phone show up in the Mac's terminal.
+function phoneLog(): Plugin {
+  return {
+    name: 'sinoflash:phone-log',
+    configurePreviewServer(server) {
+      server.middlewares.use('/__log', (req, res) => {
+        let body = ''
+        req.on('data', (c: Buffer) => (body += c))
+        req.on('end', () => {
+          for (const line of body.split('\n')) if (line) console.log(`[phone] ${line}`)
+          res.statusCode = 204
+          res.end()
+        })
+      })
+    },
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
     // The `lan` mode serves HTTPS on the Wi-Fi so a phone can use the mic.
     ...(mode === 'lan' && !lanHttps ? [basicSsl()] : []),
+    ...(mode === 'lan' ? [phoneLog()] : []),
     VitePWA({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'apple-touch-icon.png'],

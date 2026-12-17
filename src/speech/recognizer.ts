@@ -5,6 +5,7 @@
 // Chrome extras are each feature-detected and reported in `applied`:
 //   processLocally (on-device), phrases (boosting; on-device only), quality, start(track).
 import type { Variant } from '../db/types.ts'
+import { rlog } from '../lib/remoteLog.ts'
 
 export interface Alternative {
   transcript: string
@@ -75,6 +76,7 @@ export interface SpeechRecognizer {
 // down (e.g. right after abort()): no events at all, though the mic is live. So each
 // listen waits for the previous recognizer's 'end' (or 1.5 s at most) before starting.
 let lastEnd: Promise<void> | null = null
+let listenCount = 0 // numbers each listen in the phone diagnostics log
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms))
 /** For tests: forget any recognizer still running. */
 export const resetRecognizerQueue = () => {
@@ -106,6 +108,8 @@ export const webSpeechRecognizer: SpeechRecognizer = {
     const R = ctor()
     if (!R) throw new Error('Speech recognition is not supported in this browser')
     const rec = new R()
+    const id = ++listenCount
+    const log = (m: string) => rlog(`rec#${id} ${m}`)
     const previous = lastEnd
     let resolveEnd!: () => void
     const myEnd = new Promise<void>((r) => (resolveEnd = r))
@@ -139,6 +143,9 @@ export const webSpeechRecognizer: SpeechRecognizer = {
 
     const startedAt = performance.now()
     const since = () => Math.round(performance.now() - startedAt)
+    log(
+      `listen ${opts.lang} [${applied.join(', ')}] track=${opts.track ? opts.track.readyState : 'none'}${previous ? ' (waiting for previous)' : ''}`,
+    )
     let speechAt: number | null = null
     let result: ListenOutcome | null = null
     let lastInterim = ''
@@ -147,6 +154,9 @@ export const webSpeechRecognizer: SpeechRecognizer = {
     const end = (outcome: ListenOutcome) => {
       if (ended) return
       ended = true
+      log(
+        `done: ${outcome.reason}${outcome.error ? ` ${outcome.error}` : ''}${outcome.fromInterim ? ' (from interim)' : ''} @${since()}`,
+      )
       handlers.onEnd?.(outcome)
     }
     const noResult = { alternatives: [], totalMs: null, afterSpeechMs: null }
@@ -159,9 +169,13 @@ export const webSpeechRecognizer: SpeechRecognizer = {
       'speechend',
       'audioend',
     ] as const)
-      rec.addEventListener(ev, () => handlers.onEvent?.(ev, since()))
+      rec.addEventListener(ev, () => {
+        log(`${ev} @${since()}`)
+        handlers.onEvent?.(ev, since())
+      })
     rec.addEventListener('speechstart', () => {
       speechAt = performance.now()
+      log(`speechstart @${since()}`)
       handlers.onEvent?.('speechstart', since())
       handlers.onSpeechStart?.()
     })
@@ -169,9 +183,13 @@ export const webSpeechRecognizer: SpeechRecognizer = {
       const last = e.results[e.results.length - 1]
       if (!last.isFinal) {
         lastInterim = last[0].transcript
+        log(`interim @${since()} "${lastInterim}"`)
         handlers.onInterim?.(lastInterim)
         return
       }
+      log(
+        `final @${since()} ${Array.from(last, (a) => `"${a.transcript}"`).join(' | ')}${result ? ' (ignored: already have one)' : ''}`,
+      )
       if (result) return
       const alternatives: Alternative[] = []
       for (let i = 0; i < last.length; i++)
@@ -186,13 +204,18 @@ export const webSpeechRecognizer: SpeechRecognizer = {
       }
       handlers.onResult?.(result)
     })
-    rec.addEventListener('nomatch', () => handlers.onEvent?.('nomatch', since()))
+    rec.addEventListener('nomatch', () => {
+      log(`nomatch @${since()}`)
+      handlers.onEvent?.('nomatch', since())
+    })
     rec.addEventListener('error', (e) => {
+      log(`error @${since()} ${e.error} ${e.message ?? ''}`)
       handlers.onEvent?.(`error ${e.error}`, since())
       error = e.error
     })
     rec.addEventListener('end', () => {
       ended_()
+      log(`end @${since()}`)
       handlers.onEvent?.('end', since())
       if (result) return end(result)
       if (error === 'aborted') return end({ reason: 'aborted', ...noResult })
@@ -221,6 +244,7 @@ export const webSpeechRecognizer: SpeechRecognizer = {
         return end({ reason: cancelled, ...noResult })
       }
       started = true
+      log(`start() @${since()}`)
       try {
         if (opts.track) {
           try {
@@ -233,6 +257,7 @@ export const webSpeechRecognizer: SpeechRecognizer = {
           }
         } else rec.start()
       } catch (err) {
+        log(`start() threw: ${err instanceof Error ? err.message : String(err)}`)
         ended_()
         queueMicrotask(() =>
           end({
@@ -254,10 +279,12 @@ export const webSpeechRecognizer: SpeechRecognizer = {
     return {
       applied,
       stop: () => {
+        log(`stop() @${since()}`)
         if (started) rec.stop()
         else cancelled ??= 'no-speech'
       },
       abort: () => {
+        log(`abort() @${since()}`)
         error = 'aborted'
         result = null
         if (started) rec.abort()
