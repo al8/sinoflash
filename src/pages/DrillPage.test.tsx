@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { addCard } from '../db/cards'
 import { db } from '../db/db'
 import { updateSettings } from '../db/settings'
@@ -115,6 +115,32 @@ describe('Drill page', () => {
       await waitFor(() => expect(document.querySelector('.learn-hanzi')).not.toBeNull())
       expect(screen.queryByText('Go!')).not.toBeInTheDocument()
       await waitFor(() => expect(FakeRecognition.last).not.toBeNull()) // listening now
+    })
+
+    it('"Ready…" waits for the mic permission prompt, then counts on', async () => {
+      let allow!: (s: MediaStream) => void
+      const track = { stop: vi.fn(), label: 'Test mic', readyState: 'live' }
+      const stream = { getTracks: () => [track], getAudioTracks: () => [track] }
+      Object.defineProperty(navigator, 'mediaDevices', {
+        configurable: true,
+        value: {
+          getUserMedia: vi.fn(() => new Promise<MediaStream>((r) => (allow = r))),
+          enumerateDevices: vi.fn(async () => []),
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        },
+      })
+      onTestFinished(() => {
+        delete (navigator as { mediaDevices?: unknown }).mediaDevices
+      })
+      renderPage()
+      await screen.findByText(/matching cards/)
+      fireEvent.click(screen.getByRole('button', { name: /Start drill/ }))
+      expect(await screen.findByText('Allow the microphone to start')).toBeInTheDocument()
+      await new Promise((r) => setTimeout(r, 50)) // well past a 1 ms step: still waiting
+      expect(screen.getByText('Ready…')).toBeInTheDocument()
+      act(() => allow(stream as unknown as MediaStream))
+      await waitFor(() => expect(document.querySelector('.learn-hanzi')).not.toBeNull())
     })
 
     it('sets up: order and length are remembered, the count follows the filter', async () => {

@@ -85,14 +85,15 @@ export default function DrillRun({
   const [paused, setPaused] = useState(false)
   const [step, setStep] = useState<number | null>(countdown ? 0 : null) // COUNTDOWN index
   const counting = step !== null
+  const [micSettled, setMicSettled] = useState(!countdown) // "Ready…" holds until it is
   useEffect(() => {
-    if (step === null) return
+    if (step === null || (step === 0 && !micSettled)) return
     const t = setTimeout(
       () => setStep(step + 1 < COUNTDOWN.length ? step + 1 : null),
       countdownTiming.stepMs,
     )
     return () => clearTimeout(t)
-  }, [step])
+  }, [step, micSettled])
   useStudyTime('drill', !paused && !counting) // reviewing and Say practice count
   const [tried, setTried] = useState<MatchResult | null>(null) // latest try on the live card
   const [practice, setPractice] = useState<MatchResult | null>(null) // latest try in review
@@ -320,6 +321,9 @@ export default function DrillRun({
             <p key={step} className={`ready-step ${step === COUNTDOWN.length - 1 ? 'go' : ''}`}>
               {COUNTDOWN[step]}
             </p>
+            {step === 0 && !micSettled && (
+              <p className="muted small mic-ask">Allow the microphone to start</p>
+            )}
           </div>
         </div>
       )}
@@ -424,6 +428,8 @@ export default function DrillRun({
             card={card}
             settings={settings}
             disabled={speaking || counting}
+            warmUp={counting}
+            onMicSettled={() => setMicSettled(true)}
             autoStart
             hideControls
             onResult={reviewing ? setPractice : onResult}

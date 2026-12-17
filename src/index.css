@@ -1329,6 +1329,15 @@ kbd {
     opacity: 1;
   }
 }
+.mic-ask {
+  margin: -12px 0 16px;
+  animation: fade-in 0.2s 0.6s both; /* only if the wait lasts (a permission prompt) */
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .ready-step {
     animation: none;

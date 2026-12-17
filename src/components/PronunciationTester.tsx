@@ -44,6 +44,8 @@ export default function PronunciationTester({
   onCapture,
   onSpeechStart,
   inline = false,
+  warmUp = false,
+  onMicSettled,
 }: {
   /** The card to grade against; without one, just show what was heard (mic check). */
   card?: Card
@@ -64,6 +66,11 @@ export default function PronunciationTester({
   onSpeechStart?: () => void
   /** Compact: result beside the button; the mic is open (with a level bar) only while listening. */
   inline?: boolean
+  /** Held before use (the drill's countdown): open the mic now, asking for permission if it
+   * isn't remembered (Safari asks on each visit), so the prompt doesn't come mid-card. */
+  warmUp?: boolean
+  /** With warmUp: the mic is open, or failed (the error shows once it's in use). */
+  onMicSettled?: () => void
 }) {
   const [active, setActive] = useState(autoStart)
   const mic = useMic({ open: !inline || active })
@@ -205,6 +212,17 @@ export default function PronunciationTester({
       rec.current?.abort()
     } else if (!rec.current) listen.current()
   }, [disabled, mic.ready])
+
+  const warm = useRef({ settled: onMicSettled, enable: mic.enable })
+  useLayoutEffect(() => {
+    warm.current = { settled: onMicSettled, enable: mic.enable }
+  })
+  useEffect(() => {
+    if (!warmUp) return
+    const noMic = !recognizer.supported || !navigator.mediaDevices
+    if (noMic || mic.stream || mic.error) return warm.current.settled?.()
+    if (mic.ready && !mic.enabled) warm.current.enable() // not allowed yet: ask now
+  }, [warmUp, mic.ready, mic.enabled, mic.stream, mic.error])
 
   // A different mic was chosen (or opened late) while listening: switch to it.
   useEffect(() => {
