@@ -21,7 +21,7 @@ import { speak, stopSpeaking } from '../speech/tts.ts'
 import { pickVoice, useVoices } from '../speech/voices.ts'
 
 const SLOW = 0.5 // × the read-aloud speed
-const ADVANCE_MS = 3000 // auto-advance: from a correct answer to the next card
+const ADVANCE_MS = 3000 // Say it and advance: from a correct answer to the next card
 
 /** Characters shown on the card (both forms when the script setting is Both). */
 const hanziLength = (c: Card, script: Settings['script']) =>
@@ -56,7 +56,9 @@ export default function LearnPage() {
   useStudyTime('passive', auto === 'playing')
   useStudyTime('learn', auto !== 'playing' && activity.active)
   const [looping, setLooping] = useState(false)
-  const [autoAdvance, setAutoAdvance] = useState(true)
+  // Say it and advance: listen on each card, and after a correct answer move on. Off when
+  // Learn opens, so the mic isn't used until asked for.
+  const [sayIt, setSayIt] = useState(false)
   const [advancing, setAdvancing] = useState<string | null>(null) // card counting down
 
   // In card-number order (1 = oldest, unless renumbered in the Library).
@@ -197,7 +199,7 @@ export default function LearnPage() {
       void play(true) // reveals the answer and says it slowly, once
     else go(at + (c === 'previous' ? -1 : 1)) // next or skip
   }
-  // Auto-advance: after a correct answer, go to the next card in 3 s (the Next button
+  // Say it and advance: after a correct answer, go to the next card in 3 s (the Next button
   // brightens as it counts down). Pressing any button or key cancels it.
   const advance = useRef(() => {})
   useLayoutEffect(() => {
@@ -423,15 +425,15 @@ export default function LearnPage() {
               <span aria-hidden="true">🔀</span> Shuffle
             </button>
             <button
-              className={`toggle ${autoAdvance ? 'on' : ''}`}
-              aria-pressed={autoAdvance}
-              title="After a correct answer, go to the next card in 3 seconds (any button or key cancels)"
+              className={`toggle say-advance ${sayIt ? 'on' : ''}`}
+              aria-pressed={sayIt}
+              title="Listen on each card; after a correct answer, go to the next in 3 seconds (any button or key cancels)"
               onClick={() => {
-                setAutoAdvance(!autoAdvance)
+                setSayIt(!sayIt)
                 setAdvancing(null)
               }}
             >
-              <span aria-hidden="true">⏭</span> Auto-advance
+              <span aria-hidden="true">🎤</span> Say it and advance
             </button>
           </div>
 
@@ -442,20 +444,23 @@ export default function LearnPage() {
               {looping ? ', round and round' : ''}. The mic is off.
             </p>
           ) : (
-            <PronunciationTester
-              key={card.id}
-              card={card}
-              settings={settings}
-              disabled={speaking}
-              autoStart
-              onResult={(r) => {
-                setTried(r)
-                if (r?.correct) setRevealed(true)
-                if (r?.correct && autoAdvance) setAdvancing(card.id)
-              }}
-              onCommand={(c) => commandRef.current(c)}
-              onSpeechStart={activity.ping}
-            />
+            sayIt && (
+              <PronunciationTester
+                key={card.id}
+                card={card}
+                settings={settings}
+                disabled={speaking}
+                autoStart
+                hideControls
+                onResult={(r) => {
+                  setTried(r)
+                  if (r?.correct) setRevealed(true)
+                  if (r?.correct) setAdvancing(card.id)
+                }}
+                onCommand={(c) => commandRef.current(c)}
+                onSpeechStart={activity.ping}
+              />
+            )
           )}
           {auto === 'ended' && (
             <p className="muted small status-line" role="status">

@@ -178,7 +178,7 @@ describe('Learn page', () => {
     })
   })
 
-  describe('auto-advance', () => {
+  describe('Say it and advance', () => {
     /** Just enough of Chrome's SpeechRecognition to say a final answer. */
     class FakeRecognition extends EventTarget {
       static last: FakeRecognition | null = null
@@ -210,14 +210,18 @@ describe('Learn page', () => {
     })
     afterEach(() => vi.unstubAllGlobals())
 
+    const turnOn = async () => {
+      renderPage()
+      await screen.findByText('你好')
+      fireEvent.click(screen.getByRole('button', { name: /Say it and advance/ }))
+    }
     const sayRight = async () => {
       await waitFor(() => expect(FakeRecognition.last).not.toBeNull())
       act(() => FakeRecognition.last!.say('你好'))
     }
 
     it('after a correct answer, counts down on Next, then moves on', async () => {
-      renderPage()
-      await screen.findByText('你好')
+      await turnOn()
       await sayRight()
       expect(screen.getByRole('button', { name: 'Next card' })).toHaveClass('advancing')
       expect(screen.getByText('1 of 2')).toBeInTheDocument()
@@ -225,8 +229,7 @@ describe('Learn page', () => {
     }, 8000)
 
     it('any button or key cancels the countdown', async () => {
-      renderPage()
-      await screen.findByText('你好')
+      await turnOn()
       await sayRight()
       const next = screen.getByRole('button', { name: 'Next card' })
       expect(next).toHaveClass('advancing')
@@ -234,14 +237,21 @@ describe('Learn page', () => {
       expect(next).not.toHaveClass('advancing')
     })
 
-    it('is on by default, and can be turned off', async () => {
+    it('is off when Learn opens: no listening until turned on, and off again stops it', async () => {
       renderPage()
       await screen.findByText('你好')
-      const toggle = screen.getByRole('button', { name: /Auto-advance/ })
-      expect(toggle).toHaveAttribute('aria-pressed', 'true')
+      const toggle = screen.getByRole('button', { name: /Say it and advance/ })
+      expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      await new Promise((r) => setTimeout(r, 50))
+      expect(FakeRecognition.last).toBeNull() // the mic isn't used
       fireEvent.click(toggle)
+      expect(toggle).toHaveAttribute('aria-pressed', 'true')
       await sayRight()
+      expect(screen.getByRole('button', { name: 'Next card' })).toHaveClass('advancing')
+      fireEvent.click(toggle) // off: cancels the countdown and stops listening
+      expect(toggle).toHaveAttribute('aria-pressed', 'false')
       expect(screen.getByRole('button', { name: 'Next card' })).not.toHaveClass('advancing')
+      expect(screen.queryByRole('img', { name: 'Listening' })).not.toBeInTheDocument()
     })
   })
 })

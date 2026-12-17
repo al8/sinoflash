@@ -1058,6 +1058,12 @@ kbd {
     line-height: 1.1;
   }
 }
+/* "Say it and advance" is the longest label: a wider share, so it stays on one line. */
+.card-actions button.say-advance {
+  flex-grow: 1.7;
+  max-width: 250px;
+  white-space: nowrap;
+}
 .card-actions button.toggle.on {
   background: color-mix(in srgb, var(--accent) 14%, transparent);
   border-color: var(--accent);
