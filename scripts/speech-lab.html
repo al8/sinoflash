@@ -1,0 +1,123 @@
+<!doctype html>
+<!-- iOS speech lab: tries ways of listening repeatedly, logging every event to the Mac
+     (POST /__log). Served only by the phone server at /__speech-lab (vite.config.ts). -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Speech lab</title>
+    <style>
+      body { font: 16px -apple-system, sans-serif; margin: 12px; }
+      button { display: block; width: 100%; margin: 6px 0; padding: 12px; font-size: 16px; text-align: left; }
+      button.on { background: #c33; color: #fff; }
+      #log { font: 12px ui-monospace, monospace; white-space: pre-wrap; margin-top: 10px; }
+      #heard { font-size: 22px; min-height: 1.5em; }
+    </style>
+  </head>
+  <body>
+    <p>Tap a test, then say 3 different words with a 2–3 s pause after each. Tap it again to stop (or it stops after 40 s).</p>
+    <div id="buttons"></div>
+    <div id="heard"></div>
+    <div id="log"></div>
+    <script>
+      const R = window.SpeechRecognition || window.webkitSpeechRecognition
+      const logEl = document.getElementById('log')
+      const heardEl = document.getElementById('heard')
+      let queue = [], timer, t0 = performance.now(), label = ''
+      const send = () => {
+        timer = undefined
+        const body = queue.join('\n'); queue = []
+        fetch('/__log', { method: 'POST', body, keepalive: true }).catch(() => {})
+      }
+      const log = (m) => {
+        const line = `${((performance.now() - t0) / 1000).toFixed(2)}s [lab ${label}] ${m}`
+        logEl.textContent = line + '\n' + logEl.textContent
+        queue.push(line); timer ??= setTimeout(send, 250)
+      }
+
+      const tests = {
+        A: ['New recognizer each time, 0.1 s gap (what the app does now)', { gap: 100 }],
+        B: ['New recognizer each time, 1.5 s gap', { gap: 1500 }],
+        C: ['Same recognizer object, restarted', { reuse: true, gap: 100 }],
+        D: ['One continuous recognizer', { continuous: true }],
+        E: ['One continuous recognizer + mic open (level meter)', { continuous: true, mic: true }],
+        F: ['New each time, 0.1 s gap + mic open (level meter)', { gap: 100, mic: true }],
+      }
+      let run = null // { key, stop() }
+
+      function makeRec(opts) {
+        const rec = new R()
+        rec.lang = 'zh-TW'
+        rec.interimResults = true
+        rec.continuous = !!opts.continuous
+        rec.maxAlternatives = 3
+        return rec
+      }
+
+      function wire(rec, n, onEnd) {
+        const s0 = performance.now()
+        const at = () => Math.round(performance.now() - s0)
+        for (const ev of ['start', 'audiostart', 'soundstart', 'speechstart', 'speechend', 'soundend', 'audioend', 'nomatch'])
+          rec.addEventListener(ev, () => log(`#${n} ${ev} @${at()}`))
+        rec.addEventListener('result', (e) => {
+          const r = e.results[e.results.length - 1]
+          log(`#${n} ${r.isFinal ? 'FINAL' : 'interim'} @${at()} "${r[0].transcript}" (results=${e.results.length}, index=${e.resultIndex})`)
+          if (r.isFinal) heardEl.textContent += ' ' + r[0].transcript
+        })
+        rec.addEventListener('error', (e) => log(`#${n} error @${at()} ${e.error} ${e.message || ''}`))
+        rec.addEventListener('end', () => { log(`#${n} end @${at()}`); onEnd() })
+      }
+
+      async function startTest(key) {
+        const [name, opts] = tests[key]
+        label = key; t0 = performance.now(); heardEl.textContent = ''
+        log(`=== ${name}`)
+        let stopped = false, rec = null, stream = null, n = 0
+        if (opts.mic) {
+          try {
+            stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+            log(`mic open: ${stream.getAudioTracks()[0].label}`)
+          } catch (e) { log(`mic failed: ${e.message}`) }
+        }
+        const shared = opts.reuse ? makeRec(opts) : null
+        const next = () => {
+          if (stopped) return
+          rec = shared || makeRec(opts)
+          n++
+          if (!shared || n === 1) wire(rec, shared ? 'same' : n, () => {
+            if (opts.continuous) { log('continuous recognizer ended; restarting'); }
+            setTimeout(next, opts.gap ?? 100)
+          })
+          log(`#${shared ? 'same' : n} start() (run ${n})`)
+          try { rec.start() } catch (e) { log(`start() threw ${e.message}`) }
+        }
+        next()
+        const auto = setTimeout(() => stop(), 40000)
+        function stop() {
+          if (stopped) return
+          stopped = true; clearTimeout(auto)
+          try { rec && rec.abort() } catch {}
+          stream && stream.getTracks().forEach((t) => t.stop())
+          log('=== stopped')
+          run = null; render()
+        }
+        run = { key, stop }
+        render()
+      }
+
+      function render() {
+        const box = document.getElementById('buttons')
+        box.innerHTML = ''
+        for (const [key, [name]] of Object.entries(tests)) {
+          const b = document.createElement('button')
+          b.textContent = `${key}. ${name}`
+          if (run?.key === key) { b.className = 'on'; b.textContent += ' — tap to stop' }
+          b.onclick = () => { if (run) { const k = run.key; run.stop(); if (k === key) return } startTest(key) }
+          box.appendChild(b)
+        }
+      }
+      if (!R) document.body.textContent = 'No speech recognition in this browser.'
+      else { render(); label = '-'; log(`lab loaded · ${navigator.userAgent}`) }
+    </script>
+  </body>
+</html>

@@ -28,11 +28,17 @@ const lanHttps =
     : undefined
 
 // Phone diagnostics: the LAN build POSTs log lines to /__log (src/lib/remoteLog.ts); print
-// them here, so speech problems on the phone show up in the Mac's terminal.
+// them here, so speech problems on the phone show up in the Mac's terminal. Also serves
+// /__speech-lab (scripts/speech-lab.html).
 function phoneLog(): Plugin {
   return {
     name: 'sinoflash:phone-log',
     configurePreviewServer(server) {
+      // A test page for trying ways of listening on the phone (not part of the app).
+      server.middlewares.use('/__speech-lab', (_req, res) => {
+        res.setHeader('Content-Type', 'text/html; charset=utf-8')
+        res.end(readFileSync('scripts/speech-lab.html'))
+      })
       server.middlewares.use('/__log', (req, res) => {
         let body = ''
         req.on('data', (c: Buffer) => (body += c))
@@ -80,6 +86,8 @@ export default defineConfig(({ mode }) => ({
         // The dictionary chunk (~9 MB) is too big to precache with the app shell. Cache it the
         // first time the Library loads it; its hashed name means a cached copy never goes stale.
         globIgnores: ['**/dictionary-*.js'],
+        // Server-only pages (/__speech-lab on the phone server) aren't the app.
+        navigateFallbackDenylist: [/^\/__/],
         runtimeCaching: [
           {
             urlPattern: /\/assets\/dictionary-.*\.js$/,
