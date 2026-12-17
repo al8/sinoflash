@@ -81,6 +81,70 @@ export async function updateCard(
   await db.cards.update(id, changes)
 }
 
+/** Cards' tags before a bulk tag change (only the cards it changed), so it can be undone. */
+export interface TagUndo {
+  before: { id: string; tags: string[] }[]
+  /** How many of those cards are live (not deleted): the number to show. */
+  words: number
+}
+
+/** Set each card's tags to `next(tags)`, saving only the cards that actually change. */
+async function retag(cards: Card[], next: (tags: string[]) => string[]): Promise<TagUndo> {
+  const now = Date.now()
+  const undo: TagUndo = { before: [], words: 0 }
+  for (const c of cards) {
+    const tags = normalizeTags(next(c.tags))
+    if (tags.join('|') === c.tags.join('|')) continue
+    undo.before.push({ id: c.id, tags: c.tags })
+    if (!c.deletedAt) undo.words++
+    await db.cards.update(c.id, { tags, updatedAt: now })
+  }
+  return undo
+}
+
+/** Bulk edit: add and remove tags on the given cards (deleted ones are left alone). */
+export function editTags(
+  ids: string[],
+  change: { add?: string[]; remove?: string[] },
+): Promise<TagUndo> {
+  const add = normalizeTags(change.add)
+  const remove = new Set(normalizeTags(change.remove))
+  return db.transaction('rw', db.cards, async () => {
+    const cards = (await db.cards.bulkGet(ids)).filter((c): c is Card => !!c && !c.deletedAt)
+    return retag(cards, (tags) => [...tags.filter((t) => !remove.has(t)), ...add])
+  })
+}
+
+/**
+ * Rename a tag on every card that has it (deleted cards too, so restoring one doesn't bring
+ * the old name back). Renaming onto a tag already in use merges the two.
+ */
+export function renameTag(from: string, to: string): Promise<TagUndo> {
+  const [f, t] = [normTag(from), normTag(to)]
+  if (!t) throw new Error('A tag needs a name.')
+  return db.transaction('rw', db.cards, async () =>
+    retag(await db.cards.where('tags').equals(f).toArray(), (tags) =>
+      tags.map((x) => (x === f ? t : x)),
+    ),
+  )
+}
+
+/** Remove a tag from every card that has it (deleted cards too). */
+export function deleteTag(tag: string): Promise<TagUndo> {
+  const f = normTag(tag)
+  return db.transaction('rw', db.cards, async () =>
+    retag(await db.cards.where('tags').equals(f).toArray(), (tags) => tags.filter((x) => x !== f)),
+  )
+}
+
+/** Undo a bulk tag change: put the tags back as they were. */
+export function undoTags(undo: TagUndo): Promise<void> {
+  return db.transaction('rw', db.cards, async () => {
+    const now = Date.now()
+    for (const { id, tags } of undo.before) await db.cards.update(id, { tags, updatedAt: now })
+  })
+}
+
 /** Soft delete: hidden everywhere, but kept so past results still make sense. */
 export const deleteCard = (id: string) => updateCard(id, { deletedAt: Date.now() })
 export const restoreCard = (id: string) => updateCard(id, { deletedAt: undefined })

@@ -607,6 +607,64 @@ textarea {
   color: var(--accent-text);
 }
 
+/* Library select mode: a bar of actions under the heading, kept in view while scrolling. */
+.select-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+  padding: 8px 0;
+  margin: 8px 0 0;
+}
+.card-row .select-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.card-row .select-cell input {
+  margin: 0;
+  pointer-events: none; /* the whole row toggles it */
+}
+.card-row.selected {
+  background: light-dark(rgba(185, 28, 28, 0.07), rgba(248, 113, 113, 0.1));
+}
+.tag-filter .manage-tags {
+  margin-left: auto;
+}
+/* Edit tags: a tag picked for removal. */
+.chip.toggle.removing.on {
+  background: var(--subtle);
+  border-color: var(--accent-text);
+  color: var(--accent-text);
+  text-decoration: line-through;
+}
+.tag-manager {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  border-top: 1px solid var(--line);
+}
+.tag-manager li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 2px;
+  border-bottom: 1px solid var(--line);
+  min-height: 2.6rem;
+}
+.tag-rename {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+}
+.tag-rename input {
+  flex: 1;
+  min-width: 140px;
+}
+
 /* ---- panels (add/edit, import) ---- */
 .overlay {
   position: fixed;

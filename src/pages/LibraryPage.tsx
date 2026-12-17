@@ -1,29 +1,43 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
+import BulkTagsPanel from '../components/BulkTagsPanel.tsx'
 import CardEditor from '../components/CardEditor.tsx'
 import ImportPanel from '../components/ImportPanel.tsx'
 import TagFilter from '../components/TagFilter.tsx'
+import TagManager from '../components/TagManager.tsx'
 import CardNumber from '../components/CardNumber.tsx'
-import { cardNumbers, listCards, restoreCard, tagCounts } from '../db/cards.ts'
+import { cardNumbers, listCards, restoreCard, tagCounts, undoTags } from '../db/cards.ts'
 import type { Card } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { hanziText, pinyinFor } from '../lib/display.ts'
 import { useSpeakCard } from '../speech/useSpeakCard.ts'
 
-type Panel = { kind: 'add' } | { kind: 'edit'; card: Card } | { kind: 'import' } | null
+type Panel =
+  | { kind: 'add' }
+  | { kind: 'edit'; card: Card }
+  | { kind: 'import' }
+  | { kind: 'bulk-tags' }
+  | { kind: 'manage-tags' }
+  | null
 
 export default function LibraryPage() {
   const settings = useSettings()
   const speakCard = useSpeakCard()
   const [text, setText] = useState('')
-  const [tags, setTags] = useState<string[]>([])
+  const [chosenTags, setTags] = useState<string[]>([])
   const [panel, setPanel] = useState<Panel>(null)
   const [toast, setToast] = useState<{ msg: string; undo?: () => void } | null>(null)
+  // Select mode: checkboxes on the rows, for editing the tags of many words at once.
+  const [selecting, setSelecting] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
 
-  const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
   const counts = useLiveQuery(tagCounts, [])
+  // A tag that's no longer used (renamed, deleted) drops out of the filter.
+  const tags = chosenTags.filter((t) => !counts || counts.has(t))
+  const cards = useLiveQuery(() => listCards({ text, tags }), [text, tags.join('|')])
   const numbers = useLiveQuery(cardNumbers, [])
-  const total = useLiveQuery(async () => (await listCards()).length, [])
+  const allCards = useLiveQuery(() => listCards(), [])
+  const total = allCards?.length
   const tagNames = [...(counts?.keys() ?? [])]
 
   useEffect(() => {
@@ -33,6 +47,19 @@ export default function LibraryPage() {
   }, [toast])
 
   const filtered = text.trim() !== '' || tags.length > 0
+  const shown = cards ?? []
+  const allShown = shown.length > 0 && shown.every((c) => selected.has(c.id))
+  const toggleSelected = (id: string) => {
+    const next = new Set(selected)
+    if (!next.delete(id)) next.add(id)
+    setSelected(next)
+  }
+  const stopSelecting = () => {
+    setSelecting(false)
+    setSelected(new Set())
+  }
+  const openRow = (c: Card) =>
+    selecting ? toggleSelected(c.id) : setPanel({ kind: 'edit', card: c })
 
   return (
     <section>
@@ -46,11 +73,49 @@ export default function LibraryPage() {
               : `${total} ${total === 1 ? 'word' : 'words'}`}
         </span>
         <span className="spacer" />
-        <button onClick={() => setPanel({ kind: 'import' })}>Add a list…</button>
-        <button className="primary" onClick={() => setPanel({ kind: 'add' })}>
-          + Add word
-        </button>
+        {!selecting && (
+          <>
+            {total !== 0 && <button onClick={() => setSelecting(true)}>Select</button>}
+            <button onClick={() => setPanel({ kind: 'import' })}>Add a list…</button>
+            <button className="primary" onClick={() => setPanel({ kind: 'add' })}>
+              + Add word
+            </button>
+          </>
+        )}
       </div>
+
+      {selecting && (
+        <div className="row select-bar" role="toolbar" aria-label="Selected words">
+          <strong role="status">{selected.size} selected</strong>
+          <button
+            onClick={() =>
+              setSelected(
+                allShown
+                  ? new Set([...selected].filter((id) => !shown.some((c) => c.id === id)))
+                  : new Set([...selected, ...shown.map((c) => c.id)]),
+              )
+            }
+            disabled={shown.length === 0}
+          >
+            {allShown
+              ? filtered
+                ? 'Unselect shown'
+                : 'Unselect all'
+              : filtered
+                ? `Select all shown (${shown.length})`
+                : `Select all (${shown.length})`}
+          </button>
+          <span className="spacer" />
+          <button
+            className="primary"
+            disabled={selected.size === 0}
+            onClick={() => setPanel({ kind: 'bulk-tags' })}
+          >
+            Edit tags…
+          </button>
+          <button onClick={stopSelecting}>Done</button>
+        </div>
+      )}
 
       {total !== 0 && (
         <>
@@ -62,7 +127,14 @@ export default function LibraryPage() {
             value={text}
             onChange={(e) => setText(e.target.value)}
           />
-          <TagFilter counts={counts} selected={tags} onChange={setTags} />
+          <TagFilter counts={counts} selected={tags} onChange={setTags}>
+            <button
+              className="link-button small manage-tags"
+              onClick={() => setPanel({ kind: 'manage-tags' })}
+            >
+              Manage tags…
+            </button>
+          </TagFilter>
         </>
       )}
 
@@ -78,25 +150,33 @@ export default function LibraryPage() {
       ) : cards && cards.length === 0 ? (
         <p className="muted">No words match.</p>
       ) : (
-        <ul className="card-list">
+        <ul className={`card-list ${selecting ? 'selecting' : ''}`}>
           {cards?.map((c) => (
             <li key={c.id}>
               {/* A clickable row (not a <button>) so it can contain the 🔊 button. */}
               <div
-                className="card-row"
-                role="button"
+                className={`card-row ${selecting && selected.has(c.id) ? 'selected' : ''}`}
+                role={selecting ? 'checkbox' : 'button'}
+                aria-checked={selecting ? selected.has(c.id) : undefined}
                 tabIndex={0}
-                aria-label={`Edit ${c.simplified}`}
-                onClick={() => setPanel({ kind: 'edit', card: c })}
+                aria-label={selecting ? `Select ${c.simplified}` : `Edit ${c.simplified}`}
+                onClick={() => openRow(c)}
                 onKeyDown={(e) => {
                   if (e.target !== e.currentTarget) return
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault()
-                    setPanel({ kind: 'edit', card: c })
+                    openRow(c)
                   }
                 }}
               >
-                <CardNumber card={c} number={numbers?.get(c.id)} total={total ?? 0} />
+                {selecting ? (
+                  <span className="card-number select-cell" aria-hidden="true">
+                    <input type="checkbox" checked={selected.has(c.id)} readOnly tabIndex={-1} />
+                    {numbers?.get(c.id)}
+                  </span>
+                ) : (
+                  <CardNumber card={c} number={numbers?.get(c.id)} total={total ?? 0} />
+                )}
                 <span className="hanzi-cell">
                   <span className="hanzi">{hanziText(c, settings.script)}</span>
                   <button
@@ -146,6 +226,26 @@ export default function LibraryPage() {
           tagSuggestions={tagNames}
           onClose={() => setPanel(null)}
           onImported={(added, tagged) => setToast({ msg: importedMessage(added, tagged) })}
+        />
+      )}
+
+      {panel?.kind === 'bulk-tags' && (
+        <BulkTagsPanel
+          cards={(allCards ?? []).filter((c) => selected.has(c.id))}
+          tagSuggestions={tagNames}
+          onClose={() => setPanel(null)}
+          onDone={(msg, undo) =>
+            setToast({ msg, undo: undo.before.length ? () => void undoTags(undo) : undefined })
+          }
+        />
+      )}
+      {panel?.kind === 'manage-tags' && counts && (
+        <TagManager
+          counts={counts}
+          onClose={() => setPanel(null)}
+          onDone={(msg, undo) =>
+            setToast({ msg, undo: undo.before.length ? () => void undoTags(undo) : undefined })
+          }
         />
       )}
 

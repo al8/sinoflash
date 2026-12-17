@@ -3,10 +3,13 @@ export default function TagFilter({
   counts,
   selected,
   onChange,
+  children,
 }: {
   counts: Map<string, number> | undefined
   selected: string[]
   onChange: (tags: string[]) => void
+  /** Shown at the end of the row (e.g. Library's Manage tags…). */
+  children?: React.ReactNode
 }) {
   const names = [...(counts?.keys() ?? [])]
   if (names.length === 0) return null
@@ -29,6 +32,7 @@ export default function TagFilter({
           Clear
         </button>
       )}
+      {children}
     </div>
   )
 }
