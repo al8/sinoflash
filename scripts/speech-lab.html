@@ -15,7 +15,7 @@
     </style>
   </head>
   <body>
-    <p>Run G, J, H, J, I, J in that order. Each runs by itself; wait for “done” in the log before the next. Speak only in J (one word).</p>
+    <p><b>Round 3, don't reload this page:</b> run J, then K, M, K, M. Wait for “done” before the next. Speak only in J and M (one word).</p>
     <div id="buttons"></div>
     <div id="heard"></div>
     <div id="log"></div>
@@ -44,12 +44,28 @@
         H: ['abort() 4 times in a row — don\'t speak', { cycles: 4, end: 'abort' }],
         I: ['abort(), then wait 3 / 8 / 15 / 30 s — don\'t speak (~1 min)', { recovery: [3000, 8000, 15000, 30000] }],
         J: ['Speak: say one word now', { speak: true }],
+        K: ['Fresh frame each time, stop() 4 times — don\'t speak', { cycles: 4, end: 'stop', frame: true }],
+        M: ['Fresh frame: say one word now', { speak: true, frame: true }],
       }
       let run = null
       let n = 0
 
+      // A fresh same-origin frame per recognizer (test K/M): does a new document get a working
+      // speech connection when this page's is stuck?
+      let frameMode = false
+      function freshFrameCtor() {
+        const f = document.createElement('iframe')
+        f.setAttribute('allow', 'microphone')
+        f.style.display = 'none'
+        document.body.appendChild(f)
+        const w = f.contentWindow
+        const old = document.querySelectorAll('iframe')
+        if (old.length > 3) old[0].remove() // keep a few, drop the oldest
+        return w.SpeechRecognition || w.webkitSpeechRecognition
+      }
       function makeRec() {
-        const rec = new R()
+        const C = frameMode ? freshFrameCtor() : R
+        const rec = new C()
         rec.lang = 'zh-TW'
         rec.interimResults = true
         rec.maxAlternatives = 3
@@ -95,6 +111,7 @@
       async function startTest(key) {
         const [name, opts] = tests[key]
         label = key; t0 = performance.now(); heardEl.textContent = ''
+        frameMode = !!opts.frame
         let stopped = false
         run = { key, stop: () => { stopped = true; cur && cur.rec.abort(); log('=== cancelled'); run = null; render() } }
         render()
