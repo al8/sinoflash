@@ -15,8 +15,9 @@
     </style>
   </head>
   <body>
-    <p><b>Round 3:</b> run H, J, M, K, M in that order (H breaks recognition on purpose, J confirms). Wait for “done” before the next. Speak only in J and M (one word).</p>
+    <p><b>Round 4:</b> reload this page before each test. Run N, P, Q. Follow the big prompt; never tap a running test.</p>
     <div id="buttons"></div>
+    <div id="prompt" style="font-size:26px;font-weight:700;min-height:1.4em"></div>
     <div id="heard"></div>
     <div id="log"></div>
     <script>
@@ -40,13 +41,11 @@
       const verdict = (ms) => (ms < 200 ? 'DEAD? (fast start)' : 'live (slow start)')
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
       const tests = {
-        G: ['stop() 4 times in a row — don\'t speak', { cycles: 4, end: 'stop' }],
-        H: ['abort() 4 times in a row — don\'t speak', { cycles: 4, end: 'abort' }],
-        I: ['abort(), then wait 3 / 8 / 15 / 30 s — don\'t speak (~1 min)', { recovery: [3000, 8000, 15000, 30000] }],
-        J: ['Speak: say one word now', { speak: true }],
-        K: ['Fresh frame each time, stop() 4 times — don\'t speak', { cycles: 4, end: 'stop', frame: true }],
-        M: ['Fresh frame: say one word now', { speak: true, frame: true }],
+        N: ['Silence: don\'t speak until it says SAY A WORD (up to 3 min)', { silent: true }],
+        P: ['Stop early: say a word each time it says SAY A WORD', { early: true }],
+        Q: ['Continuous: say 3 words, 4 s apart', { continuous: true }],
       }
+      const prompt = (t) => { document.getElementById('prompt').textContent = t; log(`prompt: ${t}`) }
       let run = null
       let n = 0
 
@@ -74,9 +73,10 @@
 
       // One session: resolves with its start latency once 'start' fires (or 3 s timeout),
       // and exposes ended (a promise) for when 'end' fires.
-      function session() {
+      function session({ continuous = false, onInterim } = {}) {
         const id = ++n
         const rec = makeRec()
+        rec.continuous = continuous
         const s0 = performance.now()
         const at = () => Math.round(performance.now() - s0)
         let resolveEnd
@@ -84,8 +84,9 @@
         rec.addEventListener('speechstart', () => log(`#${id} speechstart @${at()}`))
         rec.addEventListener('result', (e) => {
           const r = e.results[e.results.length - 1]
-          log(`#${id} ${r.isFinal ? 'FINAL' : 'interim'} @${at()} "${r[0].transcript}"`)
+          log(`#${id} ${r.isFinal ? 'FINAL' : 'interim'} @${at()} "${r[0].transcript}" (results=${e.results.length})`)
           if (r.isFinal) heardEl.textContent += ' ' + r[0].transcript
+          else onInterim?.()
         })
         rec.addEventListener('error', (e) => log(`#${id} error @${at()} ${e.error} ${e.message || ''}`))
         rec.addEventListener('end', () => { log(`#${id} end @${at()}`); resolveEnd() })
@@ -111,34 +112,39 @@
       async function startTest(key) {
         const [name, opts] = tests[key]
         label = key; t0 = performance.now(); heardEl.textContent = ''
-        frameMode = !!opts.frame
-        let stopped = false
-        run = { key, stop: () => { stopped = true; cur && cur.rec.abort(); log('=== cancelled'); run = null; render() } }
+        frameMode = false
+        let cur = null
+        run = { key, stop: () => { log('=== cancelled by tap (this breaks recognition: reload before the next test)'); run = null; render() } }
         render()
         log(`=== ${name}`)
-        let cur = null
-        if (opts.cycles) {
-          for (let i = 0; i < opts.cycles && !stopped; i++) {
-            cur = session(); await cur.started; await sleep(2000)
-            if (stopped) break
-            await finish(cur, opts.end); await sleep(300)
-          }
-        } else if (opts.recovery) {
-          cur = session(); await cur.started; await sleep(1500); await finish(cur, 'abort')
-          for (const wait of opts.recovery) {
-            if (stopped) break
-            log(`waiting ${wait / 1000} s`); await sleep(wait)
-            if (stopped) break
-            cur = session(); await cur.started; await sleep(1500)
-            // End probes with stop() so the probe itself is gentle.
-            await finish(cur, 'stop')
-          }
-        } else if (opts.speak) {
+        if (opts.silent) {
+          prompt('Stay quiet…')
           cur = session(); await cur.started
-          await Promise.race([cur.ended, sleep(10000)])
-          if (!stopped) await finish(cur, 'stop')
+          const t = await Promise.race([cur.ended.then(() => 'ended'), sleep(180000).then(() => 'timeout')])
+          log(`silent session ${t === 'ended' ? 'ENDED BY ITSELF' : 'still running after 3 min'} @${cur.at()}`)
+          if (t === 'ended') {
+            cur = session(); const ms = await cur.started
+            prompt('SAY A WORD')
+            await Promise.race([cur.ended, sleep(15000)])
+          }
+        } else if (opts.early) {
+          for (let i = 0; i < 3; i++) {
+            let stopped = false
+            cur = session({ onInterim: () => { if (!stopped) { stopped = true; log(`#${cur.id} stop() on first interim @${cur.at()}`); cur.rec.stop() } } })
+            await cur.started
+            prompt(`SAY A WORD (${i + 1} of 3)`)
+            await Promise.race([cur.ended, sleep(15000)])
+            await sleep(300)
+          }
+        } else if (opts.continuous) {
+          cur = session({ continuous: true }); await cur.started
+          prompt('SAY 3 WORDS, 4 s apart, then stay quiet')
+          const t = await Promise.race([cur.ended.then(() => 'ended'), sleep(60000).then(() => 'timeout')])
+          log(`continuous session ${t === 'ended' ? 'ENDED BY ITSELF' : 'still running after 60 s'} @${cur.at()}`)
         }
-        if (!stopped) { log('=== done'); run = null; render() }
+        prompt('Done. Reload before the next test.')
+        log('=== done')
+        run = null; render()
       }
 
       document.addEventListener('visibilitychange', () => log(`visibility ${document.visibilityState}`))
