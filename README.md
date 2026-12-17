@@ -16,10 +16,11 @@ npm run app        # the real app: http://localhost:5173 (your words live here)
 
 Browser data is tied to the exact address, so the ports are fixed:
 
-|               | Address               | Data                                        |
-| ------------- | --------------------- | ------------------------------------------- |
-| `npm run app` | http://localhost:5173 | your words and history                      |
-| `npm run dev` | http://localhost:5174 | separate test data (hot reload, no offline) |
+|                   | Address                 | Data                                        |
+| ----------------- | ----------------------- | ------------------------------------------- |
+| `npm run app`     | http://localhost:5173   | your words and history                      |
+| `npm run dev`     | http://localhost:5174   | separate test data (hot reload, no offline) |
+| `npm run app:lan` | https://\<mac-ip\>:5175 | the phone's own data                        |
 
 To copy data between them (or to another browser or computer), use Settings → Data →
 Export backup, then Restore on the other one.
@@ -27,13 +28,15 @@ Export backup, then Restore on the other one.
 ### On a phone (same Wi-Fi)
 
 ```sh
-npm run app:lan    # the app over HTTPS with a self-signed cert, port 5173
-npm run dev:lan    # or the dev server, port 5174
+npm run app:lan    # the phone's app over HTTPS with a self-signed cert, port 5175
+npm run dev:lan    # or the dev server over HTTPS, port 5174 (stop plain `dev` first)
 ```
 
-Stop the plain `app` / `dev` first (they share the port). Open the `https://<mac-ip>:…` URL
-Vite prints, accept the certificate warning, then allow the microphone. Phone data is separate
-from the Mac's: restore a backup file to copy it over.
+`app:lan` has its own port, so it runs alongside the Mac's app at 5173. Open the
+`https://<mac-ip>:5175` URL Vite prints, accept the certificate warning, then allow the
+microphone. Phone data is separate from the Mac's: restore a backup file to copy it over. The
+address includes the Mac's IP, so if the router gives the Mac a new one, the phone sees an
+empty app until the old IP is back (make a backup).
 
 ## Scripts
 

@@ -1,5 +1,6 @@
 node_modules/
 dist/
+dist-lan/
 dev-dist/
 coverage/
 .DS_Store

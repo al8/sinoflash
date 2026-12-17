@@ -8,14 +8,17 @@ import pkg from './package.json' with { type: 'json' }
 // Fixed ports: IndexedDB data is tied to the exact origin (protocol + host + port), so neither
 // URL may drift. The real app (`npm run app`: built, installable, offline) is at 5173, where
 // your data lives; development (`npm run dev`) is at 5174 with its own test data, so the
-// app's service worker never takes over dev pages. A backup file copies data between them.
+// app's service worker never takes over dev pages. The phone's copy of the app
+// (`npm run app:lan`, HTTPS on the Wi-Fi) has its own port, 5175, so it can run alongside the
+// Mac's. A backup file copies data between them.
 const APP_PORT = 5173
 const DEV_PORT = 5174
+const LAN_APP_PORT = 5175
 
 export default defineConfig(({ mode }) => ({
   plugins: [
     react(),
-    // `npm run dev:lan` serves HTTPS on the LAN so a phone can use the mic.
+    // The `lan` mode serves HTTPS on the Wi-Fi so a phone can use the mic.
     ...(mode === 'lan' ? [basicSsl()] : []),
     VitePWA({
       registerType: 'autoUpdate',
@@ -59,8 +62,10 @@ export default defineConfig(({ mode }) => ({
   define: { __APP_VERSION__: JSON.stringify(pkg.version) },
   // Large JSON (the dictionary) parses much faster as JSON.parse('…') than as a JS literal.
   json: { stringify: true },
+  // The phone build gets its own folder, so rebuilding it never disturbs the Mac app's files.
+  build: { outDir: mode === 'lan' ? 'dist-lan' : 'dist' },
   server: { port: DEV_PORT, strictPort: true },
-  preview: { port: APP_PORT, strictPort: true },
+  preview: { port: mode === 'lan' ? LAN_APP_PORT : APP_PORT, strictPort: true },
   test: {
     environment: 'jsdom',
     setupFiles: ['./src/test-setup.ts'],

@@ -205,7 +205,7 @@ Sections, in order: **App**, **Speech**, **Display**, **Diagnostics**, **Data**,
 - **IndexedDB via Dexie.js**: a real indexed database inside the browser, suitable as the full database for a single user. `localStorage` is not used: it holds only ~5 MB of strings and blocks the page while it reads and writes.
 - Built so a hosted database can be added later: UUID IDs, plus `updatedAt` and a soft-delete marker `deletedAt` on records. The database schema is versioned from day one.
 - Caveats and mitigations:
-  - Data is tied to one browser and one exact address (protocol + host + port), so Chrome ≠ Safari ≠ the phone. The ports are **fixed** (`strictPort`) so the address never changes: the real app at `5173`, development at `5174` (separate test data).
+  - Data is tied to one browser and one exact address (protocol + host + port), so Chrome ≠ Safari ≠ the phone. The ports are **fixed** (`strictPort`) so the address never changes: the real app at `5173`, development at `5174` (separate test data), the phone's app over the Wi-Fi at `5175`.
   - Browsers can delete stored data (Safari most aggressively). The app asks for persistent storage (`navigator.storage.persist()`), and installing it as a PWA also helps.
   - **Export / Import JSON backup** of the whole library and history, with a reminder when the last backup is getting old.
 
@@ -215,7 +215,7 @@ Sections, in order: **App**, **Speech**, **Display**, **Diagnostics**, **Data**,
 - **Installable and offline**: install it from Chrome (⊕ in the address bar) for its own window and Dock icon. A service worker keeps the app itself on the Mac, so it opens without the server or internet; the dictionary is saved the first time it's used (or with Settings → Data → Save it now). Speech recognition still needs internet unless on-device recognition is on. A new build is picked up on the next launch.
 - `npm run dev` is the development server at `http://localhost:5174`, with its own data and no service worker (so the installed app never takes over dev pages). Copy data between the two with a backup file.
 - Browsers: Chrome or Safari on macOS. Firefox has no speech recognition. Chrome's recognizer sends audio to Google, so it needs internet.
-- Optional phone test on the same Wi-Fi: `npm run dev:lan` (`vite --host` with `@vitejs/plugin-basic-ssl`), because the phone needs HTTPS for mic access.
+- **On a phone** (same Wi-Fi): `npm run app:lan` serves the built app over HTTPS (`@vitejs/plugin-basic-ssl`, self-signed) at `https://<mac-ip>:5175`, alongside the Mac's app, because the phone needs HTTPS for mic access. `npm run dev:lan` does the same for the dev server at 5174.
 
 ## 10. Data model
 
