@@ -8,6 +8,9 @@ import DataSettings from '../components/settings/DataSettings.tsx'
 import LearnSettings from '../components/settings/LearnSettings.tsx'
 import SpeechSettings from '../components/settings/SpeechSettings.tsx'
 
+/** e.g. "17 Dec 2026, 15:42" in the browser's own date style. */
+const BUILT_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
+
 export default function SettingsPage() {
   return (
     <section className="settings-page">
@@ -39,6 +42,16 @@ export default function SettingsPage() {
       <p>
         SinoFlash {__APP_VERSION__}
         <span className="muted"> · data stays in this browser</span>
+      </p>
+      <p className="small muted" data-testid="build">
+        Built {new Date(__BUILD_TIME__).toLocaleString(undefined, BUILT_FORMAT)}
+        {__BUILD_COMMIT__ && (
+          <>
+            {' '}
+            from commit <code>{__BUILD_COMMIT__}</code>
+          </>
+        )}
+        {import.meta.env.DEV && ' (development server: the time it started)'}
       </p>
       <p className="small muted">
         Dictionary:{' '}

@@ -72,7 +72,11 @@ describe('backup', () => {
     expect(await db.results.count()).toBe(1)
     expect(await db.study.count()).toBe(1)
     const s = await getSettings()
-    expect(s).toMatchObject({ variant: 'zh-CN', script: 'both-traditional', micDeviceId: 'here-mic' })
+    expect(s).toMatchObject({
+      variant: 'zh-CN',
+      script: 'both-traditional',
+      micDeviceId: 'here-mic',
+    })
   })
 
   it('merge: adds what is missing, newer edits win, nothing is deleted', async () => {

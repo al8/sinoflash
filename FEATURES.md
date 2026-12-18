@@ -207,7 +207,7 @@ Sections, in order: **App**, **Speech**, **Display**, **Diagnostics**, **Data**,
   - samples with pinyin and ✓/✗,
   - timings and event log.
     It doesn't appear in the main navigation.
-- **About**: app version, and CC-CEDICT attribution and licence.
+- **About**: app version; **when this copy was built** and the git commit it came from (e.g. "Built 17 Dec 2026, 15:42 from commit c11c571"; a `+` after the hash means it had uncommitted changes; on the dev server the time is when the server started), so you can tell which version a tab or the installed app is running; and CC-CEDICT attribution and licence.
 
 ## 8. Storage (local, no hosted database)
 
