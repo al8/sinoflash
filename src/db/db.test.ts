@@ -211,7 +211,7 @@ describe('results and stats', () => {
       variant: 'zh-TW',
       tones: 'lenient',
       fastThresholdMs: 3000,
-      script: 'both',
+      script: 'both-traditional',
     })
     await recordResult(s.id, a.id, 'correct-fast', 1800.4)
     await recordResult(s.id, b.id, 'skip', 5000)

@@ -100,13 +100,14 @@ describe('Add word by voice', () => {
 
 describe('Import: Dictate', () => {
   it('keeps listening, one line per word; chips swap the newest line', async () => {
+    await updateSettings({ script: 'both' })
     render(<ImportPanel tagSuggestions={[]} onClose={() => {}} onImported={() => {}} />)
     const box = screen.getByRole('textbox') as HTMLTextAreaElement
     fireEvent.change(box, { target: { value: '你好, hi' } })
     fireEvent.click(screen.getByRole('button', { name: '🎤 Dictate' }))
     await sayNext(1, '謝謝')
     await sayNext(2, '是', '市')
-    expect(box.value).toBe('你好, hi\n谢谢\n是\n') // simplified first (the default)
+    expect(box.value).toBe('你好, hi\n谢谢\n是\n') // simplified first (the Script setting)
     fireEvent.click(screen.getByRole('button', { name: '市' }))
     expect(box.value).toBe('你好, hi\n谢谢\n市\n')
 

@@ -127,7 +127,7 @@ export interface Settings {
 
 export const DEFAULT_SETTINGS: Settings = {
   variant: 'zh-TW',
-  script: 'both',
+  script: 'both-traditional',
   tones: 'lenient',
   boost: true,
   onDevice: true,

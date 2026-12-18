@@ -111,8 +111,8 @@ export function LanguageSettings() {
           value={s.script}
           onChange={(e) => void updateSettings({ script: e.target.value as Settings['script'] })}
         >
-          <option value="both">Simplified + Traditional (简 / 繁)</option>
           <option value="both-traditional">Traditional + Simplified (繁 / 简)</option>
+          <option value="both">Simplified + Traditional (简 / 繁)</option>
           <option value="simplified">Simplified only (简)</option>
           <option value="traditional">Traditional only (繁)</option>
         </select>
