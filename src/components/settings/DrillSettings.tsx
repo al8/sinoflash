@@ -113,8 +113,8 @@ export function LanguageSettings() {
         >
           <option value="both-traditional">Traditional + Simplified (繁 / 简)</option>
           <option value="both">Simplified + Traditional (简 / 繁)</option>
-          <option value="simplified">Simplified only (简)</option>
           <option value="traditional">Traditional only (繁)</option>
+          <option value="simplified">Simplified only (简)</option>
         </select>
         <p className="hint">
           Which character forms the cards show, in this order. When both forms are the same, it's
