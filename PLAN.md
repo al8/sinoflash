@@ -166,7 +166,7 @@ Every checkpoint needs an OK first and ends with a commit.
   - **Sign out asks**: keep this device's data, or clear it. Clearing (`clearDeviceAfterSync`) syncs first and clears nothing if that fails (offline, error, first-sync question waiting); it removes words, decks, drills, study time and Shared with me, keeps settings, and resets the account's sync marks.
   - **Shared with me stays fresh**: `refreshSharedDecks()` re-checks decks not fetched in the last hour (on app load when signed out, after each sync when signed in; stops at the first offline answer). Stopped links show "no longer shared" in the deck menu. Your own decks are left out of the list.
   - Offline: the share panel and the shared deck's page already say so and fall back to the kept copy (CP4).
-  - Checked: 276 tests; the sign-out choice on dev 5174 (layout, Cancel).
+  - Checked: 276 tests; the sign-out choice on dev 5174 (layout, Cancel). **Verified by the user** on dev 5174: Sign out and clear this device emptied the library, and signing back in brought it back.
 
 
 ## Backlog (not yet scheduled)
