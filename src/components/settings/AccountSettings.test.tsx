@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as auth from '../../cloud/auth.ts'
+import * as sync from '../../cloud/sync.ts'
 import AccountSettings from './AccountSettings'
 
 // The sync engine has its own tests; here it must not touch the network.
@@ -9,6 +10,7 @@ vi.mock('../../cloud/sync.ts', () => ({
   stopSync: vi.fn(),
   syncNow: vi.fn(async () => {}),
   answerFirstSync: vi.fn(async () => {}),
+  clearDeviceAfterSync: vi.fn(async () => {}),
 }))
 
 beforeEach(() => {
@@ -38,7 +40,25 @@ describe('Settings → Account', () => {
     expect(screen.getByText(/sync with your account/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out, keep them' }))
     expect(await screen.findByRole('button', { name: 'Send sign-in code' })).toBeInTheDocument()
+    expect(auth.signOut).toHaveBeenCalled()
+    expect(sync.clearDeviceAfterSync).not.toHaveBeenCalled()
+  })
+
+  it('can clear this device when signing out, and stays signed in if that fails', async () => {
+    vi.mocked(auth.currentAccount).mockResolvedValue({ id: 'u1', email: 'a@b.c' })
+    vi.mocked(sync.clearDeviceAfterSync).mockRejectedValueOnce(
+      new Error('You’re offline, so this device couldn’t sync: nothing was cleared.'),
+    )
+    render(<AccountSettings />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out and clear this device' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('nothing was cleared')
+    expect(auth.signOut).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out and clear this device' }))
+    expect(await screen.findByText(/were cleared/)).toBeInTheDocument()
     expect(auth.signOut).toHaveBeenCalled()
   })
 

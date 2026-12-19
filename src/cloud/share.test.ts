@@ -4,7 +4,7 @@ import { addCard, listCards, tagCounts } from '../db/cards'
 import { db } from '../db/db'
 import { deckCardIds, listDecks, listSharedDecks, sharedDeckKey } from '../db/decks'
 import type { Card } from '../db/types'
-import { copySharedDeck, openSharedDeck, removeSharedDeck } from './share'
+import { copySharedDeck, openSharedDeck, refreshSharedDecks, removeSharedDeck } from './share'
 
 const TOKEN = 'abcdefghijklmnopqrstuv'
 const card = (id: string, w: string, tags: string[] = []): Card => ({
@@ -107,5 +107,17 @@ describe('a deck shared by link', () => {
     expect(await listCards({ deckId: key })).toEqual([])
     await openSharedDeck(TOKEN)
     expect((await listSharedDecks()).length).toBe(1)
+  })
+
+  it('re-checks the list now and then, and marks stopped links', async () => {
+    await openSharedDeck(TOKEN)
+    await refreshSharedDecks()
+    expect(rpcCalls.length).toBe(1) // checked just now: not again
+    shared = null
+    await refreshSharedDecks(0)
+    expect(rpcCalls.length).toBe(2)
+    expect((await listSharedDecks())[0]).toMatchObject({ gone: true })
+    await refreshSharedDecks(0)
+    expect(rpcCalls.length).toBe(2) // a stopped link isn't checked again
   })
 })

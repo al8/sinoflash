@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { db } from '../db/db'
-import { createDeck, shareDeck } from '../db/decks'
+import { createDeck, listSharedDecks, shareDeck } from '../db/decks'
 import SharedDeckPage from './SharedDeckPage'
 
 let shared: unknown
@@ -72,8 +72,11 @@ describe('a shared deck’s page', () => {
   it('knows your own deck', async () => {
     const deck = await createDeck('Mine')
     const token = await shareDeck(deck.id)
+    shared = { id: deck.id, name: 'Mine', cards: [] }
     renderPage(token)
     expect(await screen.findByText(/this is your deck/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Copy to my library' })).toBeNull()
+    // Not listed under Shared with me: it's already one of your decks.
+    expect(await listSharedDecks()).toEqual([])
   })
 })

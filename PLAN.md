@@ -13,7 +13,7 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** All V1 checkpoints (CP0–CP8) are done and approved. **V2** (accounts, decks, share links on Neon) is planned below; V2-CP0 (Neon spike), CP1 (decks, local), CP2 (sign-in), CP3 (sync) and CP4 (share links) are done. Hosting on GitHub Pages is set up (`.github/workflows/pages.yml`, `npm run build:pages`); it goes live once the repo is pushed to GitHub and Pages is set to deploy from GitHub Actions.
+- **Now:** All V1 checkpoints (CP0–CP8) are done and approved. **V2** (accounts, decks, share links on Neon) is planned below; V2-CP0 (Neon spike), CP1 (decks, local), CP2 (sign-in), CP3 (sync), CP4 (share links) and CP5 (polish) are done. Hosting on GitHub Pages is set up (`.github/workflows/pages.yml`, `npm run build:pages`); it goes live once the repo is pushed to GitHub and Pages is set to deploy from GitHub Actions.
 - **Tag filters (Dec 17, 2026):** several picked tags now mean *any* of them on every page (two lessons together were showing 0 words); the Library has a Match Any · All switch for narrowing. `CardFilter.tagMatch` (absent = any); saved drill filters from before meant all, but they're only a record.
 - **Next:** V1 wrap-up: a quick look in Safari on the Mac (optional if only Chrome is used). The rest of the iPhone checklist (read-aloud, Learn and drill with Mark correct, Home Screen, offline) is **deferred** (Dec 16, 2026); the phone setup is done, so `npm run app:lan` brings it back.
 - **iPhone: no speech recognition in V1 (decided Dec 16, 2026).** The app loads on the phone at `https://<mac-name>.local:5175` (needed: VS Code allowed under macOS Local Network privacy, and a trusted mkcert certificate, since iOS refuses self-signed ones). But iOS Safari's recognizer can't support the drill, found with the phone diagnostics log and `scripts/speech-lab.html` (served at `/__speech-lab` by `app:lan`):
@@ -162,7 +162,12 @@ Every checkpoint needs an OK first and ends with a commit.
   - **Client**: `Deck.shareToken` (22-character random, base64url); **Share…** in Manage decks (signed in only; makes the link, syncs at once, Copy link, Stop sharing; says when the link isn't live yet). `/d/:token` (`SharedDeckPage`) fetches with an anonymous token (`src/cloud/share.ts`, no auth library), keeps the deck in `sharedDecks` (Dexie v6) and offers **Learn**, **Drill** (`?deck=shared:<token>`), **Copy to my library** (reuses words you already have, new deck "Name (2)" on a clash) and **Remove from my list**. Learn, Drill and Stats deck menus get a **Shared with me** group; Stats names shared words. The list syncs as `savedDeck` rows (without the words; other devices fetch them from the link after a sync).
   - Assumptions: shared words include notes and tags; no owner name on the page; drill results on shared words are yours (they sync, keyed by the owner's card id).
   - Checked: 273 tests (share fetch/copy/remove against a stand-in, savedDeck sync, the page); the page against `spike` with a wrong token shows "isn't shared any more". **Verified by the user** on dev 5174 against `spike`: shared a deck from Chrome (signed in), opened the link signed out and used Learn, Drill and Copy to my library; after Stop sharing the link said it's no longer shared.
-- [ ] **V2-CP5: Polish and docs.** Offline, revoked-link and sign-out states; FEATURES.md.
+- [x] **V2-CP5: Polish and docs** (Dec 18, 2026).
+  - **Sign out asks**: keep this device's data, or clear it. Clearing (`clearDeviceAfterSync`) syncs first and clears nothing if that fails (offline, error, first-sync question waiting); it removes words, decks, drills, study time and Shared with me, keeps settings, and resets the account's sync marks.
+  - **Shared with me stays fresh**: `refreshSharedDecks()` re-checks decks not fetched in the last hour (on app load when signed out, after each sync when signed in; stops at the first offline answer). Stopped links show "no longer shared" in the deck menu. Your own decks are left out of the list.
+  - Offline: the share panel and the shared deck's page already say so and fall back to the kept copy (CP4).
+  - Checked: 276 tests; the sign-out choice on dev 5174 (layout, Cancel).
+
 
 ## Backlog (not yet scheduled)
 

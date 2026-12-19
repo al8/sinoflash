@@ -6,7 +6,13 @@ import {
   signInWithCode,
   signOut,
 } from '../../cloud/auth.ts'
-import { answerFirstSync, startSync, stopSync, syncNow } from '../../cloud/sync.ts'
+import {
+  answerFirstSync,
+  clearDeviceAfterSync,
+  startSync,
+  stopSync,
+  syncNow,
+} from '../../cloud/sync.ts'
 import { accountHint, setAccountHint, useSyncStatus } from '../../cloud/syncState.ts'
 
 /** Remember who's signed in (so the app syncs on load) and start syncing. */
@@ -39,6 +45,8 @@ export default function AccountSettings() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [note, setNote] = useState<string | null>(null)
+  const [signingOut, setSigningOut] = useState(false)
+  const [cleared, setCleared] = useState(false)
 
   // Ask the sign-in service who's signed in (the state starts as 'checking').
   const load = () =>
@@ -76,6 +84,17 @@ export default function AccountSettings() {
     } finally {
       setBusy(false)
     }
+  }
+
+  /** Sign out; with `clear`, sync first and then clear this device (nothing if sync fails). */
+  async function leave(clear: boolean) {
+    if (clear) await clearDeviceAfterSync()
+    await signOut()
+    end()
+    setSigningOut(false)
+    setSentTo(null)
+    setState({ status: 'signed-out' })
+    setCleared(clear)
   }
 
   const send = (to: string) =>
@@ -124,27 +143,46 @@ export default function AccountSettings() {
             <span>
               Signed in as <strong>{state.account.email}</strong>
             </span>
-            <button
-              disabled={busy}
-              onClick={() =>
-                void run(async () => {
-                  await signOut()
-                  end()
-                  setSentTo(null)
-                  setState({ status: 'signed-out' })
-                })
-              }
-            >
-              Sign out
-            </button>
+            {!signingOut && (
+              <button disabled={busy} onClick={() => setSigningOut(true)}>
+                Sign out
+              </button>
+            )}
           </div>
+          {signingOut && (
+            <div className="sign-out-ask">
+              <p className="small">
+                Keep this device's words, decks and drills here after signing out, or clear them?
+                Your account keeps everything either way.
+              </p>
+              <div className="row">
+                <button
+                  className="primary"
+                  disabled={busy}
+                  onClick={() => void run(() => leave(false))}
+                >
+                  Sign out, keep them
+                </button>
+                <button
+                  className="danger"
+                  disabled={busy}
+                  onClick={() => void run(() => leave(true))}
+                >
+                  Sign out and clear this device
+                </button>
+                <button disabled={busy} onClick={() => setSigningOut(false)}>
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
           {errorLine}
           <SyncStatusLine />
           <p className="hint">
             Your words, decks, drills, study time and learning settings sync with your account, so
             every device you sign in on has them. Microphone, voices and read-aloud speeds stay per
-            device. Everything also stays on this device and works offline; signing out keeps it
-            here.
+            device. Everything also stays on this device and works offline; when you sign out you
+            choose whether to keep it here.
           </p>
         </div>
       </div>
@@ -222,6 +260,12 @@ export default function AccountSettings() {
               Use a different email
             </button>
           </form>
+        )}
+        {cleared && !sentTo && (
+          <p className="hint" role="status">
+            Signed out. This device's words, decks and drills were cleared; they're in your account
+            when you sign in again.
+          </p>
         )}
         {note && !error && (
           <p className="hint" role="status">

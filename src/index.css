@@ -1997,3 +1997,15 @@ kbd {
   flex: 1;
   min-width: 0;
 }
+.sign-out-ask {
+  grid-column: 2;
+  margin-top: 4px;
+}
+@media (max-width: 600px) {
+  .sign-out-ask {
+    grid-column: 1;
+  }
+}
+.sign-out-ask p {
+  margin: 0 0 6px;
+}

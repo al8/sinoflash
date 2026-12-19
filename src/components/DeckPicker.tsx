@@ -58,7 +58,8 @@ export default function DeckPicker({
         <optgroup label="Shared with me">
           {shared.map((d) => (
             <option key={d.token} value={sharedDeckKey(d.token)}>
-              {d.name} ({d.cards?.length ?? 0})
+              {d.name} ({d.cards?.length ?? 0}
+              {d.gone ? ', no longer shared' : ''})
             </option>
           ))}
         </optgroup>

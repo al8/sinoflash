@@ -288,17 +288,13 @@ async function syncWith(userId: string, marks: SyncMarks): Promise<void> {
   const pulledSeq = pulled.reduce((m, r) => Math.max(m, r.seq), marks.pulledSeq)
   setSyncMarks(userId, { pushedAt: startedAt, pulledSeq })
   setSyncStatus({ state: 'synced', at: Date.now() })
-  void fetchSavedDecks()
+  void fetchSavedDecks().catch(() => {}) // best effort; never fails the sync
 }
 
-/** Fetch the words of decks saved on another device, so they work here offline too. */
+/** Fetch the words of decks saved on another device (and re-check old ones). */
 async function fetchSavedDecks() {
-  const missing = (await db.sharedDecks.toArray()).filter(
-    (d) => !d.removedAt && !d.cards && !d.gone,
-  )
-  if (!missing.length) return
-  const { openSharedDeck } = await import('./share.ts')
-  for (const d of missing) await openSharedDeck(d.token).catch(() => {})
+  const { refreshSharedDecks } = await import('./share.ts')
+  await refreshSharedDecks()
 }
 
 /** One row per record (the push function refuses repeats); the newest wins. */
@@ -351,6 +347,39 @@ export async function answerFirstSync(choice: 'merge' | 'replace'): Promise<void
     setSyncMarks(account.id, { pushedAt: Date.now(), pulledSeq: 0 })
   } else setSyncMarks(account.id, { pushedAt: 0, pulledSeq: 0 })
   await syncNow()
+}
+
+/**
+ * For signing out and clearing this device: sync first (so nothing is lost), then remove this
+ * device's words, decks, drills, study time and Shared with me. Settings stay. Throws, and
+ * clears nothing, if the sync doesn't finish.
+ */
+export async function clearDeviceAfterSync(): Promise<void> {
+  const account = accountHint()
+  if (!account) return
+  await syncNow()
+  const s = syncStatus()
+  if (s.state !== 'synced')
+    throw new Error(
+      s.state === 'ask'
+        ? 'This device has words that aren’t in your account yet: answer the question above first.'
+        : s.state === 'offline'
+          ? 'You’re offline, so this device couldn’t sync: nothing was cleared.'
+          : `This device couldn’t sync, so nothing was cleared.${s.state === 'error' ? ` ${s.message}` : ''}`,
+    )
+  await whileApplyingRemote(() =>
+    db.transaction(
+      'rw',
+      [db.cards, db.decks, db.deckCards, db.sessions, db.results, db.study, db.sharedDecks],
+      async () => {
+        await Promise.all([db.cards.clear(), db.decks.clear(), db.deckCards.clear()])
+        await Promise.all([db.sessions.clear(), db.results.clear(), db.study.clear()])
+        await db.sharedDecks.clear()
+      },
+    ),
+  )
+  clearDeletions(pendingDeletions())
+  setSyncMarks(account.id, null) // signing in again here starts fresh
 }
 
 // ---- when to sync ----

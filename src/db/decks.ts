@@ -154,10 +154,12 @@ export const sharedDeckKey = (token: string) => `shared:${token}`
 export const sharedToken = (deckId: string | undefined) =>
   deckId?.startsWith('shared:') ? deckId.slice('shared:'.length) : null
 
-/** Decks shared with you (your "Shared with me" list), by name. */
+/** Decks shared with you (your "Shared with me" list), by name. Your own decks (a link you
+ * opened yourself) aren't listed: they're already in your decks. */
 export async function listSharedDecks(): Promise<SharedDeck[]> {
+  const own = new Set((await db.decks.toArray()).filter((d) => !d.deletedAt).map((d) => d.id))
   return (await db.sharedDecks.toArray())
-    .filter((d) => !d.removedAt)
+    .filter((d) => !d.removedAt && !own.has(d.deckId))
     .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
 }
 

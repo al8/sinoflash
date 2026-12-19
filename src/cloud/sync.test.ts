@@ -8,7 +8,7 @@ import { updateSettings } from '../db/settings'
 import { addStudyTime, deleteSession } from '../db/stats'
 import { DEFAULT_SETTINGS } from '../db/types'
 import { openSharedDeck } from './share'
-import { answerFirstSync, syncNow } from './sync'
+import { answerFirstSync, clearDeviceAfterSync, syncNow } from './sync'
 import { deviceId, setAccountHint, syncMarks, syncStatus } from './syncState'
 
 // A stand-in for the Data API: sync_rows of one account, newer write wins (as push_rows).
@@ -256,6 +256,27 @@ describe('sync', () => {
       expect((await db.sharedDecks.get('a-shared-token-123456'))?.cards?.length).toBe(1),
     )
     expect(await db.cards.count()).toBe(0)
+  })
+
+  it('clears the device on sign-out only after a sync, keeping settings', async () => {
+    await word('一')
+    await updateSettings({ sessionLength: 7 })
+    await syncNow()
+    await answerFirstSync('merge')
+    await word('二') // not synced yet: clearing syncs it first
+    await clearDeviceAfterSync()
+    expect(await db.cards.count()).toBe(0)
+    expect(serverKinds()).toContain('card card')
+    expect((await db.settings.toArray()).length).toBeGreaterThan(0)
+    expect(syncMarks('u1')).toBeNull()
+
+    await word('三')
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.reject(new TypeError('Failed to fetch'))),
+    )
+    await expect(clearDeviceAfterSync()).rejects.toThrow('nothing was cleared')
+    expect(await localWords()).toBe('三')
   })
 
   it('says offline when there is no connection, and errors in plain words', async () => {

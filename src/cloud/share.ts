@@ -80,6 +80,24 @@ export async function openSharedDeck(token: string): Promise<OpenResult> {
   return { state: 'ok', deck }
 }
 
+const REFRESH_MS = 60 * 60_000
+
+/**
+ * Re-check the decks on "Shared with me" that weren't checked in the last hour (or whose words
+ * haven't been fetched on this device yet): picks up the owner's changes and stopped links.
+ * Quietly does nothing offline.
+ */
+export async function refreshSharedDecks(maxAgeMs = REFRESH_MS): Promise<void> {
+  const now = Date.now()
+  const due = (await db.sharedDecks.toArray()).filter(
+    (d) => !d.removedAt && !d.gone && (!d.cards || !d.fetchedAt || now - d.fetchedAt >= maxAgeMs),
+  )
+  for (const d of due) {
+    const r = await openSharedDeck(d.token).catch(() => null)
+    if (r?.state === 'offline') return
+  }
+}
+
 /** Take a deck off "Shared with me" (the link still works; opening it adds it back). */
 export const removeSharedDeck = (token: string) =>
   db.sharedDecks.update(token, {
