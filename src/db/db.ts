@@ -1,6 +1,15 @@
 import Dexie, { type EntityTable } from 'dexie'
 import { localChanged } from '../cloud/syncState.ts'
-import type { Card, Deck, DeckCard, Result, Session, Settings, StudyTime } from './types.ts'
+import type {
+  Card,
+  Deck,
+  DeckCard,
+  Result,
+  Session,
+  Settings,
+  SharedDeck,
+  StudyTime,
+} from './types.ts'
 
 export interface SettingRow {
   key: keyof Settings
@@ -17,6 +26,7 @@ export class SinoFlashDB extends Dexie {
   study!: EntityTable<StudyTime, 'id'>
   decks!: EntityTable<Deck, 'id'>
   deckCards!: EntityTable<DeckCard, 'id'>
+  sharedDecks!: EntityTable<SharedDeck, 'token'>
 
   constructor(name = 'sinoflash') {
     super(name)
@@ -55,6 +65,8 @@ export class SinoFlashDB extends Dexie {
       })
     // v5: decks (named lists of words) and which words are in each.
     this.version(5).stores({ decks: 'id, name', deckCards: 'id, deckId, cardId' })
+    // v6: decks shared with you by link ("Shared with me").
+    this.version(6).stores({ sharedDecks: 'token' })
   }
 }
 
@@ -69,6 +81,7 @@ for (const table of [
   db.results,
   db.study,
   db.settings,
+  db.sharedDecks,
 ]) {
   table.hook('creating', () => void localChanged())
   table.hook('updating', () => void localChanged())

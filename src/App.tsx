@@ -5,6 +5,7 @@ import DrillPage from './pages/DrillPage.tsx'
 import LearnPage from './pages/LearnPage.tsx'
 import LibraryPage from './pages/LibraryPage.tsx'
 import SettingsPage from './pages/SettingsPage.tsx'
+import SharedDeckPage from './pages/SharedDeckPage.tsx'
 import SpeechTestPage from './pages/SpeechTestPage.tsx'
 import StatsPage from './pages/StatsPage.tsx'
 
@@ -35,6 +36,7 @@ export default function App() {
           <Route path="/library" element={<LibraryPage />} />
           <Route path="/stats" element={<StatsPage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/d/:token" element={<SharedDeckPage />} />
           <Route path="/settings/speech-test" element={<SpeechTestPage />} />
           <Route path="/speech-test" element={<Navigate to="/settings/speech-test" replace />} />
           <Route path="*" element={<p>Page not found.</p>} />

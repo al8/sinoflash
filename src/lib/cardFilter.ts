@@ -17,3 +17,6 @@ export const isFiltering = (f: CardFilterState) =>
 /** A dependency key for queries that use the filter. */
 export const filterKey = (f: CardFilterState) =>
   [f.deckId ?? '', f.text, f.tags.join('|'), f.flags.join('|')].join('\n')
+
+/** The deck named in the page's link (?deck=…, e.g. from a shared deck's page), if any. */
+export const deckFromLink = () => new URLSearchParams(location.search).get('deck') ?? undefined

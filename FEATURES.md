@@ -95,6 +95,9 @@ A separate, untracked mode for studying cards. **Nothing is recorded.**
   - **Select → Add to deck…** puts the selected words into a deck, or into a new one (**Create and add**); the toast says how many were added and how many were already in it, with **Undo**. With a deck picked, **Remove from deck** takes the selected words out, with **Undo**.
   - **Manage decks…** (the Decks panel): **Create deck**, **Rename** and **Delete** (inline confirm: "Delete X? Its N words stay in your library.", toast with **Undo**). Names are trimmed and must be unique (case ignored).
   - Backups and library files include decks; files from before decks still load.
+  - **Sharing by link** (V2-CP4, signed in): **Share…** in Manage decks makes a link (`…/d/<code>`) with **Copy link**; anyone with it can study the deck, no account needed, and sees your later changes; they can't edit it. **Stop sharing** kills the link (sharing again makes a new one). Decks you share say "shared by link".
+  - **Opening a shared link** shows the deck's name, word count and words, with **Learn**, **Drill**, **Copy to my library** (a new deck of your own; words you already have are reused, not duplicated) and **Remove from my list**. Your own deck says "this is your deck". A stopped or wrong link says so; a deck seen before still works from the copy kept on the device (also offline).
+  - **Shared with me**: opened decks appear in that group of the deck menu in Learn, Drill and Stats (not the Library). Signed in, the list syncs to your other devices.
 - **Tags** (e.g. `HSK1`, `food`, `lesson-3`). Filter by tag, text, and performance, and start a drill from the current filter.
   - **Picking several tags shows words with any of them** (e.g. two lessons together), everywhere: Library, Learn, Drill setup and Stats. Search and result chips still narrow it further. The 🔍 summary says so ("unit-1-lesson-1 or unit-1-lesson-2"). Until Dec 17, 2026 several tags meant words with all of them.
   - **Library only: Match Any · All.** With 2+ tags picked, a small switch appears in the tag row; **All** shows only words with every picked tag (e.g. `unit-1` + `polite`). It's Any again when the page opens.
@@ -253,6 +256,8 @@ Result  { id, cardId, sessionId, outcome, timeMs, startMs?, at, appVersion }
 StudyTime { id: 'start|bucket', start, day, bucket: 'drill' | 'learn' | 'passive', ms }  // 5-min slots, schema v4
 Deck     { id, name, createdAt, updatedAt, deletedAt? }                          // schema v5
 DeckCard { id: 'deckId|cardId', deckId, cardId, addedAt, updatedAt, deletedAt? } // a word in a deck
+// Deck.shareToken?: set while the deck is shared by link
+SharedDeck { token, deckId, name, cards?, fetchedAt?, gone?, savedAt, updatedAt, removedAt? } // schema v6
 ```
 
 ---

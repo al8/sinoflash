@@ -1,6 +1,6 @@
 import { stripTones } from '../lib/chinese.ts'
 import { db } from './db.ts'
-import { deckCardIds } from './decks.ts'
+import { deckCardIds, sharedDeckCards, sharedToken } from './decks.ts'
 import { flagsByCard } from './stats.ts'
 import type { Card, CardFilter, NewCard } from './types.ts'
 
@@ -192,10 +192,11 @@ export function matchesFilter(card: Card, filter: CardFilter): boolean {
 
 /** Live (not deleted) cards matching the filter, in number order (1 = first). */
 export async function listCards(filter: CardFilter = {}): Promise<Card[]> {
-  const inDeck = filter.deckId ? await deckCardIds(filter.deckId) : null
-  const cards = (await liveCards()).filter(
-    (c) => (!inDeck || inDeck.has(c.id)) && matchesFilter(c, filter),
-  )
+  const shared = sharedToken(filter.deckId)
+  const inDeck = filter.deckId && !shared ? await deckCardIds(filter.deckId) : null
+  // A deck shared with you: its own words, not your library's.
+  const source = shared ? await sharedDeckCards(shared) : await liveCards()
+  const cards = source.filter((c) => (!inDeck || inDeck.has(c.id)) && matchesFilter(c, filter))
   if (!filter.flags?.length) return cards
   const flags = await flagsByCard() // result-based: from the drill history
   return cards.filter((c) => filter.flags!.every((f) => flags.get(c.id)?.includes(f)))
@@ -203,9 +204,11 @@ export async function listCards(filter: CardFilter = {}): Promise<Card[]> {
 
 /** Tags in use, with how many live cards have each (in one deck, if given). */
 export async function tagCounts(deckId?: string): Promise<Map<string, number>> {
-  const inDeck = deckId ? await deckCardIds(deckId) : null
+  const shared = sharedToken(deckId)
+  const inDeck = deckId && !shared ? await deckCardIds(deckId) : null
   const counts = new Map<string, number>()
-  await db.cards.each((c) => {
+  const cards = shared ? await sharedDeckCards(shared) : await db.cards.toArray()
+  cards.forEach((c) => {
     if (c.deletedAt || (inDeck && !inDeck.has(c.id))) return
     for (const t of c.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
   })

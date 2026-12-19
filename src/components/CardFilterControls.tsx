@@ -2,7 +2,7 @@
 // panel with the deck, search, tag chips and the result-based chips.
 import { useLiveQuery } from 'dexie-react-hooks'
 import { tagCounts } from '../db/cards.ts'
-import { listDecks } from '../db/decks.ts'
+import { listDecks, listSharedDecks, sharedToken } from '../db/decks.ts'
 import { type CardFilterState, isFiltering } from '../lib/cardFilter.ts'
 import { FLAG_LABEL } from '../lib/stats.ts'
 import DeckPicker from './DeckPicker.tsx'
@@ -23,7 +23,11 @@ export function FilterToggle({
 }) {
   const filtering = isFiltering(filter)
   const decks = useLiveQuery(listDecks, [])
-  const deckName = decks?.find((d) => d.deck.id === filter.deckId)?.deck.name
+  const shared = useLiveQuery(listSharedDecks, [])
+  const token = sharedToken(filter.deckId)
+  const deckName = token
+    ? shared?.find((d) => d.token === token)?.name
+    : decks?.find((d) => d.deck.id === filter.deckId)?.deck.name
   return (
     <button
       className="filter-toggle always"
@@ -60,11 +64,13 @@ export function FilterPanel({
 }) {
   const counts = useLiveQuery(() => tagCounts(filter.deckId), [filter.deckId])
   const decks = useLiveQuery(listDecks, [])
+  const shared = useLiveQuery(listSharedDecks, [])
   return (
     <div id={id} className={`learn-filters ${open ? 'open' : 'closed'}`}>
-      {(decks?.length ?? 0) > 0 && (
+      {(decks?.length ?? 0) + (shared?.length ?? 0) > 0 && (
         <DeckPicker
           decks={decks}
+          shared={shared}
           value={filter.deckId}
           allLabel="All cards"
           onChange={(deckId) => {

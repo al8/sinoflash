@@ -2,7 +2,7 @@
 // be in any number of decks; its progress stays on the word. Deleting a deck, or taking a
 // word out of one, never deletes the word. Everything is soft-deleted (kept for sync).
 import { db } from './db.ts'
-import type { Deck, DeckCard } from './types.ts'
+import type { Card, Deck, DeckCard, SharedDeck } from './types.ts'
 
 export interface DeckInfo {
   deck: Deck
@@ -110,8 +110,59 @@ export function removeFromDeck(deckId: string, cardIds: string[]): Promise<strin
   })
 }
 
-/** The picked deck, unless it's been deleted (then: all words). */
-export function liveDeckId(decks: DeckInfo[] | undefined, id: string | undefined) {
+/** The picked deck, unless it's been deleted (then: all words). Shared decks are checked
+ * against `shared` when given. */
+export function liveDeckId(
+  decks: DeckInfo[] | undefined,
+  id: string | undefined,
+  shared?: SharedDeck[],
+) {
   if (!id || !decks) return id
+  const token = sharedToken(id)
+  if (token) return !shared || shared.some((d) => d.token === token) ? id : undefined
   return decks.some((d) => d.deck.id === id) ? id : undefined
+}
+
+// ---- sharing by link ----
+
+/** A random link token: 128 bits, URL-safe (22 characters). */
+function newToken(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  return btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '')
+}
+
+/** Share a deck by link (it works once the deck has synced); returns its token. */
+export async function shareDeck(id: string): Promise<string> {
+  const deck = await db.decks.get(id)
+  if (!deck) throw new Error('That deck is gone.')
+  if (deck.shareToken) return deck.shareToken
+  const shareToken = newToken()
+  await db.decks.update(id, { shareToken, updatedAt: Date.now() })
+  return shareToken
+}
+
+/** Stop sharing: the old link stops working (once this has synced). */
+export const stopSharingDeck = (id: string) =>
+  db.decks.update(id, { shareToken: undefined, updatedAt: Date.now() })
+
+/** The deck picker's value for a deck shared with you. */
+export const sharedDeckKey = (token: string) => `shared:${token}`
+/** The token, if a picker value / filter deckId is a shared deck. */
+export const sharedToken = (deckId: string | undefined) =>
+  deckId?.startsWith('shared:') ? deckId.slice('shared:'.length) : null
+
+/** Decks shared with you (your "Shared with me" list), by name. */
+export async function listSharedDecks(): Promise<SharedDeck[]> {
+  return (await db.sharedDecks.toArray())
+    .filter((d) => !d.removedAt)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }))
+}
+
+/** The words of a deck shared with you, as last fetched. */
+export async function sharedDeckCards(token: string): Promise<Card[]> {
+  const deck = await db.sharedDecks.get(token)
+  return deck && !deck.removedAt ? (deck.cards ?? []) : []
 }

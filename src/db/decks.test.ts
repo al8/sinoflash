@@ -13,6 +13,8 @@ import {
   removeFromDeck,
   renameDeck,
   restoreDeck,
+  shareDeck,
+  stopSharingDeck,
 } from './decks'
 
 beforeEach(async () => {
@@ -154,5 +156,16 @@ describe('decks in backups', () => {
     expect([b.decks, b.deckCards]).toEqual([[], []])
     await restoreBackup(b, 'merge')
     expect(await summary()).toBe('')
+  })
+
+  it('shares by a long random link token, reused until sharing stops', async () => {
+    const deck = await createDeck('Tea')
+    const token = await shareDeck(deck.id)
+    expect(token).toMatch(/^[A-Za-z0-9_-]{22}$/)
+    expect(await shareDeck(deck.id)).toBe(token)
+    await stopSharingDeck(deck.id)
+    expect((await db.decks.get(deck.id))?.shareToken).toBeUndefined()
+    const again = await shareDeck(deck.id)
+    expect(again).not.toBe(token)
   })
 })

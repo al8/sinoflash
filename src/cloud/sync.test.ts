@@ -7,6 +7,7 @@ import { endSession, recordResult, startSession } from '../db/results'
 import { updateSettings } from '../db/settings'
 import { addStudyTime, deleteSession } from '../db/stats'
 import { DEFAULT_SETTINGS } from '../db/types'
+import { openSharedDeck } from './share'
 import { answerFirstSync, syncNow } from './sync'
 import { deviceId, setAccountHint, syncMarks, syncStatus } from './syncState'
 
@@ -24,6 +25,14 @@ let seq: number
 function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
   const url = new URL(String(input))
   const json = (v: unknown) => Promise.resolve(new Response(JSON.stringify(v), { status: 200 }))
+  // Opening a deck someone shared (anonymous, not this account's rows).
+  if (url.pathname.endsWith('/token/anonymous')) return json({ token: 'anon' })
+  if (url.pathname.endsWith('/rpc/shared_deck'))
+    return json({
+      id: 'theirs',
+      name: 'Their deck',
+      cards: [{ id: 'tc1', simplified: '猫', traditional: '貓', pinyin: 'māo', meaning: 'cat' }],
+    })
   if (url.pathname.endsWith('/rpc/push_rows')) {
     const { rows } = JSON.parse(String(init!.body)) as { rows: Omit<ServerRow, 'seq'>[] }
     const keys = rows.map((r) => `${r.kind}|${r.id}`)
@@ -230,6 +239,23 @@ describe('sync', () => {
     expect(await db.sessions.count()).toBe(0)
     expect(await db.results.count()).toBe(0)
     expect(await localWords()).toBe('一')
+  })
+
+  it('keeps Shared with me in step across devices, without copying the words', async () => {
+    await syncNow()
+    await openSharedDeck('a-shared-token-123456')
+    await syncNow()
+    const row = server.get('savedDeck|a-shared-token-123456')!
+    expect(row.data).toMatchObject({ name: 'Their deck' })
+    expect(row.data).not.toHaveProperty('cards')
+
+    await otherDevice()
+    await syncNow()
+    // The words come from the link, fetched in the background after the sync.
+    await vi.waitFor(async () =>
+      expect((await db.sharedDecks.get('a-shared-token-123456'))?.cards?.length).toBe(1),
+    )
+    expect(await db.cards.count()).toBe(0)
   })
 
   it('says offline when there is no connection, and errors in plain words', async () => {

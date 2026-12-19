@@ -34,12 +34,22 @@ export interface StatsData {
 /** Everything from `fromDay` (YYYY-MM-DD) on, or all time. */
 export async function loadStats(fromDay: string | null): Promise<StatsData> {
   const from = fromDay ? new Date(`${fromDay}T00:00`).getTime() : 0
-  const [results, sessions, cards, study] = await Promise.all([
+  const [results, sessions, library, study, shared] = await Promise.all([
     db.results.where('at').aboveOrEqual(from).toArray(),
     db.sessions.where('startedAt').aboveOrEqual(from).toArray(),
     db.cards.toArray(),
     fromDay ? db.study.where('day').aboveOrEqual(fromDay).toArray() : db.study.toArray(),
+    db.sharedDecks.toArray(),
   ])
+  // Words drilled from decks shared with you count too (they aren't in your library).
+  const ids = new Set(library.map((c) => c.id))
+  const cards = [...library]
+  for (const d of shared)
+    for (const c of d.cards ?? [])
+      if (!ids.has(c.id)) {
+        ids.add(c.id)
+        cards.push(c)
+      }
   return { results, sessions, cards, study }
 }
 

@@ -28,6 +28,8 @@ export type NewCard = Pick<Card, 'simplified' | 'traditional' | 'pinyin' | 'mean
 export interface Deck {
   id: string
   name: string
+  /** Set while it's shared by link (random; the link is …/d/<token>). */
+  shareToken?: string
   createdAt: number
   updatedAt: number
   /** Set when deleted (kept for future sync); its words stay in the library. */
@@ -46,9 +48,30 @@ export interface DeckCard {
   deletedAt?: number
 }
 
+/**
+ * A deck someone shared with you by link, kept in your "Shared with me" list: a read-only
+ * copy of its words, refreshed when you open the link. Not part of your library.
+ */
+export interface SharedDeck {
+  token: string
+  /** The deck's id in its owner's account. */
+  deckId: string
+  name: string
+  /** Its words as last fetched (absent if this device hasn't fetched them yet). */
+  cards?: Card[]
+  fetchedAt?: number
+  /** The link stopped working (sharing stopped, or the deck was deleted). */
+  gone?: boolean
+  savedAt: number
+  updatedAt: number
+  /** Taken off your list. */
+  removedAt?: number
+}
+
 /** What a drill (or Learn mode) draws its cards from. */
 export interface CardFilter {
-  /** Only the words in this deck (absent = the whole library). */
+  /** Only the words in this deck (absent = the whole library). `shared:<token>` = a deck
+   * shared with you (its words, not your library's). */
   deckId?: string
   /** Cards having any of these tags (all of them with tagMatch 'all'). */
   tags?: string[]

@@ -1,4 +1,5 @@
-import type { DeckInfo } from '../db/decks.ts'
+import { type DeckInfo, sharedDeckKey } from '../db/decks.ts'
+import type { SharedDeck } from '../db/types.ts'
 
 const NEW = '__new'
 const MANAGE = '__manage'
@@ -16,8 +17,11 @@ export default function DeckPicker({
   total,
   onNew,
   onManage,
+  shared,
 }: {
   decks: DeckInfo[] | undefined
+  /** Decks shared with you ("Shared with me"); left out in the Library, which edits words. */
+  shared?: SharedDeck[]
   /** The picked deck's id, or undefined for all words. */
   value: string | undefined
   onChange: (deckId: string | undefined) => void
@@ -50,6 +54,15 @@ export default function DeckPicker({
           {deck.name} ({count})
         </option>
       ))}
+      {shared && shared.length > 0 && (
+        <optgroup label="Shared with me">
+          {shared.map((d) => (
+            <option key={d.token} value={sharedDeckKey(d.token)}>
+              {d.name} ({d.cards?.length ?? 0})
+            </option>
+          ))}
+        </optgroup>
+      )}
       {(onNew || (onManage && list.length > 0)) && <option disabled>{RULE}</option>}
       {onNew && <option value={NEW}>New deck…</option>}
       {onManage && list.length > 0 && <option value={MANAGE}>Manage decks…</option>}

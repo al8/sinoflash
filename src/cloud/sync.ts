@@ -9,7 +9,16 @@
 // Drills deleted here for good are pushed as deletions (data: null).
 import type { Table } from 'dexie'
 import { db, type SettingRow } from '../db/db.ts'
-import type { Card, Deck, DeckCard, Result, Session, Settings, StudyTime } from '../db/types.ts'
+import type {
+  Card,
+  Deck,
+  DeckCard,
+  Result,
+  Session,
+  Settings,
+  SharedDeck,
+  StudyTime,
+} from '../db/types.ts'
 import { accessToken } from './auth.ts'
 import { DATA_API_URL } from './config.ts'
 import {
@@ -105,7 +114,7 @@ const isOtherDevice = (s: StudyTime) => s.id.split('|').length > 2
 
 /** Local records changed at or after `since` (0 = everything), as rows to push. */
 export async function localRows(since: number): Promise<Row[]> {
-  const [cards, decks, links, sessions, results, study, settings] = await Promise.all([
+  const [cards, decks, links, sessions, results, study, settings, saved] = await Promise.all([
     db.cards.toArray(),
     db.decks.toArray(),
     db.deckCards.toArray(),
@@ -113,6 +122,7 @@ export async function localRows(since: number): Promise<Row[]> {
     db.results.toArray(),
     db.study.toArray(),
     db.settings.toArray(),
+    db.sharedDecks.toArray(),
   ])
   const rows: Row[] = []
   const add = (kind: SyncKind, id: string, data: unknown, at: number) => {
@@ -127,6 +137,8 @@ export async function localRows(since: number): Promise<Row[]> {
     if (!isOtherDevice(s)) add('study', studyCloudId(s), s, s.updatedAt ?? s.start)
   for (const s of settings)
     if (SYNCED_SETTINGS.includes(s.key)) add('setting', s.key, s, s.updatedAt ?? 0)
+  // Only what's on the list: the words come from the link when it's opened.
+  for (const { cards: _c, fetchedAt: _f, ...d } of saved) add('savedDeck', d.token, d, d.updatedAt)
   return rows
 }
 
@@ -136,7 +148,16 @@ export async function applyRows(rows: Row[]): Promise<number> {
   return whileApplyingRemote(() =>
     db.transaction(
       'rw',
-      [db.cards, db.decks, db.deckCards, db.sessions, db.results, db.study, db.settings],
+      [
+        db.cards,
+        db.decks,
+        db.deckCards,
+        db.sessions,
+        db.results,
+        db.study,
+        db.settings,
+        db.sharedDecks,
+      ],
       async () => {
         let written = 0
         for (const r of rows) {
@@ -153,7 +174,12 @@ export async function applyRows(rows: Row[]): Promise<number> {
             continue
           }
           if (local && stamp(r.kind, local) >= r.updated_at) continue
-          const record = r.kind === 'study' ? { ...(r.data as StudyTime), id: r.id } : r.data
+          const record =
+            r.kind === 'study'
+              ? { ...(r.data as StudyTime), id: r.id }
+              : r.kind === 'savedDeck'
+                ? keepFetched(r.data as SharedDeck, local as SharedDeck | undefined)
+                : r.data
           await table.put(record as Record<string, unknown>)
           written++
         }
@@ -179,7 +205,15 @@ function tableFor(kind: SyncKind) {
       return db.study
     case 'setting':
       return db.settings
+    case 'savedDeck':
+      return db.sharedDecks
   }
+}
+
+/** A pulled "Shared with me" entry keeps the words this device fetched (if still listed). */
+function keepFetched(d: SharedDeck, local?: SharedDeck): SharedDeck {
+  if (d.removedAt || !local?.cards) return { ...d, cards: undefined, fetchedAt: undefined }
+  return { ...d, cards: local.cards, fetchedAt: local.fetchedAt }
 }
 
 /** A local record's timestamp, compared with a pulled row's updated_at. */
@@ -190,7 +224,7 @@ function stamp(kind: SyncKind, r: Record<string, unknown>): number {
     return s.updatedAt ?? s.start
   }
   if (kind === 'setting') return (r as unknown as SettingRow).updatedAt ?? 0
-  return (r as unknown as Card | Deck | DeckCard | Session).updatedAt
+  return (r as unknown as Card | Deck | DeckCard | Session | SharedDeck).updatedAt
 }
 
 // ---- the engine ----
@@ -254,6 +288,17 @@ async function syncWith(userId: string, marks: SyncMarks): Promise<void> {
   const pulledSeq = pulled.reduce((m, r) => Math.max(m, r.seq), marks.pulledSeq)
   setSyncMarks(userId, { pushedAt: startedAt, pulledSeq })
   setSyncStatus({ state: 'synced', at: Date.now() })
+  void fetchSavedDecks()
+}
+
+/** Fetch the words of decks saved on another device, so they work here offline too. */
+async function fetchSavedDecks() {
+  const missing = (await db.sharedDecks.toArray()).filter(
+    (d) => !d.removedAt && !d.cards && !d.gone,
+  )
+  if (!missing.length) return
+  const { openSharedDeck } = await import('./share.ts')
+  for (const d of missing) await openSharedDeck(d.token).catch(() => {})
 }
 
 /** One row per record (the push function refuses repeats); the newest wins. */

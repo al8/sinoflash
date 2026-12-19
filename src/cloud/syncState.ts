@@ -4,7 +4,16 @@
 // library here: those live in sync.ts and auth.ts, loaded only when needed.
 import { useSyncExternalStore } from 'react'
 
-export type SyncKind = 'card' | 'deck' | 'deckCard' | 'session' | 'result' | 'study' | 'setting'
+export type SyncKind =
+  | 'card'
+  | 'deck'
+  | 'deckCard'
+  | 'session'
+  | 'result'
+  | 'study'
+  | 'setting'
+  /** A deck shared with you that you keep in "Shared with me" (its words aren't synced). */
+  | 'savedDeck'
 
 export interface AccountHint {
   id: string

@@ -1,5 +1,14 @@
 import { useEffect, useState } from 'react'
-import { type DeckInfo, createDeck, deleteDeck, renameDeck } from '../db/decks.ts'
+import { shareUrl } from '../cloud/shareUrl.ts'
+import { useAccountHint, useSyncStatus } from '../cloud/syncState.ts'
+import {
+  type DeckInfo,
+  createDeck,
+  deleteDeck,
+  renameDeck,
+  shareDeck,
+  stopSharingDeck,
+} from '../db/decks.ts'
 import type { Deck } from '../db/types.ts'
 
 interface Props {
@@ -13,7 +22,11 @@ interface Props {
 
 const words = (n: number) => `${n} ${n === 1 ? 'word' : 'words'}`
 
-type Editing = { id: string; mode: 'rename'; to: string } | { id: string; mode: 'delete' } | null
+type Editing =
+  | { id: string; mode: 'rename'; to: string }
+  | { id: string; mode: 'delete' }
+  | { id: string; mode: 'share' }
+  | null
 
 /** Library → Manage decks…: create, rename and delete decks. Words always stay. */
 export default function DeckManager({ decks, startNew, onClose, onCreated, onDeleted }: Props) {
@@ -113,6 +126,8 @@ export default function DeckManager({ decks, startNew, onClose, onCreated, onDel
                       Cancel
                     </button>
                   </form>
+                ) : e?.mode === 'share' ? (
+                  <SharePanel deck={deck} onDone={() => setEditing(null)} />
                 ) : e?.mode === 'delete' ? (
                   <div className="tag-rename">
                     <span className="warn-text small">
@@ -137,9 +152,21 @@ export default function DeckManager({ decks, startNew, onClose, onCreated, onDel
                   <>
                     <span>
                       <strong>{deck.name}</strong>{' '}
-                      <span className="muted small">{words(count)}</span>
+                      <span className="muted small">
+                        {words(count)}
+                        {deck.shareToken ? ' · shared by link' : ''}
+                      </span>
                     </span>
                     <span className="spacer" />
+                    <button
+                      className="link-button"
+                      onClick={() => {
+                        setError(null)
+                        setEditing({ id: deck.id, mode: 'share' })
+                      }}
+                    >
+                      Share…
+                    </button>
                     <button
                       className="link-button"
                       onClick={() => {
@@ -161,6 +188,86 @@ export default function DeckManager({ decks, startNew, onClose, onCreated, onDel
             )
           })}
         </ul>
+      </div>
+    </div>
+  )
+}
+
+/** Share… on a deck: its link (made on first open), Copy, and Stop sharing. */
+function SharePanel({ deck, onDone }: { deck: Deck; onDone: () => void }) {
+  const account = useAccountHint()
+  const status = useSyncStatus()
+  const [copied, setCopied] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const token = deck.shareToken
+
+  useEffect(() => {
+    if (!account || token) return
+    // Make the link and send it to the account straight away, so it works at once.
+    void shareDeck(deck.id).then(() => import('../cloud/sync.ts').then((m) => m.syncNow()))
+  }, [account, token, deck.id])
+
+  if (!account)
+    return (
+      <div className="tag-rename share-panel">
+        <span className="small">
+          Sign in under <strong>Settings → Account</strong> to share decks by link.
+        </span>
+        <button onClick={onDone}>OK</button>
+      </div>
+    )
+  const url = token ? shareUrl(token) : ''
+  const notLive =
+    status.state === 'ask'
+      ? 'The link works once this device has synced: answer the question under Settings → Account.'
+      : status.state === 'offline'
+        ? "You're offline: the link works once this device syncs."
+        : status.state === 'error'
+          ? `The link works once this device syncs. ${status.message}`
+          : null
+  return (
+    <div className="share-panel">
+      <p className="small">
+        Anyone with this link can study <strong>{deck.name}</strong>, no account needed. They see
+        your changes; they can't edit it.
+      </p>
+      <div className="tag-rename">
+        <input
+          readOnly
+          aria-label={`Link to ${deck.name}`}
+          value={url || 'Making a link…'}
+          onFocus={(e) => e.currentTarget.select()}
+        />
+        <button
+          className="primary"
+          disabled={!url}
+          onClick={() =>
+            void navigator.clipboard.writeText(url).then(() => {
+              setCopied(true)
+              setTimeout(() => setCopied(false), 2000)
+            })
+          }
+        >
+          {copied ? 'Copied' : 'Copy link'}
+        </button>
+      </div>
+      {notLive && <p className="warn-text small">{notLive}</p>}
+      <div className="tag-rename">
+        <button
+          className="danger"
+          disabled={!token || busy}
+          onClick={() => {
+            setBusy(true)
+            void stopSharingDeck(deck.id)
+              .then(() => import('../cloud/sync.ts').then((m) => m.syncNow()))
+              .finally(onDone)
+          }}
+        >
+          Stop sharing
+        </button>
+        <span className="muted small">The link stops working; you can share again later.</span>
+        <span className="spacer" />
+        <button onClick={onDone}>Done</button>
       </div>
     </div>
   )

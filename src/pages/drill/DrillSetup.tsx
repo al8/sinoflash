@@ -6,7 +6,7 @@ import PronunciationTester from '../../components/PronunciationTester.tsx'
 import { listCards } from '../../db/cards.ts'
 import { updateSettings } from '../../db/settings.ts'
 import type { Card, CardFilter, Settings } from '../../db/types.ts'
-import { type CardFilterState, filterKey, NO_FILTER } from '../../lib/cardFilter.ts'
+import { type CardFilterState, deckFromLink, filterKey, NO_FILTER } from '../../lib/cardFilter.ts'
 
 const LENGTHS = [10, 20, 50, 0] // 0 = all
 const DURATIONS = [30, 60, 90] // seconds
@@ -20,7 +20,10 @@ export default function DrillSetup({
   settings: Settings
   onStart: (cards: Card[], filter: CardFilter) => void
 }) {
-  const [filter, setFilter] = useState<CardFilterState>(NO_FILTER)
+  const [filter, setFilter] = useState<CardFilterState>(() => {
+    const deckId = deckFromLink()
+    return deckId ? { ...NO_FILTER, deckId } : NO_FILTER
+  })
   const [filtersOpen, setFiltersOpen] = useState(false)
   // The custom duration as typed (saved once it's a valid number of seconds).
   const [custom, setCustom] = useState(() =>
@@ -161,6 +164,7 @@ export default function DrillSetup({
         onClick={() =>
           cards &&
           onStart(cards, {
+            deckId: filter.deckId,
             text: filter.text.trim() || undefined,
             tags: filter.tags,
             flags: filter.flags,
