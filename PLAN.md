@@ -169,6 +169,8 @@ Every checkpoint needs an OK first and ends with a commit.
   - Checked: 276 tests; the sign-out choice on dev 5174 (layout, Cancel). **Verified by the user** on dev 5174: Sign out and clear this device emptied the library, and signing back in brought it back.
 
 
+- [x] **Cleanup after V2** (Dec 18, 2026): the `spike` Neon branch is deleted (only `production` is left), and so is `.env.development.local`, so the dev server now uses production as well. Make a new branch for risky tests (`neon branches create`, apply `server/schema.sql`, add the URLs to `.env.development.local`). The local git branches `spike/neon` and `backup-before-email-rewrite` are deleted. The GitHub Actions are updated (checkout v7, setup-node v7, upload-pages-artifact v5, deploy-pages v5), which clears the Node 20 deprecation warning.
+
 ## Backlog (not yet scheduled)
 
 Ideas and cleanups to slot into a checkpoint later. Details get settled when one is picked up.
