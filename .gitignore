@@ -16,3 +16,4 @@ scripts/data/*.gz
 # downloaded dictionary sources (regenerate with scripts/build-dictionary.ts)
 scripts/data/*
 !scripts/data/.gitkeep
+.neon
