@@ -2,15 +2,7 @@
 // so the sign-in library stays out of the main bundle. Nothing here touches the local data.
 import { createAuthClient } from '@neon/auth'
 import { BetterAuthVanillaAdapter } from '@neon/auth/vanilla/adapters'
-
-/**
- * The production branch's sign-in URL. Not a secret: it's in the browser bundle either way.
- * The dev server (npm run dev, port 5174) sets VITE_NEON_AUTH_URL in the git-ignored
- * .env.development.local to a test branch, so test accounts stay off production.
- */
-const PRODUCTION_AUTH_URL =
-  'https://ep-damp-mouse-bfryr32v.neonauth.c-5.us-west-2.aws.neon.tech/neondb/auth'
-export const AUTH_URL: string = import.meta.env.VITE_NEON_AUTH_URL || PRODUCTION_AUTH_URL
+import { AUTH_URL } from './config.ts'
 
 export interface Account {
   id: string
@@ -79,6 +71,17 @@ export async function signInWithCode(email: string, code: string): Promise<Accou
       : await currentAccount()
     if (!account) throw new Error('Sign-in failed. Try again.')
     return account
+  } catch (e) {
+    throw e instanceof Error && !(e instanceof TypeError) ? e : problem(e)
+  }
+}
+
+/** A short-lived token for the Data API (null if signed out). */
+export async function accessToken(): Promise<string | null> {
+  try {
+    const { data, error } = await auth().token()
+    if (error) throw problem(error)
+    return data?.token ?? null
   } catch (e) {
     throw e instanceof Error && !(e instanceof TypeError) ? e : problem(e)
   }

@@ -9,6 +9,9 @@ export async function getSettings(): Promise<Settings> {
 }
 
 export async function updateSettings(patch: Partial<Settings>): Promise<void> {
-  const rows = Object.entries(patch).map(([key, value]) => ({ key, value }) as SettingRow)
+  const updatedAt = Date.now()
+  const rows = Object.entries(patch).map(
+    ([key, value]) => ({ key, value, updatedAt }) as SettingRow,
+  )
   await db.settings.bulkPut(rows)
 }

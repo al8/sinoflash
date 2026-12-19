@@ -1,4 +1,5 @@
 import { NavLink, Navigate, Route, Routes } from 'react-router'
+import SyncBanner from './components/SyncBanner.tsx'
 import ThemeToggle from './components/ThemeToggle.tsx'
 import DrillPage from './pages/DrillPage.tsx'
 import LearnPage from './pages/LearnPage.tsx'
@@ -25,6 +26,7 @@ export default function App() {
           <ThemeToggle />
         </div>
       </header>
+      <SyncBanner />
       <main>
         <Routes>
           <Route path="/" element={<Navigate to="/drill" replace />} />

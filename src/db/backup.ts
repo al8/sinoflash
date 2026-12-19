@@ -2,6 +2,7 @@
 // Restoring either merges into what's here (default) or replaces it all.
 // A library file holds just the words (and their decks); it can only be merged.
 import type { EntityTable, IDType } from 'dexie'
+import { resetSyncMarks } from '../cloud/syncState.ts'
 import { type SettingRow, db } from './db.ts'
 import type { Card, Deck, DeckCard, Result, Session, Settings, StudyTime } from './types.ts'
 
@@ -157,6 +158,8 @@ export async function restoreBackup(
 ): Promise<RestoreSummary> {
   if (backup.kind === 'library' && mode === 'replace')
     throw new Error('A library file can only be merged.')
+  // Restored records keep their old timestamps: have sync push and pull everything again.
+  resetSyncMarks()
   return db.transaction(
     'rw',
     [db.cards, db.sessions, db.results, db.study, db.settings, db.decks, db.deckCards],

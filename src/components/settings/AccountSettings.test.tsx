@@ -3,6 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import * as auth from '../../cloud/auth.ts'
 import AccountSettings from './AccountSettings'
 
+// The sync engine has its own tests; here it must not touch the network.
+vi.mock('../../cloud/sync.ts', () => ({
+  startSync: vi.fn(),
+  stopSync: vi.fn(),
+  syncNow: vi.fn(async () => {}),
+  answerFirstSync: vi.fn(async () => {}),
+}))
+
 beforeEach(() => {
   vi.mocked(auth.currentAccount).mockReset().mockResolvedValue(null)
   vi.mocked(auth.sendCode).mockReset().mockResolvedValue()
@@ -27,7 +35,7 @@ describe('Settings → Account', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
     expect(await screen.findByText('me@example.com', { selector: 'strong' })).toBeInTheDocument()
     expect(auth.signInWithCode).toHaveBeenCalledWith('me@example.com', '123 456')
-    expect(screen.getByText(/Nothing is synced yet/)).toBeInTheDocument()
+    expect(screen.getByText(/sync with your account/)).toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
     expect(await screen.findByRole('button', { name: 'Send sign-in code' })).toBeInTheDocument()

@@ -1953,3 +1953,17 @@ kbd {
 .add-to-new-deck {
   margin-top: 12px;
 }
+
+/* ---- sync ---- */
+.sync-banner {
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--accent-soft, rgba(200, 30, 30, 0.12));
+}
+.sync-ask {
+  margin-top: 8px;
+}
+.sync-ask p {
+  margin: 0 0 6px;
+}

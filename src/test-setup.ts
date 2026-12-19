@@ -8,7 +8,7 @@ afterEach(cleanup)
 // Tests never call the real sign-in service: signed out by default. A test can change what
 // these return with vi.mocked(...).
 vi.mock('./cloud/auth.ts', () => ({
-  AUTH_URL: 'https://auth.test',
+  accessToken: vi.fn(async () => 'test-token'),
   currentAccount: vi.fn(async () => null),
   sendCode: vi.fn(async () => {}),
   signInWithCode: vi.fn(async (email: string) => ({ id: 'u1', email })),

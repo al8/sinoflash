@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
+import { useAccountHint } from '../cloud/syncState.ts'
 import {
   DisplaySettings,
   DrillSettings,
@@ -16,6 +17,7 @@ const AccountSettings = lazy(() => import('../components/settings/AccountSetting
 const BUILT_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
 
 export default function SettingsPage() {
+  const account = useAccountHint()
   return (
     <section className="settings-page">
       <h1>Settings</h1>
@@ -50,7 +52,9 @@ export default function SettingsPage() {
       <h2>About</h2>
       <p>
         SinoFlash {__APP_VERSION__}
-        <span className="muted"> · data stays in this browser</span>
+        <span className="muted">
+          {account ? ' · synced with your account' : ' · data stays in this browser'}
+        </span>
       </p>
       <p className="small muted" data-testid="build">
         Built {new Date(__BUILD_TIME__).toLocaleString(undefined, BUILT_FORMAT)}

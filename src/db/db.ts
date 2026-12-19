@@ -1,9 +1,12 @@
 import Dexie, { type EntityTable } from 'dexie'
+import { localChanged } from '../cloud/syncState.ts'
 import type { Card, Deck, DeckCard, Result, Session, Settings, StudyTime } from './types.ts'
 
 export interface SettingRow {
   key: keyof Settings
   value: Settings[keyof Settings]
+  /** When it was last changed (absent in rows from before sync). */
+  updatedAt?: number
 }
 
 export class SinoFlashDB extends Dexie {
@@ -56,6 +59,21 @@ export class SinoFlashDB extends Dexie {
 }
 
 export const db = new SinoFlashDB()
+
+// Any change to synced data tells the sync engine (if one is running) to sync soon.
+for (const table of [
+  db.cards,
+  db.decks,
+  db.deckCards,
+  db.sessions,
+  db.results,
+  db.study,
+  db.settings,
+]) {
+  table.hook('creating', () => void localChanged())
+  table.hook('updating', () => void localChanged())
+  table.hook('deleting', () => void localChanged())
+}
 
 /**
  * Ask the browser not to evict our data under storage pressure (Safari is aggressive).

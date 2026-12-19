@@ -1,5 +1,6 @@
 // Loading what the Stats page and the result-based filters need.
 import { cardFlags, dayKey, slotStart, statsByCard } from '../lib/stats.ts'
+import { recordDeletions } from '../cloud/syncState.ts'
 import { db } from './db.ts'
 import { getSettings } from './settings.ts'
 import type { Card, CardFlag, Result, Session, StudyBucket, StudyTime } from './types.ts'
@@ -17,6 +18,7 @@ export async function addStudyTime(bucket: StudyBucket, ms: number, at = Date.no
       day: dayKey(start),
       bucket,
       ms: (row?.ms ?? 0) + Math.round(ms),
+      updatedAt: Date.now(),
     })
   })
 }
@@ -41,12 +43,18 @@ export async function loadStats(fromDay: string | null): Promise<StatsData> {
   return { results, sessions, cards, study }
 }
 
-/** Delete a session and its results (e.g. a test run). */
+/** Delete a session and its results (e.g. a test run). Sync deletes them in the account too. */
 export async function deleteSession(id: string): Promise<void> {
-  await db.transaction('rw', db.sessions, db.results, async () => {
-    await db.results.where('sessionId').equals(id).delete()
+  const resultIds = await db.transaction('rw', db.sessions, db.results, async () => {
+    const ids = (await db.results.where('sessionId').equals(id).primaryKeys()) as string[]
+    await db.results.bulkDelete(ids)
     await db.sessions.delete(id)
+    return ids
   })
+  recordDeletions([
+    { kind: 'session', id },
+    ...resultIds.map((r) => ({ kind: 'result' as const, id: r })),
+  ])
 }
 
 /** A card's results, oldest first. */

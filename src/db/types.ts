@@ -78,6 +78,8 @@ export interface StudyTime {
   day: string
   bucket: StudyBucket
   ms: number
+  /** When the slot last grew (absent in slots from before sync). */
+  updatedAt?: number
 }
 
 /**
