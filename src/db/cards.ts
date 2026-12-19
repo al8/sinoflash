@@ -1,5 +1,6 @@
 import { stripTones } from '../lib/chinese.ts'
 import { db } from './db.ts'
+import { deckCardIds } from './decks.ts'
 import { flagsByCard } from './stats.ts'
 import type { Card, CardFilter, NewCard } from './types.ts'
 
@@ -191,17 +192,21 @@ export function matchesFilter(card: Card, filter: CardFilter): boolean {
 
 /** Live (not deleted) cards matching the filter, in number order (1 = first). */
 export async function listCards(filter: CardFilter = {}): Promise<Card[]> {
-  const cards = (await liveCards()).filter((c) => matchesFilter(c, filter))
+  const inDeck = filter.deckId ? await deckCardIds(filter.deckId) : null
+  const cards = (await liveCards()).filter(
+    (c) => (!inDeck || inDeck.has(c.id)) && matchesFilter(c, filter),
+  )
   if (!filter.flags?.length) return cards
   const flags = await flagsByCard() // result-based: from the drill history
   return cards.filter((c) => filter.flags!.every((f) => flags.get(c.id)?.includes(f)))
 }
 
-/** Tags in use, with how many live cards have each. */
-export async function tagCounts(): Promise<Map<string, number>> {
+/** Tags in use, with how many live cards have each (in one deck, if given). */
+export async function tagCounts(deckId?: string): Promise<Map<string, number>> {
+  const inDeck = deckId ? await deckCardIds(deckId) : null
   const counts = new Map<string, number>()
   await db.cards.each((c) => {
-    if (c.deletedAt) return
+    if (c.deletedAt || (inDeck && !inDeck.has(c.id))) return
     for (const t of c.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
   })
   return new Map([...counts].sort(([a], [b]) => a.localeCompare(b)))

@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Card, Result, Session, Settings, StudyTime } from './types.ts'
+import type { Card, Deck, DeckCard, Result, Session, Settings, StudyTime } from './types.ts'
 
 export interface SettingRow {
   key: keyof Settings
@@ -12,6 +12,8 @@ export class SinoFlashDB extends Dexie {
   results!: EntityTable<Result, 'id'>
   settings!: EntityTable<SettingRow, 'key'>
   study!: EntityTable<StudyTime, 'id'>
+  decks!: EntityTable<Deck, 'id'>
+  deckCards!: EntityTable<DeckCard, 'id'>
 
   constructor(name = 'sinoflash') {
     super(name)
@@ -48,6 +50,8 @@ export class SinoFlashDB extends Dexie {
           }),
         )
       })
+    // v5: decks (named lists of words) and which words are in each.
+    this.version(5).stores({ decks: 'id, name', deckCards: 'id, deckId, cardId' })
   }
 }
 

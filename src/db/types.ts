@@ -24,8 +24,32 @@ export interface Card {
 export type NewCard = Pick<Card, 'simplified' | 'traditional' | 'pinyin' | 'meaning'> &
   Partial<Pick<Card, 'pinyinTW' | 'notes' | 'tags'>>
 
+/** A named list of your words (like a playlist). A word can be in any number of decks. */
+export interface Deck {
+  id: string
+  name: string
+  createdAt: number
+  updatedAt: number
+  /** Set when deleted (kept for future sync); its words stay in the library. */
+  deletedAt?: number
+}
+
+/** A word in a deck. The id is `${deckId}|${cardId}`, so a word is in a deck at most once. */
+export interface DeckCard {
+  id: string
+  deckId: string
+  cardId: string
+  /** When it was (last) added: removing and adding again moves it to now. */
+  addedAt: number
+  updatedAt: number
+  /** Set when the word is taken out of the deck. */
+  deletedAt?: number
+}
+
 /** What a drill (or Learn mode) draws its cards from. */
 export interface CardFilter {
+  /** Only the words in this deck (absent = the whole library). */
+  deckId?: string
   /** Cards having any of these tags (all of them with tagMatch 'all'). */
   tags?: string[]
   /** How several tags combine: 'any' (default; also in drills saved before Dec 17, 2026 the

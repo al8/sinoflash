@@ -6,8 +6,10 @@ import { Link } from 'react-router'
 import CardHanzi from '../components/CardHanzi.tsx'
 import PronunciationTester from '../components/PronunciationTester.tsx'
 import FlagFilter from '../components/FlagFilter.tsx'
+import DeckPicker from '../components/DeckPicker.tsx'
 import TagFilter from '../components/TagFilter.tsx'
 import { listCards, tagCounts } from '../db/cards.ts'
+import { listDecks, liveDeckId } from '../db/decks.ts'
 import type { Card, CardFlag, Settings } from '../db/types.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { useRecentActivity, useStudyTime } from '../hooks/useStudyTime.ts'
@@ -39,6 +41,7 @@ const shuffledDeck = (cs: Card[], o: Order) => withFirst(shuffled(cs, o.seed), o
 export default function LearnPage() {
   const settings = useSettings()
   const voices = useVoices()
+  const [chosenDeck, setDeck] = useState<string | undefined>()
   const [text, setText] = useState('')
   const [tags, setTags] = useState<string[]>([])
   const [flags, setFlags] = useState<CardFlag[]>([])
@@ -62,14 +65,16 @@ export default function LearnPage() {
   const [advancing, setAdvancing] = useState<string | null>(null) // card counting down
 
   // In card-number order (1 = oldest, unless renumbered in the Library).
+  const decks = useLiveQuery(listDecks, [])
+  const deckId = liveDeckId(decks, chosenDeck) // a deleted deck drops back to all words
   const cards = useLiveQuery(
-    () => listCards({ text, tags, flags }),
-    [text, tags.join('|'), flags.join('|')],
+    () => listCards({ text, tags, flags, deckId }),
+    [text, tags.join('|'), flags.join('|'), deckId],
   )
-  const counts = useLiveQuery(tagCounts, [])
+  const counts = useLiveQuery(() => tagCounts(deckId), [deckId])
   const total = useLiveQuery(async () => (await listCards()).length, [])
   const deck = cards ? (shuffle ? shuffledDeck(cards, order) : cards) : []
-  const filtering = text.trim() !== '' || tags.length > 0 || flags.length > 0
+  const filtering = !!deckId || text.trim() !== '' || tags.length > 0 || flags.length > 0
   const at = Math.min(index, Math.max(deck.length - 1, 0))
   const card: Card | undefined = deck[at]
 
@@ -319,6 +324,18 @@ export default function LearnPage() {
       </div>
 
       <div id="learn-filters" className={`learn-filters ${filtersOpen ? 'open' : ''}`}>
+        {(decks?.length ?? 0) > 0 && (
+          <DeckPicker
+            decks={decks}
+            value={deckId}
+            onChange={(d) =>
+              setFilter(() => {
+                setDeck(d)
+                setTags([]) // tags are counted within the deck
+              })
+            }
+          />
+        )}
         <input
           type="search"
           className="search"

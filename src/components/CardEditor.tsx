@@ -1,6 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useRef, useState } from 'react'
 import { addCard, deleteCard, findDuplicate, updateCard } from '../db/cards.ts'
+import { addToDeck } from '../db/decks.ts'
 import type { Card } from '../db/types.ts'
 import { useDictionary } from '../hooks/useDictionary.ts'
 import { useSettings } from '../hooks/useSettings.ts'
@@ -20,6 +21,9 @@ interface Props {
   tagSuggestions: string[]
   /** Tags pre-filled for a new card (e.g. the Library's active tag filter). */
   defaultTags?: string[]
+  /** A new card also goes into this deck (the Library's picked deck). */
+  deckId?: string
+  deckName?: string
   onClose: () => void
   onDeleted?: (card: Card) => void
 }
@@ -30,6 +34,8 @@ export default function CardEditor({
   card,
   tagSuggestions,
   defaultTags = [],
+  deckId,
+  deckName,
   onClose,
   onDeleted,
 }: Props) {
@@ -113,7 +119,10 @@ export default function CardEditor({
         ...draftToCard(draft, tags, notes),
         pinyinTW: draft.pinyinTW || undefined,
       })
-    else await addCard(draftToCard(draft, tags, notes))
+    else {
+      const added = await addCard(draftToCard(draft, tags, notes))
+      if (deckId) await addToDeck(deckId, [added.id])
+    }
     setSaving(false)
     if (addAnother) {
       setWord('')
@@ -258,6 +267,11 @@ export default function CardEditor({
           <span>Tags</span>
           <TagInput tags={tags} onChange={setTags} suggestions={tagSuggestions} />
         </label>
+        {isNew && deckId && deckName && (
+          <p className="muted small">
+            Also goes into the deck <strong>{deckName}</strong>.
+          </p>
+        )}
         <label className="field">
           <span>Notes</span>
           <textarea rows={2} value={notes} onChange={(e) => setNotes(e.target.value)} />

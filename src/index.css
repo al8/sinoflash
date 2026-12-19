@@ -1938,3 +1938,18 @@ kbd {
   display: grid;
   gap: 4px;
 }
+
+/* ---- decks ---- */
+/* The deck menu: by the Library title, and at the top of the Learn / 🔍 filters. */
+.deck-picker {
+  max-width: 16rem;
+  font-weight: 600;
+}
+.learn-filters .deck-picker {
+  display: block;
+  margin-bottom: 8px;
+  max-width: 100%;
+}
+.add-to-new-deck {
+  margin-top: 12px;
+}

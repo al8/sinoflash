@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { addCards, findDuplicate, normalizeTags, updateCard } from '../db/cards.ts'
+import { addToDeck } from '../db/decks.ts'
 import { useDictionary } from '../hooks/useDictionary.ts'
 import { useSettings } from '../hooks/useSettings.ts'
 import { type Draft, draftToCard, lookupDraft, parseImport } from '../lib/cardDraft.ts'
@@ -29,6 +30,9 @@ interface Row {
 
 interface Props {
   tagSuggestions: string[]
+  /** The words go into this deck too (the Library's picked deck), new and existing ones. */
+  deckId?: string
+  deckName?: string
   onClose: () => void
   /** Words added, and existing words updated (new tags or a new meaning). */
   onImported: (added: number, updated: number) => void
@@ -38,7 +42,13 @@ const EXAMPLE = `你好
 謝謝, thank you, hsk1;polite
 垃圾\tgarbage\thome`
 
-export default function ImportPanel({ tagSuggestions, onClose, onImported }: Props) {
+export default function ImportPanel({
+  tagSuggestions,
+  deckId,
+  deckName,
+  onClose,
+  onImported,
+}: Props) {
   const { dict } = useDictionary()
   const settings = useSettings()
   const [text, setText] = useState('')
@@ -153,7 +163,12 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
 
   async function importRows() {
     setBusy(true)
-    await addCards(toAdd.map((r) => draftToCard(r.draft, rowTags(r))))
+    const added = await addCards(toAdd.map((r) => draftToCard(r.draft, rowTags(r))))
+    if (deckId)
+      await addToDeck(deckId, [
+        ...added.map((c) => c.id),
+        ...chosen.filter((r) => r.existing).map((r) => r.existing!.id),
+      ])
     for (const r of toUpdate) {
       const meaning = newMeaning(r)
       await updateCard(r.existing!.id, {
@@ -262,6 +277,12 @@ export default function ImportPanel({ tagSuggestions, onClose, onImported }: Pro
             <p className="muted small">
               Check the rows, fix anything that needs it, then add them. Tags for every word:{' '}
               {allTags.length ? allTags.join(', ') : 'none'}.
+              {deckId && deckName && (
+                <>
+                  {' '}
+                  They all go into the deck <strong>{deckName}</strong>.
+                </>
+              )}
             </p>
             <div className="table-scroll">
               <table className="import-table">

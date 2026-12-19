@@ -163,3 +163,63 @@ describe('Library: Manage tags', () => {
     expect(await screen.findByText('3 words')).toBeInTheDocument()
   })
 })
+
+describe('Library: decks', () => {
+  const picker = () => screen.getByRole('combobox', { name: 'Deck' }) as HTMLSelectElement
+  const rows = () =>
+    screen.queryAllByRole('button', { name: /^Edit / }).map((r) => r.getAttribute('aria-label'))
+
+  it('creates a deck, adds selected words, filters by it and takes words out', async () => {
+    renderPage()
+    await screen.findByRole('button', { name: 'Edit 一' })
+    // New deck… opens the Decks panel; creating one picks it.
+    fireEvent.change(picker(), { target: { value: '__new' } })
+    const dialog = await screen.findByRole('dialog', { name: 'Decks' })
+    fireEvent.change(within(dialog).getByRole('textbox', { name: 'New deck name' }), {
+      target: { value: 'Numbers' },
+    })
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Create deck' }))
+    await screen.findByText('Numbers', { selector: 'strong' }) // the empty-deck hint
+    await waitFor(() => expect(picker().selectedOptions[0].textContent).toBe('Numbers (0)'))
+
+    // Back to all words; select 一 and 二, Add to deck… → Numbers.
+    fireEvent.change(picker(), { target: { value: '' } })
+    click('Select')
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select 一' }))
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Select 二' }))
+    click('Add to deck…')
+    const add = await screen.findByRole('dialog', { name: 'Add to deck' })
+    fireEvent.click(within(add).getByRole('button', { name: 'Add to Numbers' }))
+    expect(await screen.findByText('Added 2 words to Numbers')).toBeInTheDocument()
+    click('Done')
+
+    // Picking the deck shows just its words.
+    const id = [...picker().options].find((o) => o.textContent === 'Numbers (2)')!.value
+    fireEvent.change(picker(), { target: { value: id } })
+    await waitFor(() => expect(rows()).toEqual(['Edit 一', 'Edit 二']))
+
+    // Remove from deck (only offered with a deck picked), with undo.
+    click('Select')
+    fireEvent.click(await screen.findByRole('checkbox', { name: 'Select 一' }))
+    click('Remove from deck')
+    expect(await screen.findByText('Took 1 word out of Numbers')).toBeInTheDocument()
+    click('Done')
+    await waitFor(() => expect(rows()).toEqual(['Edit 二']))
+    expect(await db.cards.count()).toBe(3) // the word itself stays
+    click('Undo')
+    await waitFor(() => expect(rows()).toEqual(['Edit 一', 'Edit 二']))
+  })
+
+  it('a word added while a deck is picked goes into it', async () => {
+    const { createDeck } = await import('../db/decks')
+    const d = await createDeck('Trip')
+    renderPage()
+    await screen.findByRole('button', { name: 'Edit 一' })
+    await waitFor(() => expect(picker().options.length).toBeGreaterThan(2))
+    fireEvent.change(picker(), { target: { value: d.id } })
+    await screen.findByText('Trip', { selector: 'strong' })
+    click('+ Add word')
+    const editor = await screen.findByRole('dialog')
+    expect(within(editor).getByText(/Also goes into the deck/)).toBeInTheDocument()
+  })
+})
