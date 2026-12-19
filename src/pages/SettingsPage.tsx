@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { Link } from 'react-router'
 import {
   DisplaySettings,
@@ -8,6 +9,9 @@ import DataSettings from '../components/settings/DataSettings.tsx'
 import LearnSettings from '../components/settings/LearnSettings.tsx'
 import SpeechSettings from '../components/settings/SpeechSettings.tsx'
 
+// Loaded on its own: it brings in the sign-in library, which the rest of the app doesn't need.
+const AccountSettings = lazy(() => import('../components/settings/AccountSettings.tsx'))
+
 /** e.g. "17 Dec 2026, 15:42" in the browser's own date style. */
 const BUILT_FORMAT: Intl.DateTimeFormatOptions = { dateStyle: 'medium', timeStyle: 'short' }
 
@@ -15,6 +19,11 @@ export default function SettingsPage() {
   return (
     <section className="settings-page">
       <h1>Settings</h1>
+
+      <h2>Account</h2>
+      <Suspense fallback={<p className="muted small">Loading…</p>}>
+        <AccountSettings />
+      </Suspense>
 
       <h2>App</h2>
       <div className="settings-group">
