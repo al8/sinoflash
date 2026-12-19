@@ -13,7 +13,7 @@ Mark each checkpoint `[x]` when it is done.
 
 ## Where things stand
 
-- **Now:** All V1 checkpoints (CP0–CP8) are done and approved. Hosting on GitHub Pages is set up (`.github/workflows/pages.yml`, `npm run build:pages`); it goes live once the repo is pushed to GitHub and Pages is set to deploy from GitHub Actions.
+- **Now:** All V1 checkpoints (CP0–CP8) are done and approved. **V2** (accounts, decks, share links on Neon) is planned below; V2-CP0 (Neon spike) is done. Hosting on GitHub Pages is set up (`.github/workflows/pages.yml`, `npm run build:pages`); it goes live once the repo is pushed to GitHub and Pages is set to deploy from GitHub Actions.
 - **Tag filters (Dec 17, 2026):** several picked tags now mean *any* of them on every page (two lessons together were showing 0 words); the Library has a Match Any · All switch for narrowing. `CardFilter.tagMatch` (absent = any); saved drill filters from before meant all, but they're only a record.
 - **Next:** V1 wrap-up: a quick look in Safari on the Mac (optional if only Chrome is used). The rest of the iPhone checklist (read-aloud, Learn and drill with Mark correct, Home Screen, offline) is **deferred** (Dec 16, 2026); the phone setup is done, so `npm run app:lan` brings it back.
 - **iPhone: no speech recognition in V1 (decided Dec 16, 2026).** The app loads on the phone at `https://<mac-name>.local:5175` (needed: VS Code allowed under macOS Local Network privacy, and a trusted mkcert certificate, since iOS refuses self-signed ones). But iOS Safari's recognizer can't support the drill, found with the phone diagnostics log and `scripts/speech-lab.html` (served at `/__speech-lab` by `app:lan`):
@@ -128,6 +128,30 @@ Mark each checkpoint `[x]` when it is done.
   - Bundle trim: **not done**. opencc-js's size is almost all the simplified→traditional phrase table, which the app needs; loading only the Taiwan/Mainland tables would save ~70 KB of ~2 MB. The installed app keeps everything on the Mac, so it isn't worth it.
   - Checked in Chrome: service worker active at 5173; exported a backup of the real data (65 words, 12 drills, 49 results, 9 study slots; no device settings); merged it into the empty dev app at 5174, merged again (nothing new), then Replace (settings restored too); with the server stopped, the app still opened with all 65 words; dictionary saved for offline use. 214 tests.
   - Built: `src/db/backup.ts` (create / parse / restore), `src/components/settings/DataSettings.tsx`, PNG + maskable icons, ports and `npm run app` / `app:lan`, README.
+
+## V2: accounts, decks you own, share links
+
+Decided Dec 18, 2026:
+- **Decks are lists of words**, like playlists. A word lives once in your library and can be in any number of your decks; progress stays on the word; tags stay as they are.
+- **Sharing** is read-only study, for **anyone with the link**, with **no sign-in needed** to open it. The owner's edits reach viewers, and a viewer can copy the deck into their own library.
+- **Login is optional.** The app keeps working offline with local data; signing in syncs your data and lets you share.
+- **Sign-in is by emailed code** only.
+- **The backend is Neon:** Neon Auth, plus the Data API with row-level security, called straight from the static Pages app, so there's no server of our own. The repo is linked to project `winter-field-21115733`: see `neon.ts`. `.neon` and `.env.local` are gitignored.
+
+Every checkpoint needs an OK first and ends with a commit.
+
+- [x] **V2-CP0: Neon spike** (Dec 18, 2026). Throwaway Neon branch `spike` and git branch `spike/neon` (local only, not merged). Findings:
+  - **Email-code sign-in works** in Chrome and Safari on the Mac, and **the session survives a reload in both**. Codes come from Neon's shared sender (`auth@mail.myneon.app`); magic links would need our own email server, and before launch we'd want our own sender for production. Sign-in requests are accepted from `https://al8.github.io`; add it as a trusted domain (`neon neon-auth domain add`) on each branch we use.
+  - **The owner-only rules hold.** Rows get `owner_id default auth.user_id()`, with a policy `owner_id = auth.user_id()` for `authenticated`. A signed-in user sees only their own rows. They can't create a row under another owner (denied), and an update aimed at someone else's rows changes nothing.
+  - **Share links work without an account.** The Data API requires a token even for anonymous visitors, so the client gets one from `GET <auth>/token/anonymous` (`role: anonymous`, 1 hour). A `security definer` function `shared_deck(token)`, with execute granted to `anonymous` and `authenticated`, returns only the shared deck: a wrong token returns `[]`, and reading the table directly gives 403.
+  - **CORS:** the Data API allows any origin.
+  - **Data API on production:** it's only on for the `spike` branch so far. Production gets `dataApi: true` in `neon.ts` plus `neon deploy` when CP2/CP3 need it.
+  - **Not yet checked:** sign-in from the real GitHub Pages site (only localhost was tested), and iPhone Safari. Check both in CP2 before relying on them.
+- [ ] **V2-CP1: Decks, local only.** Add `decks` and `deckCards` to Dexie, `src/db/decks.ts`, and `CardFilter.deckId`. A deck picker goes in the Library and in the drill / Learn / Stats filters; the select bar gets Add to deck… / Remove from deck; there's a Decks manager; backups include decks.
+- [ ] **V2-CP2: Sign-in (optional).** Settings → Account: enter your email, then the code, then you're signed in; Sign out. Use `@neon/auth` (`createAuthClient(VITE_NEON_AUTH_URL)`). The Pages build gets the public `VITE_NEON_*` URLs. Change the About line.
+- [ ] **V2-CP3: Sync your own data.** `server/schema.sql`: every table gets `owner_id` and `synced_at`, with owner-only RLS. Push what changed and pull what's new, newest `updatedAt` wins, and deletes are soft and win. Results and sessions are append-only; study slots are kept per device. Show the sync status in Settings → Account.
+- [ ] **V2-CP4: Share a deck by link.** A deck gets `share_token`; the deck manager has Share… and Stop sharing. `/d/:token` lets anyone Drill or Learn the deck right away, using a local read-only cache, and offers Copy to my library. Signed-in viewers keep a "Shared with me" list.
+- [ ] **V2-CP5: Polish and docs.** Offline, revoked-link and sign-out states; FEATURES.md.
 
 ## Backlog (not yet scheduled)
 
